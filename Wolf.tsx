@@ -1,31 +1,103 @@
 import {forestPoint} from './valleyLayout';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {introCastIndex} from './cinematic';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {distance} from './map';
 import type {Game} from './game';
-import type {Block} from './world';
-import {Cubes} from './Voxel';
-const furGeometry=new THREE.ConeGeometry(.6,1,5);
-// 3.10.0: a rounder, softer companion with a slightly larger head.
-const wolfGeometry=new RoundedBoxGeometry(1,1,1,5,.42);
-function Box({p=[0,0,0],s=[1,1,1],c}:{p?:[number,number,number];s?:[number,number,number];c:string}){return <mesh position={p} scale={s} geometry={wolfGeometry} castShadow receiveShadow><meshStandardMaterial color={c} roughness={.95}/></mesh>;}
+import {wolfBody,wolfEar,wolfEye,wolfHead,wolfLeg,wolfTail} from './wolfMesh';
+const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
 export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
- const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),legs=useRef<(THREE.Group|null)[]>([]);const previous=useRef({x:game.wolf.x,z:game.wolf.z}),gait=useRef(0),pace=useRef(0),target=useMemo(()=>new THREE.Vector3(),[]);useEffect(()=>{previous.current={x:game.wolf.x,z:game.wolf.z};if(root.current)root.current.position.set(game.wolf.x,game.floor(game.wolf),game.wolf.z);},[game]);
- useFrame(({clock},dt)=>{if(!root.current||game.mode==='paused')return;const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.mode==='building'?game.meadowTime:game.elapsed+game.portalTime;const travelled=distance(previous.current,game.wolf);pace.current=THREE.MathUtils.damp(pace.current,Math.min(1,travelled/Math.max(dt,.001)/4),8,dt);gait.current+=travelled*4;const moving=pace.current>.03;previous.current={x:game.wolf.x,z:game.wolf.z};const happy=game.wolfMood==='happy',resting=game.mode==='building'&&game.meadowWolf.resting;
- root.current.rotation.z=THREE.MathUtils.damp(root.current.rotation.z,game.wolfMood==='roll'?Math.PI*1.7+Math.sin(t*5)*.4:0,6,dt);root.current.visible=game.mode!=='intro'||t>=57&&introCastIndex(t)<0;if(game.mode==='intro'){const p=game.desert?{x:1.2,z:-278.8}:forestPoint({x:1.2,z:-278.8});root.current.position.set(p.x,game.standing(p),p.z);root.current.rotation.y=-.3;root.current.scale.setScalar(1);}else if(hero){root.current.position.set(6.5,0,9.5);root.current.rotation.y=-.35;root.current.scale.setScalar(1.4);}else{root.current.position.y-=(1-Math.cos(root.current.rotation.z))*.75;root.current.scale.y=THREE.MathUtils.damp(root.current.scale.y,resting?.52:1,7,dt);root.current.scale.x=root.current.scale.z=THREE.MathUtils.damp(root.current.scale.z,resting?.86:1,7,dt);root.current.position.lerp(target.set(game.wolf.x,(game.inCave?0:game.standing(game.wolf))+(happy?Math.abs(Math.sin(t*8))*.24:Math.abs(Math.sin(gait.current))*pace.current*.035),game.wolf.z),1-Math.exp(-dt*16));root.current.rotation.y+=Math.atan2(Math.sin(game.wolf.yaw-root.current.rotation.y),Math.cos(game.wolf.yaw-root.current.rotation.y))*(1-Math.exp(-dt*12));}
- root.current.position.y+=(1-Math.cos(root.current.rotation.z))*.75;tail.current!.rotation.z=Math.sin(t*(happy?14:6))*(resting?.04:happy?.55:.22);head.current!.rotation.x=resting?.55:game.wolfMood==='protect'?-.22:game.wolfMood==='sniff'?.45:game.wolfMood==='wait'?-.35:game.wolfMood==='pet'?-.15:game.wolfMood==='play'?-.25:game.wolfMood==='alert'?-.12:Math.sin(t*2)*.035;head.current!.rotation.z=happy?Math.sin(t*5)*.1:0;legs.current.forEach((leg,i)=>{if(leg)leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,resting?(i%2?-.95:1.05):moving?Math.sin(gait.current+(i===0||i===3?0:Math.PI))*.6*pace.current:0,12,dt);});
- });const fur=useMemo(()=>{const b:Block[]=[];for(let i=0;i<126;i++){const z=-.5+(i%14)*.075,x=(Math.floor(i/14)-4)*.068;b.push({p:[x,.97-Math.abs(x)*.22+Math.sin(i*2.4)*.03,z],s:[.085,.09+(i%3)*.03,.09],c:['#7f9397','#a4b3b2','#c3cdca','#91a4a5'][i%4]});}for(let i=0;i<22;i++){const a=i/22*Math.PI*2;b.push({p:[Math.sin(a)*.3,.78+Math.cos(a)*.24+.06,.36+(i%3)*.035],s:[.13,.2,.13],c:['#e9ecdf','#cfd8d2','#f4f2e2'][i%3]});}for(const side of [-1,1])for(let i=0;i<14;i++)b.push({p:[side*(.3+(i%3)*.012),.6+(i%4)*.085,-.5+i*.06],s:[.1,.17,.11],c:['#a9b8b6','#c5cfcb','#93a5a6'][i%3]});for(const side of [-1,1])for(let i=0;i<8;i++)b.push({p:[side*(.28+(i%2)*.045),.66+(i%3)*.1,.16-i*.09],s:[.12,.19,.13],c:i%2?'#bbc8c4':'#e2e5d9'});return b;},[]);
+ const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
+ const legs=useRef<(THREE.Group|null)[]>([]),ears=useRef<(THREE.Group|null)[]>([]),eyes=useRef<(THREE.Group|null)[]>([]);
+ const previous=useRef({x:game.wolf.x,z:game.wolf.z}),gait=useRef(0),pace=useRef(0);
+ const target=useMemo(()=>new THREE.Vector3(),[]);
+ useEffect(()=>{
+  previous.current={x:game.wolf.x,z:game.wolf.z};
+  root.current?.position.set(game.wolf.x,game.floor(game.wolf),game.wolf.z);
+ },[game]);
+
+ useFrame(({clock},dt)=>{
+  const model=root.current;
+  if(!model||game.mode==='paused')return;
+  const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.mode==='building'?game.meadowTime:game.elapsed+game.portalTime;
+  const travelled=distance(previous.current,game.wolf);
+  pace.current=THREE.MathUtils.damp(pace.current,Math.min(1,travelled/Math.max(dt,.001)/4),8,dt);
+  gait.current+=travelled*4;
+  const moving=pace.current>.03;
+  previous.current={x:game.wolf.x,z:game.wolf.z};
+  const mood=game.wolfMood,happy=mood==='happy',resting=game.mode==='building'&&game.meadowWolf.resting;
+  const roll=mood==='roll'?Math.PI*1.7+Math.sin(t*5)*.4:0;
+  const previousRollOffset=(1-Math.cos(model.rotation.z))*.75;
+  model.rotation.z=THREE.MathUtils.damp(model.rotation.z,roll,6,dt);
+  model.visible=game.mode!=='intro'||t>=57&&introCastIndex(t)<0;
+  if(game.mode==='intro'){
+   const p=game.desert?{x:1.2,z:-278.8}:forestPoint({x:1.2,z:-278.8});
+   model.position.set(p.x,game.standing(p),p.z);
+   model.rotation.y=-.3;
+   model.scale.setScalar(1);
+  }else if(hero){
+   model.position.set(6.5,0,9.5);
+   model.rotation.y=-.35;
+   model.scale.setScalar(1.4);
+  }else{
+   model.position.y-=previousRollOffset;
+   model.scale.y=THREE.MathUtils.damp(model.scale.y,resting?.65:1,7,dt);
+   model.scale.x=model.scale.z=THREE.MathUtils.damp(model.scale.z,resting?.86:1,7,dt);
+   const ground=game.inCave?0:game.standing(game.wolf);
+   const bounce=happy?Math.abs(Math.sin(t*8))*.24:Math.abs(Math.sin(gait.current))*pace.current*.035;
+   model.position.lerp(target.set(game.wolf.x,ground+bounce-(resting?.19:0),game.wolf.z),1-Math.exp(-dt*16));
+   const turn=game.wolf.yaw-model.rotation.y;
+   model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*12));
+  }
+  model.position.y+=(1-Math.cos(model.rotation.z))*.75;
+  tail.current!.rotation.x=THREE.MathUtils.damp(tail.current!.rotation.x,resting?-.46:.24,8,dt);
+  tail.current!.rotation.y=Math.sin(t*(happy?11:5))*(resting?.035:happy?.68:.24);
+  const nod=resting?.55:mood==='protect'?-.22:mood==='sniff'?.32:mood==='wait'?-.35:mood==='pet'?-.15:mood==='play'?-.25:mood==='alert'?-.12:Math.sin(t*2)*.035;
+  head.current!.rotation.x=THREE.MathUtils.damp(head.current!.rotation.x,nod,10,dt);
+  head.current!.rotation.z=happy?Math.sin(t*5)*.1:0;
+  legs.current.forEach((leg,i)=>{
+   if(!leg)return;
+   const stride=Math.sin(gait.current+(i===0||i===3?0:Math.PI))*.6*pace.current;
+   const pose=resting?(i%2?-.95:1.05):moving?stride:0;
+   leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,pose,12,dt);
+  });
+  const listening=mood==='sniff'||mood==='alert'||mood==='protect';
+  const blink=1-.96*Math.max(0,1-Math.abs(t%4.7-3.85)/.115);
+  for(let i=0;i<2;i++){
+   const side=i===0?-1:1,ear=ears.current[i],eye=eyes.current[i];
+   if(ear){
+    const tilt=side*(listening?.07:.23)+(resting?side*.25:0);
+    ear.rotation.z=THREE.MathUtils.damp(ear.rotation.z,-tilt,9,dt);
+    ear.rotation.x=Math.sin(t*2.7+i*2)*.045+(resting?-.32:listening?.14:0);
+   }
+   if(eye)eye.scale.y=THREE.MathUtils.damp(eye.scale.y,resting?.09:blink,32,dt);
+  }
+ });
  return <group ref={root}>
- <mesh position={[0,.025,0]} rotation={[-Math.PI/2,0,0]} scale={[.7,1,1]}><circleGeometry args={[.9,16]}/><meshBasicMaterial color="#19372a" transparent opacity={.17} depthWrite={false}/></mesh>
- {game.wolfMood==='pet'&&<mesh position={[0,1.9,0]} rotation={[0,0,Math.PI/4]}><boxGeometry args={[.2,.2,.07]}/><meshBasicMaterial color="#ffb4d5"/></mesh>}
- <Box p={[0,.72,-.05]} s={[.6,.53,1.15]} c="#b9c7c5"/><Box p={[0,.63,.32]} s={[.62,.64,.42]} c="#d1d9cf"/><Cubes blocks={fur} geometry={furGeometry}/>
- {[-.2,.2].flatMap((x,xi)=>[-.4,.35].map((z,zi)=><group key={`${x}${z}`} ref={el=>{legs.current[xi*2+zi]=el;}} position={[x,.59,z]}><Box p={[0,-.12,0]} s={[.2,.3,.24]} c="#b6c5c2"/><Box p={[0,-.34,.015]} s={[.15,.25,.17]} c="#dce2d7"/><Box p={[0,-.48,.08]} s={[.23,.14,.32]} c="#eef0e2"/>{[-.055,.055].map(dx=><Box key={dx} p={[dx,-.48,.245]} s={[.018,.06,.025]} c="#b5beb2"/>)}</group>))}
- <group ref={head} position={[0,1.04,.4]} scale={1.12}><Box p={[0,.05,.18]} s={[.55,.48,.51]} c="#c4d0ca"/><Box p={[0,.2,.12]} s={[.42,.2,.39]} c="#91a5a6"/><Box p={[0,-.09,.49]} s={[.35,.24,.42]} c="#edf0df"/><Box p={[0,-.04,.7]} s={[.22,.13,.11]} c="#324345"/><Box p={[0,-.19,.53]} s={[.28,.035,.29]} c="#566763"/>
- {[-1,1].map(side=><group key={side}><group position={[side*.2,.3,.12]} rotation={[0,0,-side*.13]}><mesh position={[0,.14,0]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[.15,.43,4]}/><meshStandardMaterial color="#93a7a7"/></mesh><mesh position={[0,.13,.105]} rotation={[0,0,0]}><coneGeometry args={[.077,.25,3]}/><meshStandardMaterial color="#d9b6ba"/></mesh></group><Box p={[side*.235,.04,.43]} s={[.13,.15,.06]} c="#f4f0dc"/><Box p={[side*.235,.055,.468]} s={[.08,.095,.025]} c="#69552e"/><Box p={[side*.235,.065,.485]} s={[.033,.064,.015]} c="#263c3c"/><Box p={[side*.224,.088,.495]} s={[.025,.025,.01]} c="#fff9db"/>{[0,1,2].map(i=><Box key={i} p={[side*(.27+i*.025),-.11-i*.04,.13]} s={[.13,.11,.19]} c={i%2?'#e1e6d9':'#c1d0c9'}/>)}</group>)}
- <Box p={[0,-.24,.63]} s={[.12,.1,.12]} c="#e8a1ad"/></group>
- <Box p={[0,.87,.39]} s={[.65,.115,.17]} c="#e68db8"/><Box p={[0,.81,.49]} s={[.12,.15,.04]} c="#eec970"/>
- <group ref={tail} position={[0,.85,-.57]} rotation={[.7,0,0]}><Box p={[0,0,-.19]} s={[.27,.3,.43]} c="#95aaa9"/><Box p={[0,.07,-.43]} s={[.3,.32,.34]} c="#b1c1bc"/><Box p={[0,.15,-.64]} s={[.25,.27,.25]} c="#e3e8d9"/><Box p={[0,.2,-.77]} s={[.16,.18,.14]} c="#f5f2df"/></group></group>;
+  <mesh position={[0,.025,0]} rotation={[-Math.PI/2,0,0]} scale={[.7,1,1]}>
+   <circleGeometry args={[.9,16]}/><meshBasicMaterial color="#19372a" transparent opacity={.17} depthWrite={false}/>
+  </mesh>
+  {game.wolfMood==='pet'&&<mesh position={[0,1.9,0]} rotation={[0,0,Math.PI/4]}>
+   <boxGeometry args={[.2,.2,.07]}/><meshBasicMaterial color="#ffb4d5"/>
+  </mesh>}
+  <mesh geometry={wolfBody} material={coat} castShadow receiveShadow/>
+  {[-.205,.205].flatMap((x,xi)=>[-.405,.335].map((z,zi)=><group key={`${x}:${z}`} ref={el=>{legs.current[xi*2+zi]=el;}} position={[x,.587,z]}>
+   <mesh geometry={wolfLeg} material={coat} castShadow/>
+  </group>))}
+  <group ref={head} position={[0,1.025,.32]} scale={1.04}>
+   <mesh geometry={wolfHead} material={coat} castShadow/>
+   {[-1,1].map((side,i)=><group key={side}>
+    <group ref={el=>{ears.current[i]=el;}} position={[side*.216,.295,.13]}>
+     <mesh geometry={wolfEar} scale={[side,1,1]} material={coat} castShadow/>
+    </group>
+    <group ref={el=>{eyes.current[i]=el;}} position={[side*.197,.101,.455]} rotation={[0,side*.44,0]}>
+     <mesh geometry={wolfEye} material={coat}/>
+    </group>
+   </group>)}
+  </group>
+  <group ref={tail} position={[0,.79,-.545]} rotation={[.24,0,0]}>
+   <mesh geometry={wolfTail} material={coat} castShadow/>
+  </group>
+ </group>;
 }
