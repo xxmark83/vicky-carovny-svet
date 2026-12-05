@@ -1,3 +1,5 @@
+import {MeshStandardNodeMaterial} from 'three/webgpu';
+import {dot,floor,fract,positionWorld,sin,step,vertexColor,vec2} from 'three/tsl';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -27,14 +29,12 @@ export function Dunes({low}:{low:boolean}){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(positions,3));g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setIndex(index);g.computeVertexNormals();return g;
  },[low]);
  const material=useMemo(()=>{
-  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:0});
-  m.onBeforeCompile=shader=>{
-   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSand;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSand=position;');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSand;').replace('#include <color_fragment>',`#include <color_fragment>
-float ripple=sin(vSand.x*2.4+sin(vSand.z*0.33)*2.3+vSand.y*2.6)*0.5+0.5;diffuseColor.rgb*=0.93+0.1*ripple;
-vec2 cell=floor(vSand.xz*11.0);diffuseColor.rgb+=step(0.9965,fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453))*0.22;`);
-  };
-  m.customProgramCacheKey=()=>'dunes';return m;
+  const m=new MeshStandardNodeMaterial({roughness:.94});
+  const {x,y,z,xz}=positionWorld;
+  const ripple=sin(x.mul(2.4).add(sin(z.mul(.33)).mul(2.3)).add(y.mul(2.6))).mul(.05).add(.98);
+  const grain=step(.9965,fract(sin(dot(floor(xz.mul(11)),vec2(12.9898,78.233))).mul(43758.5453))).mul(.22);
+  m.colorNode=vertexColor().rgb.mul(ripple).add(grain);
+  return m;
  },[]);
  useEffect(()=>()=>{geometry.dispose();},[geometry]);useEffect(()=>()=>{material.dispose();},[material]);
  return <mesh geometry={geometry} material={material} receiveShadow/>;

@@ -14,7 +14,8 @@ const Cell=memo(function Cell({puffs,geometry,material,meshRef}:{puffs:Puff[];ge
  useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D(),c=new THREE.Color();puffs.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,i*1.7,0);o.scale.set(p.size,p.size*p.flat,p.size);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(CANOPY_COLORS[p.color]));});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();},[puffs]);
  return <instancedMesh ref={m=>{ref.current=m;meshRef(m);}} args={[geometry,material,puffs.length]} receiveShadow/>;});
 export function Canopy({game,low}:{game:Game;low:boolean}){
- const cells=useMemo(()=>canopyLayout(game.layout.obstacles,low),[game.layout,low]),geometry=useMemo(()=>new THREE.IcosahedronGeometry(.5,0),[]),material=useMemo(()=>new THREE.MeshLambertMaterial({emissive:'#3a2030',emissiveIntensity:.25}),[]),meshes=useRef<(THREE.InstancedMesh|null)[]>([]);
+ const obstacles=game.layout.obstacles;
+ const cells=useMemo(()=>canopyLayout(obstacles,low),[obstacles,low]),geometry=useMemo(()=>new THREE.IcosahedronGeometry(.5,0),[]),material=useMemo(()=>new THREE.MeshLambertMaterial({emissive:'#3a2030',emissiveIntensity:.25}),[]),meshes=useRef<(THREE.InstancedMesh|null)[]>([]);
  useEffect(()=>()=>{geometry.dispose();material.dispose();},[geometry,material]);
  useFrame(({camera})=>{const reach=low?90:game.flying||game.mode==='intro'?260:170;cells.forEach((c,i)=>{const m=meshes.current[i];if(m)m.visible=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<reach;});});
  return <>{cells.map((c,i)=><Cell key={c.key} puffs={c.puffs} geometry={geometry} material={material} meshRef={m=>{meshes.current[i]=m;}}/>)}</>;

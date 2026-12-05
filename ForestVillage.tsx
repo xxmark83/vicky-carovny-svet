@@ -10,6 +10,7 @@ import type {Block} from './world';
 import {Cubes,boxGeometry} from './Voxel';
 import {Sign} from './Scenery';
 import {forestTexture} from './forestTextures';
+import type {MeshStandardNodeMaterial} from 'three/webgpu';
 import {useHeroFadeMaterial} from './OcclusionMaterial';
 
 type Craft='stone'|'planks'|'bark'|'roof'|'leaf'|'decor';
@@ -69,7 +70,7 @@ function villageBlocks(){
 
 export function ForestVillage({game,low}:{game:Game;low:boolean}){
  const base=useHeroFadeMaterial(game),blocks=useMemo(villageBlocks,[]);
- const mats=useMemo(()=>Object.fromEntries((Object.keys(blocks) as Craft[]).map(k=>{const m=base.clone();m.onBeforeCompile=base.onBeforeCompile;m.customProgramCacheKey=()=>`village-${k}-24`;m.map=forestTexture(k==='decor'?'leaf':k);m.roughness=k==='decor'?.65:1;return [k,m];})) as Record<Craft,THREE.MeshStandardMaterial>,[base,blocks]);
+ const mats=useMemo(()=>Object.fromEntries((Object.keys(blocks) as Craft[]).map(k=>{const m=base.clone();m.map=forestTexture(k==='decor'?'leaf':k);m.roughness=k==='decor'?.65:1;return [k,m];})) as Record<Craft,MeshStandardNodeMaterial>,[base,blocks]);
  useEffect(()=>()=>Object.values(mats).forEach(m=>{m.map?.dispose();m.dispose();}),[mats]);
  const blooms=useRef<THREE.InstancedMesh>(null),petals=useRef<THREE.InstancedMesh>(null),bees=useRef<THREE.InstancedMesh>(null),o=useMemo(()=>new THREE.Object3D(),[]),c=useMemo(()=>new THREE.Color(),[]);
  const seeds=useMemo(()=>{const r=random(2411);return Array.from({length:56},()=>({a:r()*Math.PI*2,r:2+r()*2,y:r()}));},[]);

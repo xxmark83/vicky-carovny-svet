@@ -1,15 +1,40 @@
-import * as THREE from 'three';
-// Same sculpted voxel bodies; joints only deform nearby animals, in one shared draw call.
-export function animalMaterial(kind:number,instanced:boolean){const pose={value:new THREE.Vector4(0,1,0,0)},m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78});const heads=[[1.05,.3,1.2,.42],[1.24,-1,1.25,0],[1.2,-1,1.22,0],[.86,.18,.95,.3],[.85,.28,.95,.36],[.86,.05,.95,.18],[.94,.26,1.02,.38]][kind];
- const code=`vec4 ap=${instanced?'animalPose':'animalPoseUniform'};float detail=ap.y;float phase=ap.x;float prepare=ap.z;float flinch=ap.w;float head=float(cubeCenter.y>${heads[0].toFixed(3)}&&cubeCenter.z>${heads[1].toFixed(3)});float headX=${kind===0?'.58':kind===3?'.24':'.1'}*prepare+flinch*.16;float headY=sin(phase*.24)*.1*(1.0-prepare);vec3 pivot=vec3(0.0,${heads[2]},${heads[3]});mat3 headTurn=mat3(cos(headY),0.0,-sin(headY),0.0,1.0,0.0,sin(headY),0.0,cos(headY))*mat3(1.0,0.0,0.0,0.0,cos(headX),sin(headX),0.0,-sin(headX),cos(headX));`;
- m.onBeforeCompile=s=>{s.uniforms.animalPoseUniform=pose;s.vertexShader=`attribute vec3 cubeCenter;${instanced?'attribute vec4 animalPose;':'uniform vec4 animalPoseUniform;'}\n`+s.vertexShader;
- s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>\n{${code}if(head>.5)objectNormal=mix(objectNormal,headTurn*objectNormal,detail);}`);
- s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n{${code}
- if(cubeCenter.y<${kind===1||kind===2?'.4':'.56'}&&abs(cubeCenter.x)>.12){float step=sin(phase+sign(cubeCenter.x)*1.57+sign(cubeCenter.z)*1.57);transformed.z+=step*.09;transformed.y+=max(0.0,step)*.065;}
- if(head>.5)transformed=mix(transformed,pivot+headTurn*(transformed-pivot),detail);
- ${kind===1?`if(abs(cubeCenter.x)>.46&&cubeCenter.y>.5&&cubeCenter.y<1.16){transformed.z+=detail*prepare*.32;transformed.y+=detail*prepare*.28;}`:''}
- ${kind===5?`if(cubeCenter.y>1.48){transformed.z+=detail*sin(phase*.65+sign(cubeCenter.x))*.07;}if(cubeCenter.y<.4){transformed.z+=detail*sin(phase)*.09;}`:''}
- ${kind===0||kind===6?`if(cubeCenter.z<-.66){transformed.x+=detail*sin(phase*.7)*.12;}`:''}
- transformed.x+=detail*flinch*sin(cubeCenter.y*3.0)*.045;
- }`);};m.customProgramCacheKey=()=>`animal-joints-20-${kind}-${instanced}`;return {material:m,pose};}
+import {Vector4} from 'three';
+import {MeshStandardNodeMaterial} from 'three/webgpu';
+import {abs,attribute,cos,mix,positionLocal,select,sign,sin,uniform,vec3} from 'three/tsl';
+
+// Nearby animals keep their articulated gait in the shared instanced draw.
+const heads=[[1.05,.3,1.2,.42],[1.24,-1,1.25,0],[1.2,-1,1.22,0],[.86,.18,.95,.3],[.85,.28,.95,.36],[.86,.05,.95,.18],[.94,.26,1.02,.38]];
+export function animalMaterial(kind:number,instanced:boolean){
+ const pose=uniform(new Vector4(0,1,0,0));
+ const material=new MeshStandardNodeMaterial({vertexColors:true,roughness:.78});
+ const center=attribute('cubeCenter','vec3'),ap=instanced?attribute('animalPose','vec4'):pose;
+ const [height,front,headY,headZ]=heads[kind];
+ const isHead=center.y.greaterThan(height).and(center.z.greaterThan(front));
+ const isLeg=center.y.lessThan(kind===1||kind===2?.4:.56).and(abs(center.x).greaterThan(.12));
+ const stride=sin(ap.x.add(sign(center.x).mul(1.57)).add(sign(center.z).mul(1.57)));
+ const pivot=vec3(0,headY,headZ);
+ const pitch=ap.z.mul(kind===0?.58:kind===3?.24:.1).add(ap.w.mul(.16));
+ const yaw=sin(ap.x.mul(.24)).mul(.1).mul(ap.z.oneMinus());
+ const offset=positionLocal.sub(pivot);
+ const pitchedY=offset.y.mul(cos(pitch)).sub(offset.z.mul(sin(pitch)));
+ const pitchedZ=offset.y.mul(sin(pitch)).add(offset.z.mul(cos(pitch)));
+ const rotated=vec3(offset.x.mul(cos(yaw)).add(pitchedZ.mul(sin(yaw))),pitchedY,pitchedZ.mul(cos(yaw)).sub(offset.x.mul(sin(yaw))));
+ let animated=select(isHead,mix(positionLocal,pivot.add(rotated),ap.y),positionLocal)
+  .add(select(isLeg,vec3(0,stride.max(0).mul(.065),stride.mul(.09)),vec3(0)));
+ if(kind===1){
+  const arm=abs(center.x).greaterThan(.46).and(center.y.greaterThan(.5)).and(center.y.lessThan(1.16));
+  animated=animated.add(select(arm,vec3(0,.28,.32).mul(ap.y.mul(ap.z)),vec3(0)));
+ }
+ if(kind===5){
+  const ears=select(center.y.greaterThan(1.48),sin(ap.x.mul(.65).add(sign(center.x))).mul(.07),0);
+  const feet=select(center.y.lessThan(.4),sin(ap.x).mul(.09),0);
+  animated=animated.add(vec3(0,0,ears.add(feet).mul(ap.y)));
+ }
+ if(kind===0||kind===6){
+  const tail=select(center.z.lessThan(-.66),sin(ap.x.mul(.7)).mul(ap.y).mul(.12),0);
+  animated=animated.add(vec3(tail,0,0));
+ }
+ material.positionNode=animated.add(vec3(ap.y.mul(ap.w).mul(sin(center.y.mul(3))).mul(.045),0,0));
+ return {material,pose};
+}
 export function animalBodyMotion(kind:number,gait:number,windup:number,hit:number,happy:number,air:boolean){return {hop:happy>0?Math.abs(Math.sin((5-happy)*7))*.34:air?Math.sin(gait*.3)*.1:kind===5?Math.max(0,Math.sin(gait))*.28:Math.abs(Math.sin(gait))*(kind===1?.035:.055),lean:kind===0?windup*.1:kind===5?-windup*.14:0,roll:kind===1?Math.sin(gait)*.045:kind===3?Math.sin(gait*.7)*.035:hit*Math.sin(hit*45)*.25};}

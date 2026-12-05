@@ -81,9 +81,11 @@ Na zemi zahajuje útok jen jeden příběhový strážce nebo jedno okolní zví
 
 ### Renderer a místní ověřování
 
-Dětská testovací verze zůstává na **WebGL2**. `qa/engine-check.html` je samostatná vývojová zkouška WebGPURendereru a vody v TSL; `?backend=webgl` ověří jeho WebGL backend. Oba backendy vykreslí nové GLB modely a vodu. Současné efekty založené na `onBeforeCompile`, GLSL a EffectComposer však nemají automatickou shodu, proto se WebGPU nepřepíná do hry. Výsledek není benchmark celé hry ani doklad rychlejšího WebGPU. WebAssembly není přidáno.
+Hlavní hra používá **WebGPURenderer** a při spuštění zkouší nativní WebGPU. Bez dostupného WebGPU nebo po ztrátě zařízení pokračuje přes jeho WebGL2 backend. Adresa `/?backend=webgl` umožňuje použít WebGL2 přímo. Pauza zobrazuje skutečný renderer. Voda, obloha, rozostřování překážek před kamerou, vegetace a bloom používají uzly TSL společné oběma backendům.
 
-`qa/playtest.html?qa=1` nabízí místní kontrolní stanoviště bez změn skutečných uložených her. Obě QA stránky jsou určeny vývojovému serveru a nejsou produkčními vstupními stránkami. `?qa=1` v hlavní hře zapíná pouze opt-in textový výpis FPS a počtů vykreslení. Běžná dětská adresa jej neobsahuje.
+`/webgpu/` nabízí samostatné porovnání oázy včetně původního shaderu. `qa/engine-check.html` je místní vývojová zkouška infrastruktury rendereru a modelů GLB. Měření na fyzickém zařízení je potřeba pro posouzení výkonu celé hry.
+
+`qa/playtest.html?qa=1` nabízí místní kontrolní stanoviště bez změn skutečných uložených her. Stránky v adresáři `qa/` jsou určené vývojovému serveru. `?qa=1` v hlavní hře zapíná pouze opt-in textový výpis FPS a počtů vykreslení. Běžná dětská adresa jej neobsahuje.
 
 Cílová mobilní rychlost je stabilních 30 FPS; skutečný iPhone/iPad se Safari a delší zahřívání musí potvrdit test na zařízení. Responzivní náhled na stolním Chrome není náhradou tohoto měření. Po této verzi se mají řešit chyby a zkušenosti z dětského hraní, nikoli přidávat další povinné úkoly.
 

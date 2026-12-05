@@ -1,3 +1,5 @@
+import {MeshBasicNodeMaterial} from 'three/webgpu';
+import {length,uniform,uv} from 'three/tsl';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {weatherForWorld} from './weather';
@@ -10,14 +12,20 @@ import {Cubes,boxGeometry} from './Voxel';
 import {useHeroFadeMaterial} from './OcclusionMaterial';
 export function AdventurePolish({game,low}:{game:Game;low:boolean}){
  const {camera}=useThree();const haze=useRef<(THREE.Mesh|null)[]>([]);
- const mist=useMemo(()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tone:{value:new THREE.Color('#ffecc6')},strength:{value:.09}},vertexShader:`varying vec2 mistUV;void main(){mistUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`varying vec2 mistUV;uniform vec3 tone;uniform float strength;void main(){float soft=pow(max(0.0,1.0-length((mistUV-.5)*2.0)),1.5);gl_FragColor=vec4(tone,soft*strength);}`}),[]);
+ const mistTone=useMemo(()=>uniform(new THREE.Color('#ffecc6')),[]),mistStrength=useMemo(()=>uniform(.09),[]);
+ const mist=useMemo(()=>{
+  const material=new MeshBasicNodeMaterial({transparent:true,depthWrite:false});
+  material.colorNode=mistTone;
+  material.opacityNode=length(uv().sub(.5).mul(2)).oneMinus().max(0).pow(1.5).mul(mistStrength);
+  return material;
+ },[mistTone,mistStrength]);
  const material=useHeroFadeMaterial(game),blocks=useMemo(()=>VISTAS.map((_,i)=>vistaBlocks(i)),[]);
  const paws=useRef<THREE.InstancedMesh>(null),rings=useRef<(THREE.Mesh|null)[]>([]),o=useMemo(()=>new THREE.Object3D(),[]);
  const nature=useRef<THREE.InstancedMesh>(null),glow=useMemo(()=>new THREE.MeshStandardMaterial({color:'#ffe58a',emissive:'#ffda73',emissiveIntensity:.7,roughness:.75}),[]);
  const gold=useMemo(()=>new THREE.MeshBasicMaterial({color:'#ffd25c',transparent:true,opacity:.9,depthWrite:false,toneMapped:false}),[]);
  useEffect(()=>()=>{glow.dispose();gold.dispose();mist.dispose();},[glow,gold,mist]);
  useFrame(()=>{
-  const t=game.elapsed+game.portalTime,w=weatherForWorld(game);mist.uniforms.tone.value.set(w.sun);mist.uniforms.strength.value=(low?.055:.09)*(1-w.overcast*.45);haze.current.forEach((m,i)=>{if(!m)return;m.visible=!game.flying&&distance(VISTAS[i],game.player)<58;m.quaternion.copy(camera.quaternion);});gold.opacity=Math.min(.9,Math.max(0,(game.guide.until-game.elapsed)/2));let n=0;
+  const t=game.elapsed+game.portalTime,w=weatherForWorld(game);mistTone.value.set(w.sun);mistStrength.value=(low?.055:.09)*(1-w.overcast*.45);haze.current.forEach((m,i)=>{if(!m)return;m.visible=!game.flying&&distance(VISTAS[i],game.player)<58;m.quaternion.copy(camera.quaternion);});gold.opacity=Math.min(.9,Math.max(0,(game.guide.until-game.elapsed)/2));let n=0;
   if(game.mode==='playing'&&!game.flying&&!game.landing&&game.guide.until>game.elapsed){
    // The route follows collision-safe A*, so the hint does not point through trunks or water.
    let last={x:game.player.x,z:game.player.z};for(const p of game.guide.path){if(distance(last,p)<1.7)continue;if(distance(game.player,p)>11||n>84)break;const yaw=Math.atan2(p.x-last.x,p.z-last.z),side=Math.floor(n/4)%2?1:-1;

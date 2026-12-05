@@ -1,3 +1,7 @@
+import {MeshBasicNodeMaterial} from 'three/webgpu';
+import {atan,dot,float,floor,fract,mix,normalize,positionLocal,sin,smoothstep,uniform,vec2,vec3} from 'three/tsl';
+import type {Node} from 'three/webgpu';
+import type {ShaderNodeObject} from 'three/tsl';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -39,29 +43,55 @@ function Rainbow({game}:{game:Game}){
 }
 // 3.6.0: the flat sky colour becomes a dome that deepens overhead and glows softly around the sun. Its horizon is the fog colour.
 // 3.18.0: soft clouds drift across the dome and thicken with the weather, the sun has a disc, and on clear forest nights a slow aurora sways in the north.
-const SKY_FRAGMENT=`varying vec3 dir;uniform vec3 horizon;uniform vec3 zenith;uniform vec3 sunColor;uniform vec3 sunDir;uniform float glow;uniform float dusk;uniform float time;uniform float cover;uniform float grey;uniform float night;uniform float aurora;uniform float disc;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}
-float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<OCTAVES;i++){v+=a*noise(p);p=p*2.03+vec2(17.0,9.0);a*=0.5;}return v;}
-void main(){vec3 d=normalize(dir);float h=smoothstep(0.02,0.62,d.y);vec3 c=mix(horizon,zenith,h*h*(3.0-2.0*h)*0.9);float low=1.0-smoothstep(0.0,0.42,d.y);c+=vec3(1.0,0.52,0.18)*dusk*low*low*0.55;float s=max(dot(d,sunDir),0.0);c+=sunColor*(pow(s,10.0)*0.35+pow(s,90.0)*0.9)*glow;c+=sunColor*smoothstep(0.9986,0.9993,s)*disc*1.5;
-if(aurora>0.01&&d.y>0.0){float x=atan(d.x,-d.z),base=0.15+0.06*sin(x*2.0+time*0.07),band=pow(0.5+0.5*sin(x*3.0+time*0.16+sin(x*7.0-time*0.11)*0.6),3.0),rise=smoothstep(base,base+0.05,d.y)*(1.0-smoothstep(base+0.05,base+0.5,d.y)),rays=0.62+0.38*sin(x*58.0+sin(time*0.5+x*9.0)*2.0);c+=mix(vec3(0.25,1.0,0.6),vec3(0.75,0.4,1.0),smoothstep(base,base+0.42,d.y))*band*rise*rays*aurora*smoothstep(-0.25,0.45,-d.z)*0.85;}
-if(d.y>0.015){vec2 uv=d.xz/(d.y+0.5)*1.5+time*vec2(0.012,0.005);float n=fbm(uv),dens=smoothstep(1.0-cover,1.36-cover,n);
-#ifdef LIT_CLOUDS
-float lit=clamp((n-fbm(uv+sunDir.xz*0.16))*2.0+0.78,0.0,1.0);
-#else
-float lit=0.85;
-#endif
-vec3 bright=mix(vec3(1.0),sunColor,0.35)+vec3(0.9,0.36,0.2)*dusk*0.55,shade=mix(zenith,vec3(0.86,0.9,0.97),0.72);vec3 cc=mix(mix(shade,bright,lit),vec3(0.66,0.69,0.74)*(0.75+lit*0.25),grey);cc=mix(cc,cc*vec3(0.3,0.34,0.55),night*0.82);c=mix(c,cc,dens*smoothstep(0.015,0.2,d.y)*0.93);}
-gl_FragColor=vec4(c,1.0);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`;
+function skyNoise(point:Node){
+ const p=vec2(point),cell=floor(p),f=fract(p),blend=f.mul(f).mul(vec2(3).sub(f.mul(2)));
+ const hash=(at:Node)=>fract(sin(dot(at,vec2(127.1,311.7))).mul(43758.5453));
+ return mix(mix(hash(cell),hash(cell.add(vec2(1,0))),blend.x),
+  mix(hash(cell.add(vec2(0,1))),hash(cell.add(vec2(1))),blend.x),blend.y);
+}
+function cloudsAt(point:Node,octaves:number){
+ let p=vec2(point);
+ let sum:ShaderNodeObject<Node>=float(0);
+ for(let i=0;i<octaves;i++){
+  sum=sum.add(skyNoise(p).mul(Math.pow(.5,i+1)));
+  p=p.mul(2.03).add(vec2(17,9));
+ }
+ return sum;
+}
 function SkyDome({game,low}:{game:Game;low:boolean}){
  const mesh=useRef<THREE.Mesh>(null),target=useMemo(()=>new THREE.Color(),[]);
- const material=useMemo(()=>new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,defines:low?{OCTAVES:3}:{OCTAVES:4,LIT_CLOUDS:''},uniforms:{horizon:{value:new THREE.Color('#acd8ed')},zenith:{value:new THREE.Color('#5d9fe0')},sunColor:{value:new THREE.Color('#fff1c1')},sunDir:{value:new THREE.Vector3(0,.4,-1)},glow:{value:.3},dusk:{value:0},time:{value:0},cover:{value:.42},grey:{value:0},night:{value:0},aurora:{value:0},disc:{value:1}},
-  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:SKY_FRAGMENT}),[low]);
+ const u=useMemo(()=>({
+  horizon:uniform(new THREE.Color('#acd8ed')),zenith:uniform(new THREE.Color('#5d9fe0')),
+  sunColor:uniform(new THREE.Color('#fff1c1')),sunDir:uniform(new THREE.Vector3(0,.4,-1)),
+  glow:uniform(.3),dusk:uniform(0),time:uniform(0),cover:uniform(.42),grey:uniform(0),night:uniform(0),aurora:uniform(0),disc:uniform(1),
+ }),[]);
+ const material=useMemo(()=>{
+  const m=new MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false,fog:false});
+  const d=normalize(positionLocal),h=smoothstep(.02,.62,d.y),horizonGlow=smoothstep(0,.42,d.y).oneMinus();
+  const baseSky=mix(u.horizon,u.zenith,h.pow(2).mul(float(3).sub(h.mul(2))).mul(.9))
+   .add(vec3(1,.52,.18).mul(u.dusk).mul(horizonGlow.pow(2)).mul(.55));
+  const sun=dot(d,u.sunDir).max(0);
+  const sunSky=baseSky.add(u.sunColor.mul(sun.pow(10).mul(.35).add(sun.pow(90).mul(.9)).mul(u.glow)))
+   .add(u.sunColor.mul(smoothstep(.9986,.9993,sun)).mul(u.disc).mul(1.5));
+  const angle=atan(d.x,d.z.negate());
+  const base=sin(angle.mul(2).add(u.time.mul(.07))).mul(.06).add(.15);
+  const band=sin(angle.mul(3).add(u.time.mul(.16)).add(sin(angle.mul(7).sub(u.time.mul(.11))).mul(.6))).mul(.5).add(.5).pow(3);
+  const rise=smoothstep(base,base.add(.05),d.y).mul(smoothstep(base.add(.05),base.add(.5),d.y).oneMinus());
+  const rays=sin(angle.mul(58).add(sin(u.time.mul(.5).add(angle.mul(9))).mul(2))).mul(.38).add(.62);
+  const glow=mix(vec3(.25,1,.6),vec3(.75,.4,1),smoothstep(base,base.add(.42),d.y))
+   .mul(band).mul(rise).mul(rays).mul(u.aurora).mul(smoothstep(-.25,.45,d.z.negate())).mul(.85);
+  const uv=d.xz.div(d.y.add(.5).max(.08)).mul(1.5).add(u.time.mul(vec2(.012,.005)));
+  const octaves=low?3:4,n=cloudsAt(uv,octaves);
+  const density=smoothstep(u.cover.oneMinus(),float(1.36).sub(u.cover),n).mul(smoothstep(.015,.2,d.y)).mul(.93);
+  const lit=low?float(.85):n.sub(cloudsAt(uv.add(u.sunDir.xz.mul(.16)),octaves)).mul(2).add(.78).clamp();
+  const bright=mix(vec3(1),u.sunColor,.35).add(vec3(.9,.36,.2).mul(u.dusk).mul(.55));
+  const shade=mix(u.zenith,vec3(.86,.9,.97),.72);
+  const cloud=mix(mix(shade,bright,lit),vec3(.66,.69,.74).mul(lit.mul(.25).add(.75)),u.grey);
+  m.colorNode=mix(sunSky.add(glow),mix(cloud,cloud.mul(vec3(.3,.34,.55)),u.night.mul(.82)),density);
+  return m;
+ },[low,u]);
  useEffect(()=>()=>material.dispose(),[material]);
- useFrame(({camera,scene},delta)=>{const m=mesh.current;if(!m)return;m.position.copy(camera.position);const dt=Math.min(delta,.1),w=weatherForWorld(game),g=skyGradient(w),u=material.uniforms,ease=Math.min(1,dt*1.5);
+ useFrame(({camera,scene},delta)=>{const m=mesh.current;if(!m)return;m.position.copy(camera.position);const dt=Math.min(delta,.1),w=weatherForWorld(game),g=skyGradient(w),ease=Math.min(1,dt*1.5);
   if(scene.background instanceof THREE.Color)u.horizon.value.copy(scene.background);u.zenith.value.lerp(target.set(g.zenith),ease);u.sunColor.value.set(w.sun);u.glow.value=THREE.MathUtils.damp(u.glow.value,g.glow,1.5,dt);u.dusk.value=THREE.MathUtils.damp(u.dusk.value,g.dusk,1.2,dt);
   // Clouds keep drifting in the menu and the film; a pause holds them still.
   if(game.mode!=='paused')u.time.value+=dt;u.cover.value=THREE.MathUtils.damp(u.cover.value,(game.desert?.47:.52)+w.overcast*.36,1,dt);u.grey.value=THREE.MathUtils.damp(u.grey.value,w.overcast*.85,1,dt);u.night.value=THREE.MathUtils.damp(u.night.value,g.night,1.2,dt);u.aurora.value=THREE.MathUtils.damp(u.aurora.value,game.desert?0:g.night,.6,dt);u.disc.value=(1-u.night.value)*(1-w.overcast*.9);

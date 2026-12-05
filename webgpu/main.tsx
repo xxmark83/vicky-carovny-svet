@@ -8,6 +8,7 @@ import {newOasisRun,OasisRun,pilotCamera} from './OasisRun';
 import type {OasisStage} from './OasisRun';
 import {OasisBenchmark,readBenchmarkResults,STORAGE_KEY} from './benchmark';
 import type {BenchmarkEnd,BenchmarkStatus} from './benchmark';
+import {createOasisWater} from '../oasisWater';
 import type {OasisWater} from '../oasisWater';
 import './pilot.css';
 
@@ -71,7 +72,7 @@ function App(){
   }
   const renderer=new WebGLRenderer({canvas,antialias:true});
   renderer.toneMapping=ACESFilmicToneMapping;
-  setCourse({label:'WebGL2 · původní shader'});
+  setCourse({label:'WebGL2 · původní shader',waterFactory:createOasisWater});
   return renderer;
  },[deviceLost]);
 

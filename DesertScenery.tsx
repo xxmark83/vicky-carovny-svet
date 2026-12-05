@@ -1,7 +1,7 @@
-import {createOasisWater} from './oasisWater';
+import {createOasisWaterTSL} from './webgpu/oasisWaterTSL';
 import type {OasisWater} from './oasisWater';
 import {useEffect,useMemo,useRef} from 'react';
-import {useFrame} from '@react-three/fiber';
+import {useFrame,useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Game} from './game';
@@ -83,10 +83,19 @@ function trunkGeometry(palms:ReturnType<typeof oasisPalms>){return merged(palms.
  for(let i=0;i<p.count;i++){const k=p.getY(i)/(t.h+.3)+.5;p.setX(i,p.getX(i)+t.lx*k*k);p.setZ(i,p.getZ(i)+t.lz*k*k);}g.computeVertexNormals();return place(g,t.x,t.y+t.h/2-.15,t.z);}));}
 
 const REEDS=20;
-export function Oasis({game,index,low,waterFactory=createOasisWater,clearCameraView=false}:{game:Game;index:number;low:boolean;waterFactory?:()=>OasisWater;clearCameraView?:boolean}){
+export function Oasis({game,index,low,waterFactory=createOasisWaterTSL,clearCameraView=false}:{game:Game;index:number;low:boolean;waterFactory?:()=>OasisWater;clearCameraView?:boolean}){
  const p=DESERT_SHRINES[index],pond=oasisPond(index),grove=useRef<THREE.Group>(null),crowns=useRef<(THREE.Mesh|null)[]>([]),reeds=useRef<THREE.InstancedMesh>(null),fill=useRef(game.shrines.has(index)?1:0),o=useMemo(()=>new THREE.Object3D(),[]);
  const palms=useMemo(()=>oasisPalms(p),[p]),trunks=useMemo(()=>trunkGeometry(palms),[palms]),crown=useMemo(()=>crownGeometry(low),[low]);
- const bark=useHeroFadeMaterial(game),leaf=useHeroFadeMaterial(game);bark.vertexColors=true;leaf.vertexColors=true;leaf.side=THREE.DoubleSide;
+ const nodeBark=useHeroFadeMaterial(game),nodeLeaf=useHeroFadeMaterial(game);
+ const legacy=useThree(state=>!('backend' in state.gl));
+ const materials=useMemo(()=>{
+  const bark=legacy?new THREE.MeshStandardMaterial({roughness:.9}):nodeBark;
+  const leaf=legacy?new THREE.MeshStandardMaterial({roughness:.9}):nodeLeaf;
+  bark.vertexColors=true;leaf.vertexColors=true;leaf.side=THREE.DoubleSide;
+  return {bark,leaf};
+ },[legacy,nodeBark,nodeLeaf]);
+ const {bark,leaf}=materials;
+ useEffect(()=>()=>{if(legacy){bark.dispose();leaf.dispose();}},[legacy,bark,leaf]);
  const water=useMemo(waterFactory,[waterFactory]);
  const stems=useMemo(()=>{const r=random(1901+index),away=Math.atan2(3,-4);return Array.from({length:REEDS},()=>{let a=r()*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-away),Math.cos(a-away)))<.8)a+=Math.PI;const d=3.7+r()*.9;return {x:pond.x+Math.cos(a)*d,z:pond.z+Math.sin(a)*d,h:.7+r()*.9,phase:r()*6};});},[index,pond.x,pond.z]);
  useEffect(()=>()=>{trunks.dispose();},[trunks]);useEffect(()=>()=>{crown.dispose();},[crown]);useEffect(()=>()=>{water.material.dispose();},[water]);

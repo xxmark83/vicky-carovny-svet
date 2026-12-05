@@ -11,7 +11,8 @@ import {skyGradient} from './ambienceRates';
 const BLOSSOM=['#ffb1d4','#ff8cc2','#fff1f5','#d9b3ff'],LEAF=['#5f9a3c','#7db04a','#4f8636'],ROSE=['#ff5f8f','#ff86ad','#ffd0df','#e23f72'];
 function boughGeometry(arch:Arch){const points=Array.from({length:13},(_,i)=>{const p=boughPoint(arch,i/12);return new THREE.Vector3(p.x,p.y,p.z);});return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),20,.42,6,false);}
 export function Arches({game,low}:{game:Game;low:boolean}){
- const arches=useMemo(()=>archLayout(game.layout.obstacles),[game.layout]),gates=useMemo(gateLayout,[]),boughs=useMemo(()=>arches.map(boughGeometry),[arches]);
+ const obstacles=game.layout.obstacles;
+ const arches=useMemo(()=>archLayout(obstacles),[obstacles]),gates=useMemo(gateLayout,[]),boughs=useMemo(()=>arches.map(boughGeometry),[arches]);
  const bark=useMemo(()=>new THREE.MeshStandardMaterial({color:'#6b4a2c',roughness:1,flatShading:true}),[]),stone=useMemo(()=>new THREE.MeshStandardMaterial({color:'#a9ada2',roughness:.95,flatShading:true}),[]),lamp=useMemo(()=>new THREE.MeshStandardMaterial({color:'#fff4cf',emissive:'#ffbc55',emissiveIntensity:1.8,roughness:.4}),[]),halo=useMemo(()=>new THREE.MeshBasicMaterial({color:'#ffb24d',transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),[]);
  useEffect(()=>()=>{boughs.forEach(g=>g.dispose());},[boughs]);useEffect(()=>()=>{bark.dispose();stone.dispose();lamp.dispose();halo.dispose();},[bark,stone,lamp,halo]);
  // Leaves, blossom, hanging vines and roses share one instanced puff.
