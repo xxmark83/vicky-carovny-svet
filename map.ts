@@ -5,7 +5,7 @@ export const PATH: Vec[] = [{x:0,z:16},{x:0,z:-27},{x:-30,z:-52},{x:-40,z:-88},{
 export const GEMS: Vec[] = [{x:11,z:-24},{x:-24,z:-39},{x:-54,z:-75},{x:-21,z:-94},{x:20,z:-117},{x:48,z:-163},{x:5,z:-190},{x:-46,z:-218},{x:-16,z:-259},{x:16,z:-286}].map(forestPoint);
 export const SHRINES: Vec[] = [{x:-40,z:-87},{x:32,z:-171},{x:-38,z:-240}].map(forestPoint);
 export const SHRINE_NAMES=['Světlo kořenů','Píseň potoka','Srdce lesa'];
-export const SHRINE_STORIES=['Vikoušek: První světlo je zpátky! Auri, už zase vesele létáš. Pojďme k potoku.','Vikoušek: Slyšíš, jak potok zpívá? Za mostem čeká poslední světlo.','Vikoušek: Auri znovu září! Ještě osvobodíme strážce zlatého pokladu.'];
+export const SHRINE_STORIES=['Auri: Vidím vaše světlo! Děkuju, Vikoušku a vlku. Další světlo spí u potoka.','Vikoušek: Slyšíš, jak potok zpívá? Za mostem čeká poslední světlo.','Vikoušek: Auri znovu září! Ještě osvobodíme strážce zlatého pokladu.'];
 export const ZONES=['Světlušková mýtina','Háje starých dubů','Stříbrný potok','Šeptající les','Zahrada pokladů'];
 export const zoneIndex=(z:number)=>z>forestPoint({x:0,z:-55}).z?0:z>forestPoint({x:0,z:-110}).z?1:z>forestPoint({x:0,z:-180}).z?2:z>forestPoint({x:0,z:-250}).z?3:4;
 export const attackRadius=(e:{type:number;attackKind:string})=>e.type===2?(e.attackKind==='wave'?5.5:2.8):2.1;

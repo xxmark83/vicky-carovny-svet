@@ -81,7 +81,12 @@ export class Game {
  react(mood:Game['heroReaction'],seconds=1.5){this.heroReaction=mood;this.heroReactionTime=seconds;}
  cancelSword(){this.swordCharge=0;this.swordHeld=false;this.swordBuffer=0;}
  beginIntro(){this.mode='intro';this.introTime=0;}
- playIntro(){if(this.introTime<INTRO_SECONDS)return;this.mode='playing';this.say(this.desert?'Auri: Poušť ztratila vodu! Vikoušku, probuď tři oázy a najdi Sluneční srdce.':'Vikoušek: Vlku, zachráníme Auriho! Sleduj zlatou šipku.','story');}
+ playIntro(){if(this.introTime>=INTRO_SECONDS)this.startAdventure();}
+ startAdventure(){
+  this.mode='playing';
+  this.guide.opening=!this.desert;
+  this.say(this.desert?'Auri: Poušť ztratila vodu! Vikoušku, probuď tři oázy a najdi Sluneční srdce.':'Vikoušek: Slyšíš to, vlku? To je Auri! Pojď, najdeme jeho první světlo.','story');
+ }
  floor(p:Vec){return this.inCave?0:this.desert?desertHeight(p):groundHeight(p);}
  get canLand(){return this.flying&&this.canMove(this.player)&&(this.desert||!this.build.blocksColumn(this.player));}
  get rootsActive(){return this.bossPhase===2&&this.roots.some(r=>r.hp>0);}
