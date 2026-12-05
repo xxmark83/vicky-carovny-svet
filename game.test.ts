@@ -1,3 +1,4 @@
+import {FIRST_OASIS,oasisChannelProgress} from './desert.ts';
 import {softAnimalGeometry} from './SoftAnimals.ts';
 import {forestPoint,BRIDGE,CASTLE,VALLEY_REVISION,valleyElevation,valleyWaterSurface} from './valleyLayout.ts';
 import {PerspectiveCamera,Vector3} from 'three';
@@ -525,4 +526,28 @@ test('the meadow wolf cannot enter the blueprint house with a sealed door',()=>{
  assert.ok(g.enterBuild());
  for(let i=0;i<420;i++)g.update(.05,idle());
  assert.equal(g.meadowWolf.resting,false);
+});
+
+test('the first desert sluice sends water to the pond after its guards are freed',()=>{
+ const g=new Game(undefined,'desert');
+ g.mode='playing';
+ Object.assign(g.player,g.layout.shrines[FIRST_OASIS]);
+ g.interact();
+ assert.equal(g.shrines.has(FIRST_OASIS),false);
+ assert.equal(oasisChannelProgress(false,0),0);
+
+ g.enemies.forEach(e=>e.hp=0);
+ g.update(.05,{...idle(),interact:true});
+ assert.ok(g.shrines.has(FIRST_OASIS));
+ assert.match(g.message,/stavidlo/);
+ for(let i=0;i<20;i++)g.update(.05,idle());
+ const half=oasisChannelProgress(true,g.shrinePulse[FIRST_OASIS]);
+ assert.ok(half>0&&half<.82);
+ for(let i=0;i<40;i++)g.update(.05,idle());
+ assert.equal(oasisChannelProgress(true,g.shrinePulse[FIRST_OASIS]),1);
+
+ const reloaded=new Game(g.save());
+ assert.equal(reloaded.shrines.has(FIRST_OASIS),true);
+ assert.equal(oasisChannelProgress(true,reloaded.shrinePulse[FIRST_OASIS]),1);
+ assert.deepEqual(reloaded.checkpoint,g.layout.shrines[FIRST_OASIS]);
 });

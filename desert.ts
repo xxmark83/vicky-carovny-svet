@@ -5,6 +5,12 @@ export const DESERT_PATH:Vec[]=[{x:0,z:16},{x:-16,z:-22},{x:-28,z:-58},{x:16,z:-
 export const desertPathDistance=(p:Vec)=>Math.min(...DESERT_PATH.slice(1).map((b,i)=>segmentDistance(p,DESERT_PATH[i],b)));
 export const DESERT_GEMS:Vec[]=[{x:-10,z:-22},{x:-40,z:-43},{x:-17,z:-77},{x:30,z:-98},{x:45,z:-139},{x:20,z:-162},{x:-3,z:-197},{x:-42,z:-225},{x:3,z:-264},{x:17,z:-285}];
 export const DESERT_SHRINES:Vec[]=[{x:-28,z:-60},{x:30,z:-170},{x:-26,z:-240}];
+export const FIRST_OASIS=0;
+export const oasisPond=(index:number)=>({x:DESERT_SHRINES[index].x+4,z:DESERT_SHRINES[index].z-3});
+export function oasisChannelProgress(restored:boolean,pulse:number){
+ if(!restored)return 0;
+ return Math.min(1,Math.max(0,(8-pulse-.35)/2));
+}
 export const DESERT_CHEST={x:0,z:-303};
 export const DESERT_HOMES:Vec[]=[{x:-12,z:-26},{x:-37,z:-54},{x:-21,z:-66},{x:15,z:-96},{x:42,z:-142},{x:38,z:-164},{x:23,z:-177},{x:-2,z:-196},{x:-35,z:-234},{x:-18,z:-245},{x:9,z:-265},{x:10,z:-285},{x:0,z:-295}];
 export const DESERT_HEALS:Vec[]=[{x:-7,z:-15},{x:-20,z:-48},{x:8,z:-87},{x:31,z:-123},{x:20,z:-177},{x:-12,z:-212},{x:-15,z:-249},{x:5,z:-280}];
@@ -12,7 +18,7 @@ export const DESERT_ROOTS=[{x:-5.2,z:-292},{x:5.2,z:-292},{x:0,z:-301}];
 export const DESERT_RINGS=[{x:-28,z:-60,y:41},{x:30,z:-170,y:41},{x:-26,z:-240,y:41}];
 export const DESERT_SECRET={x:-61,z:-113};
 export const DESERT_SCENES=[{x:-18,z:-18,r:14,name:'Brána slunečných dun',color:'#f7bd61'},{x:-28,z:-60,r:14,name:'Oáza palem',color:'#66d4bc'},{x:52,z:-117,r:19,name:'Spící pyramida',color:'#ffd97a'},{x:35,z:-138,r:14,name:'Údolí barevných skal',color:'#f49d95'},{x:30,z:-170,r:14,name:'Modrá oáza',color:'#78dbef'},{x:-22,z:-205,r:14,name:'Brána větrů',color:'#c5b3f0'},{x:-26,z:-240,r:14,name:'Kvetoucí oáza',color:'#f4add6'},{x:0,z:-282,r:16,name:'Chrám slunečního srdce',color:'#ffe9a8'}];
-export const DESERT_STORIES=['Auri: První oáza má zase vodu! Palmy se znovu zelenají. Vlk cítí další vodu za barevnými skalami.','Vikoušek: Druhá oáza září namodro! Ještě jedna a řeka se probudí.','Auri: Voda se vrátila! V chrámu čeká Sluneční srdce. Osvoboď jeho strážce.'];
+export const DESERT_STORIES=['Auri: Otevřela jsi stavidlo! Podívej, voda teče k palmám. Další oáza čeká za barevnými skalami.','Vikoušek: Druhá oáza září namodro! Ještě jedna a řeka se probudí.','Auri: Voda se vrátila! V chrámu čeká Sluneční srdce. Osvoboď jeho strážce.'];
 export const DESERT_ZONES=['Brána dun','Palmy a pyramidy','Barevné skály','Tři živé oázy','Sluneční chrám'];
 // 3.18.0: the smooth dune surface that is drawn; walking keeps using the same height rounded to fifths of a metre.
 export function desertDune(p:Vec){const flatten=Math.min(...[{x:0,z:12},...DESERT_SHRINES,DESERT_CHEST].map(v=>distance(p,v)));const dune=(2.6+Math.sin(p.x*.062+p.z*.028)*2+Math.cos(p.z*.055)*1.6+Math.sin(p.x*.11-p.z*.021)*.8)*Math.min(1,Math.max(0,flatten-10)/12);return Math.max(0,dune);}

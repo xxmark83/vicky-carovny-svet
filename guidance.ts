@@ -1,3 +1,4 @@
+import {FIRST_OASIS} from './desert';
 import {CAVE} from './adventure';
 import type {Game} from './game';
 import {distance} from './map';
@@ -17,6 +18,7 @@ export function hintFor(g:Game,target:Vec&{label:string}){
  if(g.flying)return 'Diamanty jsou dole. Přistaň na mýtině.';
  if(g.rootsActive)return g.desert?'Rozbij tři sluneční pečeti mečem.':'Rozbij tři svítící kořeny mečem.';
  if(g.layout.gems.some((p,i)=>!g.gems.has(i)&&distance(p,target)<.1))return 'Pojď za tlapkami k modrému diamantu.';
+ if(g.desert&&!g.shrines.has(FIRST_OASIS)&&distance(g.layout.shrines[FIRST_OASIS],target)<.1)return distance(g.player,target)<4?'Otoč stavidlem a pusť vodu k palmám.':'Pojď za tlapkami ke stavidlu.';
  if(g.layout.shrines.some((p,i)=>!g.shrines.has(i)&&distance(p,target)<.1))return distance(g.player,target)<4?(g.desert?'Stiskni Rozsvítit a vrať oáze vodu.':'Stiskni Rozsvítit a probuď světlo.'):(g.desert?'Pojď za tlapkami. Oáza potřebuje vodu.':'Pojď za tlapkami. Rozsvítíme svatyni.');
  if(distance(target,g.layout.chest)<.1)return distance(g.player,target)<4?'Stiskni Otevřít poklad. Dokázala jsi to!':'Poklad čeká! Pojď za zlatými tlapkami.';
  return g.inCave?'Vlk ti ukáže cestu jeskyní.':'Pojď za vlkem. Zvířátko potřebuje pomoc.';
