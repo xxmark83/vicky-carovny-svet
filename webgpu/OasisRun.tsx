@@ -56,11 +56,11 @@ export function OasisRun({game,input,waterFactory,onStage,onFrames,benchmark,onB
  const previousGame=useRef<Game|null>(null);
  const sample=useRef({elapsed:0,frames:0});
  const [eye,look]=useMemo(()=>[new Vector3(),new Vector3()],[]);
- useFrame(({camera,size},dt)=>{
+ useFrame(({camera,gl},dt)=>{
   if(document.hidden)return;
   const player=game.player;
   if(benchmark){
-   const result=benchmark.frame(game,dt,size);
+   const result=benchmark.frame(game,dt,gl.domElement);
    if(result)onBenchmarkEnd(result);
   }else{
    input.current.interact&&=!game.shrines.has(FIRST_OASIS)&&distance(player,shrine)<4;

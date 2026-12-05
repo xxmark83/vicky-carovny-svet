@@ -1,7 +1,7 @@
 :root{font-family:system-ui,sans-serif;color:#301f16;background:#f5e4ce}
 html{scrollbar-gutter:stable}
 body{margin:0}
-main{box-sizing:border-box;min-height:100svh;display:grid;max-width:1120px;margin:auto;padding:16px;gap:14px}
+main{box-sizing:border-box;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);max-width:1120px;margin:auto;padding:16px;gap:14px}
 header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header{justify-content:space-between}
 h1{font-size:clamp(24px,5vw,36px);margin:0}

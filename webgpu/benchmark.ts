@@ -54,7 +54,7 @@ export class OasisBenchmark{
   this.surface??={width:surface.width,height:surface.height};
   if(surface.width!==this.surface.width||surface.height!==this.surface.height){
    this.finished=true;
-   return {reason:'Velikost scény se změnila. Spusť test znovu.'};
+   return {reason:`Velikost scény se změnila z ${this.surface.width} × ${this.surface.height} na ${surface.width} × ${surface.height}. Spusť test znovu.`};
   }
 
   this.durations.push(delta*1000);
