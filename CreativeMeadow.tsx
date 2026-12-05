@@ -3,24 +3,89 @@ import {useFrame} from '@react-three/fiber';
 import type {ThreeEvent} from '@react-three/fiber';
 import * as THREE from 'three';
 import type {Game} from './game';
-import {BUILD_KINDS,BUILD_LOT,HOUSE_BLUEPRINT} from './building';
+import {BUILD_KINDS,BUILD_LOT,HOUSE_BLUEPRINT,LANTERN_KIND,canRotatePiece} from './building';
 import type {BuildCell} from './building';
 import {Cubes,Box,boxGeometry} from './Voxel';
 import type {Block} from './world';
 import {voxelGeometry} from './PopulationView';
 import {Sign} from './Scenery';
+import {meadowPieceGeometry} from './meadowPieces';
+import {weatherForWorld} from './weather';
 function cubeTexture(kind:number,top:boolean){const canvas=document.createElement('canvas');canvas.width=canvas.height=16;const ctx=canvas.getContext('2d')!,c=new THREE.Color(BUILD_KINDS[kind].color);ctx.fillStyle=`#${c.getHexString()}`;ctx.fillRect(0,0,16,16);for(let y=0;y<16;y+=2)for(let x=0;x<16;x+=2){ctx.fillStyle=`rgba(${(x*7+y*3)%3?255:0},${(x*7+y*3)%3?255:0},${(x*7+y*3)%3?255:0},.08)`;ctx.fillRect(x,y,2,2);}if(kind===0&&!top){ctx.fillStyle='#b18c51';ctx.fillRect(0,4,16,12);ctx.fillStyle='#86bd4d';for(let x=0;x<16;x+=3)ctx.fillRect(x,3,2,3);}if(kind===1){ctx.strokeStyle='#8f6136';ctx.lineWidth=1;for(let y=3;y<16;y+=4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(16,y);ctx.stroke();}if(top){ctx.strokeRect(3,3,10,10);ctx.strokeRect(6,6,4,4);}}if(kind===4){ctx.fillStyle='#7aaa4b';ctx.fillRect(0,0,16,16);for(const [x,y] of [[4,5],[11,10]]){ctx.fillStyle='#fff2b9';ctx.fillRect(x-2,y-1,5,3);ctx.fillRect(x-1,y-2,3,5);ctx.fillStyle='#efba41';ctx.fillRect(x,y,1,1);}}if(kind===5){ctx.fillStyle='#ffe477';ctx.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5-Math.PI/2,r=j%2?2.5:6;const x=8+Math.cos(a)*r,y=8+Math.sin(a)*r;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();}if(kind===6){ctx.strokeStyle='#d9f4ff';ctx.lineWidth=1;for(let y=3;y<16;y+=5){ctx.beginPath();for(let x=0;x<=16;x+=4){ctx.lineTo(x,y+(x/4%2?1.5:0));}ctx.stroke();}}if(kind===7){ctx.strokeStyle='#f0d8c4';ctx.lineWidth=1;for(let y=0;y<=16;y+=4){ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(16,y+.5);ctx.stroke();for(let x=(y/4%2?0:4);x<16;x+=8){ctx.beginPath();ctx.moveTo(x+.5,y);ctx.lineTo(x+.5,y+4);ctx.stroke();}}}if(kind===8){ctx.fillStyle='#dfe9f3';for(const [x,y] of [[4,5],[11,4],[7,11],[13,12]]){ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();}}if(kind===9){ctx.fillStyle='#e9dcff';for(const [x,y] of [[3,4],[12,3],[8,9],[4,13],[13,12]]){ctx.fillRect(x,y-1,1,3);ctx.fillRect(x-1,y,3,1);}}if(kind===10){ctx.fillStyle='#fff3b0';ctx.fillRect(2,2,5,2);ctx.fillRect(2,2,2,5);ctx.fillStyle='#c98f17';ctx.fillRect(9,12,5,2);ctx.fillRect(12,9,2,5);}if(kind===11){ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(8,8,3.6,0,Math.PI*2);ctx.fill();for(let j=0;j<8;j++){const a=j*Math.PI/4;ctx.fillRect(Math.round(8+Math.cos(a)*6)-.5,Math.round(8+Math.sin(a)*6)-.5,1.5,1.5);}}ctx.strokeStyle='rgba(60,57,36,.22)';ctx.strokeRect(.5,.5,15,15);const t=new THREE.CanvasTexture(canvas);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t;}
-function BuildSpecies({game,kind,onMove,onDown,onUp}:{game:Game;kind:number;onMove:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void;onDown:(e:ThreeEvent<PointerEvent>)=>void;onUp:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void}){const cells=useMemo(()=>game.build.cells.filter(c=>c.kind===kind),[game.build.cells,kind]),ref=useRef<THREE.InstancedMesh>(null);const materials=useMemo(()=>{const side=new THREE.MeshStandardMaterial({map:cubeTexture(kind,false),roughness:.9}),top=new THREE.MeshStandardMaterial({map:cubeTexture(kind,true),roughness:.9});return [side,side,top,side,side,side];},[kind]);useEffect(()=>()=>{new Set(materials).forEach(m=>{m.map?.dispose();m.dispose();});},[materials]);useLayoutEffect(()=>{const o=new THREE.Object3D();for(let i=0;i<cells.length;i++){const c=cells[i];o.position.set(BUILD_LOT.x+c.x+.5,c.y+.5,BUILD_LOT.z+c.z+.5);o.updateMatrix();ref.current!.setMatrixAt(i,o.matrix);}ref.current!.count=cells.length;ref.current!.instanceMatrix.needsUpdate=true;ref.current!.computeBoundingSphere();},[cells]);return <instancedMesh ref={ref} args={[boxGeometry,materials,BUILD_LOT.limit]} castShadow receiveShadow onPointerMove={e=>onMove(e,cells[e.instanceId!])} onPointerDown={onDown} onPointerUp={e=>onUp(e,cells[e.instanceId!])}/>;}
+function BuildSpecies({game,kind,onMove,onDown,onUp}:{game:Game;kind:number;onMove:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void;onDown:(e:ThreeEvent<PointerEvent>)=>void;onUp:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void}){
+ const cells=useMemo(()=>game.build.cells.filter(c=>c.kind===kind),[game.build.cells,kind]);
+ const ref=useRef<THREE.InstancedMesh>(null);
+ const shape=meadowPieceGeometry[kind];
+ const materials=useMemo(()=>{
+  if(shape)return new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,emissive:kind===LANTERN_KIND?'#e59b3b':'#000000',emissiveIntensity:kind===LANTERN_KIND?.24:0});
+  const side=new THREE.MeshStandardMaterial({map:cubeTexture(kind,false),roughness:.9});
+  const top=new THREE.MeshStandardMaterial({map:cubeTexture(kind,true),roughness:.9});
+  return [side,side,top,side,side,side];
+ },[kind,shape]);
+ useEffect(()=>()=>{new Set(Array.isArray(materials)?materials:[materials]).forEach(m=>{m.map?.dispose();m.dispose();});},[materials]);
+ useLayoutEffect(()=>{
+  const mesh=ref.current!,o=new THREE.Object3D();
+  cells.forEach((c,i)=>{
+   o.position.set(BUILD_LOT.x+c.x+.5,c.y+.5,BUILD_LOT.z+c.z+.5);
+   o.rotation.y=(c.turn??0)*Math.PI/2;
+   o.updateMatrix();
+   mesh.setMatrixAt(i,o.matrix);
+  });
+  mesh.count=cells.length;
+  mesh.instanceMatrix.needsUpdate=true;
+  mesh.computeBoundingSphere();
+ },[cells]);
+ return <instancedMesh ref={ref} args={[shape??boxGeometry,materials,BUILD_LOT.limit]} castShadow receiveShadow onPointerMove={e=>onMove(e,cells[e.instanceId!])} onPointerDown={onDown} onPointerUp={e=>onUp(e,cells[e.instanceId!])}/>;
+}
+
+function MeadowLanternLights({game}:{game:Game}){
+ const lights=useRef<(THREE.PointLight|null)[]>([]);
+ const lamps=useMemo(()=>game.build.cells.filter(c=>c.kind===LANTERN_KIND),[game.build.cells]);
+ const nearest=useRef<(BuildCell|undefined)[]>([]);
+ const distances=useRef<number[]>([]);
+ useFrame(({camera})=>{
+  const choices=nearest.current,ranges=distances.current;
+  choices.length=ranges.length=0;
+  for(const lamp of lamps){
+   const dx=camera.position.x-(BUILD_LOT.x+lamp.x+.5),dy=camera.position.y-(lamp.y+.5),dz=camera.position.z-(BUILD_LOT.z+lamp.z+.5);
+   const range=dx*dx+dy*dy+dz*dz;
+   let i=0;
+   while(i<ranges.length&&ranges[i]<range)i++;
+   if(i>=lights.current.length)continue;
+   choices.splice(i,0,lamp);
+   ranges.splice(i,0,range);
+   if(choices.length>lights.current.length){choices.pop();ranges.pop();}
+  }
+  const intensity=3+15*(1-weatherForWorld(game).daylight);
+  lights.current.forEach((light,i)=>{
+   if(!light)return;
+   const cell=choices[i];
+   light.intensity=cell?intensity:0;
+   if(cell)light.position.set(BUILD_LOT.x+cell.x+.5,cell.y+.52,BUILD_LOT.z+cell.z+.5);
+  });
+ });
+ if(!lamps.length)return null;
+ return <>{[0,1,2].map(i=><pointLight key={i} ref={light=>{lights.current[i]=light;}} color="#ffbd72" intensity={0} distance={5.5} decay={2}/>)}</>;
+}
 export function CreativeMeadow({game}:{game:Game}){
  const ghost=useRef<THREE.Mesh>(null),outline=useRef<THREE.Mesh>(null),pointer=useRef<{x:number;y:number;lastX:number;lastY:number;id:number;dragged:boolean}|null>(null);const b=game.build,active=game.mode==='building';
  const guide=useMemo(()=>HOUSE_BLUEPRINT.map(c=>({p:[BUILD_LOT.x+c.x+.5,c.y+.5,BUILD_LOT.z+c.z+.5] as [number,number,number],s:[1,1,1] as [number,number,number],c:BUILD_KINDS[c.kind].color})),[]),guideGeometry=useMemo(()=>voxelGeometry(guide,false,1),[guide]),guideMaterial=useMemo(()=>new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.4,depthWrite:false}),[]);
  useEffect(()=>()=>{guideMaterial.dispose();guideGeometry.dispose();},[guideMaterial,guideGeometry]);
  useEffect(()=>{if(!active)return;const move=(e:PointerEvent)=>{const p=pointer.current;if(!p||p.id!==e.pointerId)return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)p.dragged=true;if(p.dragged){const dx=(e.clientX-p.lastX)*.035*b.zoom,dz=(e.clientY-p.lastY)*.04*b.zoom,c=Math.cos(b.yaw),s=Math.sin(b.yaw);b.panBy(-dx*c-dz*s,dx*s-dz*c);}p.lastX=e.clientX;p.lastY=e.clientY;};const end=()=>{pointer.current=null;};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);window.addEventListener('blur',end);return()=>{end();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);window.removeEventListener('blur',end);};},[active,b]);
  const decor=useMemo(()=>{const blocks:Block[]=[],add=(x:number,y:number,z:number,s:Block['s'],c:string)=>blocks.push({p:[x,y,z],s,c});for(let i=0;i<=18;i+=3)for(const side of [-1,1]){const x=side<0?-38:-18,z=-2+i;add(x,.52,z,[.16,1,.16],'#b88e50');if(i<18)add(x,.7,z+1.5,[.1,.13,3],'#e0bb78');}for(let i=0;i<36;i++){const x=-38.6+(i%18)*1.2,z=i<18?-3:17.7;add(x,.35,z,[.07,.7,.07],'#5b963d');add(x,.72,z,[.4,.12,.4],i%3?'#ffda78':'#f2a3c8');add(x,.8,z,[.13,.1,.13],'#fff1b5');}for(let i=0;i<10;i++){add(-15+i*1.7,.055,15-i*.1,[1.25,.1,.9],i%2?'#d7c39a':'#bfae86');}return blocks;},[]);
- const target=(e:ThreeEvent<PointerEvent>,cell?:BuildCell)=>{if(cell&&b.erase)return {...cell};if(cell){const n=e.face?.normal||new THREE.Vector3(0,1,0);return {x:cell.x+Math.round(n.x),y:cell.y+Math.round(n.y),z:cell.z+Math.round(n.z),kind:b.selected};}return {x:Math.floor(e.point.x-BUILD_LOT.x),y:0,z:Math.floor(e.point.z-BUILD_LOT.z),kind:b.selected};};
+ const target=(e:ThreeEvent<PointerEvent>,cell?:BuildCell):BuildCell=>{
+  if(cell&&b.erase)return {...cell};
+  const turn=canRotatePiece(b.selected)?{turn:b.turn}:{};
+  if(cell){
+   const n=e.face?.normal??new THREE.Vector3(0,1,0);
+   const angle=(cell.turn??0)*Math.PI/2,cos=Math.cos(angle),sin=Math.sin(angle);
+   return {x:cell.x+Math.round(n.x*cos+n.z*sin),y:cell.y+Math.round(n.y),z:cell.z+Math.round(n.z*cos-n.x*sin),kind:b.selected,...turn};
+  }
+  return {x:Math.floor(e.point.x-BUILD_LOT.x),y:0,z:Math.floor(e.point.z-BUILD_LOT.z),kind:b.selected,...turn};
+ };
  const move=(e:ThreeEvent<PointerEvent>,cell?:BuildCell)=>{if(!active)return;e.stopPropagation();b.hover=target(e,cell);};
  const down=(e:ThreeEvent<PointerEvent>)=>{if(!active)return;e.stopPropagation();pointer.current={x:e.nativeEvent.clientX,y:e.nativeEvent.clientY,lastX:e.nativeEvent.clientX,lastY:e.nativeEvent.clientY,id:e.pointerId,dragged:false};(e.target as unknown as {setPointerCapture:(id:number)=>void}).setPointerCapture(e.pointerId);};
  const up=(e:ThreeEvent<PointerEvent>,cell?:BuildCell)=>{if(!active)return;e.stopPropagation();const p=pointer.current;pointer.current=null;if(!p||p.dragged||p.id!==e.pointerId||Math.hypot(e.nativeEvent.clientX-p.x,e.nativeEvent.clientY-p.y)>9)return;const c=target(e,cell);if(b.erase){if(cell)b.remove(c);else b.notice='Gumou klepni přímo na kostku.';}else b.place(c);b.hover=c;};
- useFrame(()=>{if(!ghost.current||!outline.current)return;const h=b.hover;ghost.current.visible=outline.current.visible=active&&!!h;if(!h)return;const valid=b.erase?!!b.at(h):b.canPlace(h);ghost.current.position.set(BUILD_LOT.x+h.x+.5,h.y+.5,BUILD_LOT.z+h.z+.5);outline.current.position.copy(ghost.current.position);(ghost.current.material as THREE.MeshBasicMaterial).color.set(b.erase?'#f38cab':valid?BUILD_KINDS[b.selected].color:'#ff6d6d');(outline.current.material as THREE.MeshBasicMaterial).color.set(valid?'#fff5bb':'#ff8c8c');});
- return <><Cubes blocks={decor}/>{active&&b.inspiration&&<mesh geometry={guideGeometry} material={guideMaterial}/>}<Sign text="Vikoušek staví" color="#ffcf72" position={[-15,0,18]}/><Box p={[-28,-.18,7]} s={[18,.35,18]} c="#8fba57"/><mesh position={[-28,.02,7]} rotation={[-Math.PI/2,0,0]} onPointerMove={e=>move(e)} onPointerDown={down} onPointerUp={e=>up(e)} onPointerLeave={()=>{b.hover=null;}}><planeGeometry args={[18,18]}/><meshStandardMaterial color="#91bc60" roughness={1}/></mesh>{active&&<gridHelper args={[18,18,'#e6eeb1','#afcf7e']} position={[-28,.035,7]}/>}{BUILD_KINDS.map((_,kind)=><BuildSpecies key={kind} game={game} kind={kind} onMove={move} onDown={down} onUp={up}/>)}<mesh ref={ghost} geometry={boxGeometry} scale={1.015} visible={false}><meshBasicMaterial transparent opacity={.45} depthWrite={false}/></mesh><mesh ref={outline} geometry={boxGeometry} scale={1.025} visible={false}><meshBasicMaterial color="#fff5bb" wireframe transparent opacity={.85} depthWrite={false}/></mesh></>;
+ useFrame(()=>{if(!ghost.current||!outline.current)return;const h=b.hover;ghost.current.visible=outline.current.visible=active&&!!h;if(!h)return;const valid=b.erase?!!b.at(h):b.canPlace(h);ghost.current.position.set(BUILD_LOT.x+h.x+.5,h.y+.5,BUILD_LOT.z+h.z+.5);outline.current.position.copy(ghost.current.position);ghost.current.geometry=outline.current.geometry=meadowPieceGeometry[h.kind]??boxGeometry;ghost.current.rotation.y=outline.current.rotation.y=(h.turn??0)*Math.PI/2;(ghost.current.material as THREE.MeshBasicMaterial).color.set(b.erase?'#f38cab':valid?BUILD_KINDS[b.selected].color:'#ff6d6d');(outline.current.material as THREE.MeshBasicMaterial).color.set(valid?'#fff5bb':'#ff8c8c');});
+ return <><Cubes blocks={decor}/><MeadowLanternLights game={game}/>{active&&b.inspiration&&<mesh geometry={guideGeometry} material={guideMaterial}/>}<Sign text="Vikoušek staví" color="#ffcf72" position={[-15,0,18]}/><Box p={[-28,-.18,7]} s={[18,.35,18]} c="#8fba57"/><mesh position={[-28,.02,7]} rotation={[-Math.PI/2,0,0]} onPointerMove={e=>move(e)} onPointerDown={down} onPointerUp={e=>up(e)} onPointerLeave={()=>{b.hover=null;}}><planeGeometry args={[18,18]}/><meshStandardMaterial color="#91bc60" roughness={1}/></mesh>{active&&<gridHelper args={[18,18,'#e6eeb1','#afcf7e']} position={[-28,.035,7]}/>}{BUILD_KINDS.map((_,kind)=><BuildSpecies key={kind} game={game} kind={kind} onMove={move} onDown={down} onUp={up}/>)}<mesh ref={ghost} geometry={boxGeometry} scale={1.015} visible={false}><meshBasicMaterial transparent opacity={.45} depthWrite={false}/></mesh><mesh ref={outline} geometry={boxGeometry} scale={1.025} visible={false}><meshBasicMaterial color="#fff5bb" wireframe transparent opacity={.85} depthWrite={false}/></mesh></>;
 }

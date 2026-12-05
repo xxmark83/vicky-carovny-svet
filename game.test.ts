@@ -344,10 +344,10 @@ test('meadow friends stroll inside the safe meadow, around the building lot',()=
  g.friends.add(1);assert.equal(meadowVisitor(g,1),true);assert.equal(meadowVisitor(g,5),false);g.build.place({x:1,y:0,z:1,kind:1});assert.equal(meadowVisitor(g,5),true);g.build.undo();
  for(let k=0;k<FOREST_FRIENDS;k++)for(let t=0;t<400;t+=1.7){const p=visitorSpot(k,t);assert.ok(distance(p,CREATIVE_MEADOW)<CREATIVE_MEADOW.r);assert.ok(meadowSanctuary(p));assert.equal(lotContains(p),false);}
 });
-import {BUILD_KINDS,FRIEND_GIFTS,giftAt,STAR_KIND,SUN_KIND} from './building.ts';
+import {BUILD_KINDS,FRIEND_GIFTS,giftAt,STAR_KIND,SUN_KIND,STAIR_KIND,ROOF_KIND,LANTERN_KIND} from './building.ts';
 test('friends bring new cubes as gifts and the palette always shows one next present',()=>{
  const b=new CreativeBuild();b.friends=new Friends();
- for(let k=0;k<5;k++)assert.equal(b.unlocked(k),true);for(let k=5;k<BUILD_KINDS.length;k++)assert.equal(b.unlocked(k),false);assert.equal(b.unlocked(99),false);
+ for(let k=0;k<5;k++)assert.equal(b.unlocked(k),true);for(let k=5;k<=SUN_KIND;k++)assert.equal(b.unlocked(k),false);assert.equal(b.unlocked(99),false);
  assert.deepEqual(b.nextGift(),{kind:6,missing:1});assert.equal(b.place({x:1,y:0,z:1,kind:6}),false);assert.match(b.notice,/kamarád/);assert.equal(b.cells.length,0);
  b.friends.add(4);assert.equal(b.unlocked(6),true);assert.equal(b.place({x:1,y:0,z:1,kind:6}),true);assert.deepEqual(b.nextGift(),{kind:7,missing:1});
  for(const id of [0,1,2,3,5,6])b.friends.add(id);for(const g of FRIEND_GIFTS)assert.equal(b.unlocked(g.kind),true);assert.equal(b.nextGift(),null);
@@ -550,4 +550,38 @@ test('the first desert sluice sends water to the pond after its guards are freed
  assert.equal(reloaded.shrines.has(FIRST_OASIS),true);
  assert.equal(oasisChannelProgress(true,reloaded.shrinePulse[FIRST_OASIS]),1);
  assert.deepEqual(reloaded.checkpoint,g.layout.shrines[FIRST_OASIS]);
+});
+
+
+test('meadow pieces keep their rotation through undo and restore, alongside legacy cubes',()=>{
+ const legacy={x:4,y:0,z:4,kind:1};
+ const b=new CreativeBuild({version:1,cells:[legacy]});
+ b.selectPiece(STAIR_KIND);
+ b.rotatePiece();
+ const stairs={x:5,y:0,z:4,kind:STAIR_KIND,turn:b.turn};
+ const roof={x:4,y:1,z:4,kind:ROOF_KIND,turn:3};
+ const lantern={x:5,y:1,z:4,kind:LANTERN_KIND};
+ for(const cell of [stairs,roof,lantern])assert.ok(b.place(cell));
+ const save=b.save();
+ assert.deepEqual(new CreativeBuild(JSON.parse(JSON.stringify(save))).save(),save);
+ assert.deepEqual(save.cells[0],legacy);
+ assert.equal(save.cells[1].turn,1);
+ b.remove(stairs);
+ b.undo();
+ assert.deepEqual(b.save(),save);
+ assert.equal(validateBuild({version:1,cells:[{...stairs,turn:4}]}),false);
+ assert.equal(validateBuild({version:1,cells:[{...lantern,y:0,turn:1}]}),false);
+});
+
+test('the meadow wolf recognizes roof pieces as shelter but not lanterns',()=>{
+ const g=new Game();
+ assert.ok(g.enterBuild());
+ for(const y of [0,1,2])assert.ok(g.build.place({x:11,y,z:9,kind:1}));
+ for(const x of [12,13])assert.ok(g.build.place({x,y:2,z:9,kind:LANTERN_KIND}));
+ for(let i=0;i<420;i++)g.update(.05,idle());
+ assert.equal(g.meadowWolf.resting,false);
+ g.build.remove({x:12,y:2,z:9,kind:LANTERN_KIND});
+ for(const x of [12,13])assert.ok(g.build.place({x,y:2,z:9,kind:ROOF_KIND,turn:2}));
+ for(let i=0;i<420;i++)g.update(.05,idle());
+ assert.ok(g.meadowWolf.resting);
 });

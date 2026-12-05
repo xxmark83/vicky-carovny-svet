@@ -1,4 +1,4 @@
-import {BUILD_LOT} from './building';
+import {BUILD_LOT,LANTERN_KIND} from './building';
 import type {BuildCell} from './building';
 import type {Game} from './game';
 import {distance} from './map';
@@ -15,7 +15,7 @@ type WolfRoute={points:Vec[];restYaw:number|null};
 
 function planRoute(cells:BuildCell[],wolf:Vec):WolfRoute{
  const blocked=new Set(cells.filter(c=>c.y<2).map(key));
- const roof=new Set(cells.filter(c=>c.y>=2).map(key));
+ const roof=new Set(cells.filter(c=>c.y>=2&&c.kind!==LANTERN_KIND).map(key));
  const start=grid(wolf);
  if(blocked.has(key(start)))return {points:[],restYaw:null};
 
