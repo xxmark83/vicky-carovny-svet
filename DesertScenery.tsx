@@ -83,19 +83,29 @@ function trunkGeometry(palms:ReturnType<typeof oasisPalms>){return merged(palms.
  for(let i=0;i<p.count;i++){const k=p.getY(i)/(t.h+.3)+.5;p.setX(i,p.getX(i)+t.lx*k*k);p.setZ(i,p.getZ(i)+t.lz*k*k);}g.computeVertexNormals();return place(g,t.x,t.y+t.h/2-.15,t.z);}));}
 
 const REEDS=20;
-export function Oasis({game,index,low,waterFactory=createOasisWater}:{game:Game;index:number;low:boolean;waterFactory?:()=>OasisWater}){
+export function Oasis({game,index,low,waterFactory=createOasisWater,clearCameraView=false}:{game:Game;index:number;low:boolean;waterFactory?:()=>OasisWater;clearCameraView?:boolean}){
  const p=DESERT_SHRINES[index],pond=oasisPond(index),grove=useRef<THREE.Group>(null),crowns=useRef<(THREE.Mesh|null)[]>([]),reeds=useRef<THREE.InstancedMesh>(null),fill=useRef(game.shrines.has(index)?1:0),o=useMemo(()=>new THREE.Object3D(),[]);
  const palms=useMemo(()=>oasisPalms(p),[p]),trunks=useMemo(()=>trunkGeometry(palms),[palms]),crown=useMemo(()=>crownGeometry(low),[low]);
  const bark=useHeroFadeMaterial(game),leaf=useHeroFadeMaterial(game);bark.vertexColors=true;leaf.vertexColors=true;leaf.side=THREE.DoubleSide;
  const water=useMemo(waterFactory,[waterFactory]);
  const stems=useMemo(()=>{const r=random(1901+index),away=Math.atan2(3,-4);return Array.from({length:REEDS},()=>{let a=r()*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-away),Math.cos(a-away)))<.8)a+=Math.PI;const d=3.7+r()*.9;return {x:pond.x+Math.cos(a)*d,z:pond.z+Math.sin(a)*d,h:.7+r()*.9,phase:r()*6};});},[index,pond.x,pond.z]);
  useEffect(()=>()=>{trunks.dispose();},[trunks]);useEffect(()=>()=>{crown.dispose();},[crown]);useEffect(()=>()=>{water.material.dispose();},[water]);
- useFrame(({clock},delta)=>{const dt=Math.min(delta,.1),t=clock.elapsedTime,gust=sandForWorld(game);const restored=game.shrines.has(index);
+ useFrame(({camera,clock},delta)=>{const dt=Math.min(delta,.1),t=clock.elapsedTime,gust=sandForWorld(game);const restored=game.shrines.has(index);
   const watered=restored&&(index!==FIRST_OASIS||oasisChannelProgress(restored,game.shrinePulse[index])>=.82);
   fill.current=THREE.MathUtils.damp(fill.current,watered?1:0,1.6,dt);const f=fill.current;
   // A dry grove droops a little; water lifts it again.
   if(grove.current)grove.current.scale.y=.8+.2*f;water.update(t,f,1-.4*atmosphereForWorld(game).glow);
-  palms.forEach((palm,i)=>{const m=crowns.current[i];if(!m)return;const sway=.035+gust*.09;m.rotation.set(Math.sin(t*1.2+palm.phase)*sway+(1-f)*.22,palm.phase,Math.cos(t*.9+palm.phase)*sway+gust*.08,'YXZ');});
+  palms.forEach((palm,i)=>{
+   const m=crowns.current[i];if(!m)return;
+   if(clearCameraView){
+    const horizontal=Math.hypot(camera.position.x-m.position.x,camera.position.z-m.position.z);
+    const vertical=Math.abs(camera.position.y-m.position.y*(.8+.2*f));
+    // Keep near fronds out of the follow camera's view on both renderer backends.
+    m.visible=horizontal>5.7||vertical>3.5;
+   }
+   const sway=.035+gust*.09;
+   m.rotation.set(Math.sin(t*1.2+palm.phase)*sway+(1-f)*.22,palm.phase,Math.cos(t*.9+palm.phase)*sway+gust*.08,'YXZ');
+  });
   const m=reeds.current;if(m){m.visible=f>.03;if(m.visible){stems.forEach((s,i)=>{o.position.set(s.x,.02+s.h*f/2,s.z);o.rotation.set(Math.sin(t*1.5+s.phase)*(.06+gust*.12),0,Math.cos(t*1.2+s.phase)*(.06+gust*.12));o.scale.set(1,s.h*f,1);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;}}});
  return <><group ref={grove}><mesh geometry={trunks} material={bark} castShadow receiveShadow/>{palms.map((palm,i)=><mesh key={i} ref={el=>{crowns.current[i]=el;}} geometry={crown} material={leaf} position={[palm.x+palm.lx,palm.y+palm.h,palm.z+palm.lz]} castShadow/>)}</group>
   <mesh rotation={[-Math.PI/2,0,0]} position={[pond.x,.09,pond.z]} material={water.material}><circleGeometry args={[4.3,40]}/></mesh>

@@ -13,3 +13,14 @@ nav a,button{padding:9px 13px;border:1px solid #82614a;border-radius:9px;color:i
 button{color:#fff8e9;background:#3c5341;cursor:pointer}
 a[aria-current=page]{color:#fff8e9;background:#59412e}
 button:disabled{opacity:.55;cursor:default}
+header output{font-size:.875rem;font-variant-numeric:tabular-nums}
+footer{justify-content:space-between}
+.directions,.sluice-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.directions button{min-width:44px;min-height:44px;font-size:1.15rem;touch-action:none;user-select:none}
+.sluice-actions p{flex-basis:100%}
+.keys{font-size:.85rem;flex-basis:100%}
+@media (max-width:560px){
+ main{padding:10px;gap:8px}
+ footer{justify-content:center;text-align:center;padding-bottom:env(safe-area-inset-bottom)}
+ .directions,.sluice-actions{justify-content:center}
+}

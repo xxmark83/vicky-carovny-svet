@@ -1,16 +1,14 @@
-import {Canvas,useFrame} from '@react-three/fiber';
+import {Canvas} from '@react-three/fiber';
 import {Component,useCallback,useState} from 'react';
 import type {ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ACESFilmicToneMapping,WebGLRenderer} from 'three';
-import {Oasis} from '../DesertScenery';
-import {OasisSluice} from '../OasisSluice';
-import {DESERT_SHRINES,FIRST_OASIS} from '../desert';
-import {Game} from '../game';
+import {usePilotControls} from './controls';
+import {newOasisRun,OasisRun,pilotCamera} from './OasisRun';
+import type {OasisStage} from './OasisRun';
 import type {OasisWater} from '../oasisWater';
 import './pilot.css';
 
-const shrine=DESERT_SHRINES[FIRST_OASIS];
 const requestedBackend=new URLSearchParams(location.search).get('backend');
 const forceLegacy=requestedBackend==='webgl';
 const forceTslWebgl=requestedBackend==='tsl-webgl';
@@ -24,31 +22,13 @@ class RenderBoundary extends Component<{children:ReactNode},{failed:boolean}>{
  }
 }
 
-function OasisScene({game,waterFactory}:{game:Game;waterFactory?:()=>OasisWater}){
- useFrame(({camera},dt)=>{
-  const step=Math.min(dt,.1);
-  game.elapsed+=step;
-  game.shrinePulse[FIRST_OASIS]=Math.max(0,game.shrinePulse[FIRST_OASIS]-step);
-  camera.lookAt(shrine.x+1,1.3,shrine.z);
- },-1);
- return <>
-  <color attach="background" args={['#f5d6a5']}/>
-  <fog attach="fog" args={['#f5d6a5',32,72]}/>
-  <hemisphereLight args={['#fff2d6','#b57748',2]}/>
-  <directionalLight position={[shrine.x+7,16,shrine.z+5]} intensity={3} color="#ffe7bd"/>
-  <mesh position={[shrine.x,-.032,shrine.z]} rotation={[-Math.PI/2,0,0]}>
-   <planeGeometry args={[220,220]}/><meshStandardMaterial color="#d3a365" roughness={.95}/>
-  </mesh>
-  <Oasis game={game} index={FIRST_OASIS} low waterFactory={waterFactory}/>
-  <OasisSluice game={game}/>
- </>;
-}
-
 function App(){
- const [game]=useState(()=>new Game(undefined,'desert'));
- const [restored,setRestored]=useState(false);
+ const [game,setGame]=useState(newOasisRun);
+ const [stage,setStage]=useState<OasisStage>('approach');
+ const [fps,setFps]=useState<number>();
  const [course,setCourse]=useState<{label:string;waterFactory?:()=>OasisWater}>();
  const [deviceLost,setDeviceLost]=useState(false);
+ const {input,pointer}=usePilotControls(!!course);
  const buildRenderer=useCallback(async (settings:{canvas:EventTarget})=>{
   const canvas=settings.canvas as HTMLCanvasElement;
   if(!forceLegacy){
@@ -59,6 +39,7 @@ function App(){
    renderer.toneMapping=ACESFilmicToneMapping;
    renderer.onDeviceLost=()=>{
     setCourse(undefined);
+    setFps(undefined);
     setDeviceLost(true);
    };
    await renderer.init();
@@ -74,21 +55,16 @@ function App(){
   return renderer;
  },[deviceLost]);
 
- function toggleSluice(){
-  if(restored){
-   game.shrines.delete(FIRST_OASIS);
-   game.shrinePulse[FIRST_OASIS]=0;
-  }else{
-   game.shrines.add(FIRST_OASIS);
-   game.shrinePulse[FIRST_OASIS]=8;
-   game.elapsed=0;
-  }
-  setRestored(!restored);
+ const instruction=stage==='restored'?'Oáza má zase vodu.':stage==='flowing'?'Voda teče do oázy.':stage==='ready'?'Otoč stavidlem.':'Dojdi ke stavidlu.';
+ function reset(){
+  setGame(newOasisRun());
+  setStage('approach');
+  setFps(undefined);
  }
 
  return <main>
   <header>
-   <div><h1>První oáza</h1><p role="status">{course?.label??'Připravuji vykreslování…'}</p></div>
+   <div><h1>První oáza</h1><p role="status">{course?.label??'Připravuji vykreslování…'}</p><output aria-label="Aktuální snímky za sekundu">{fps??'–'} FPS</output></div>
    <nav aria-label="Vykreslování">
     <a href="./" aria-current={!forceLegacy&&!forceTslWebgl?'page':undefined}>WebGPU</a>
     <a href="?backend=tsl-webgl" aria-current={forceTslWebgl?'page':undefined}>WebGL2 / TSL</a>
@@ -98,12 +74,25 @@ function App(){
   </header>
   <section className="scene" aria-label="3D náhled oázy">
    <RenderBoundary>
-    <Canvas key={String(deviceLost)} gl={buildRenderer} dpr={1} camera={{position:[shrine.x+8,22,shrine.z+12],fov:48,near:.2,far:120}} fallback={<p role="alert">Tento prohlížeč nemůže zobrazit 3D náhled.</p>}>
-     {course&&<OasisScene game={game} waterFactory={course.waterFactory}/>}
+    <Canvas key={String(deviceLost)} gl={buildRenderer} dpr={1} camera={pilotCamera} fallback={<p role="alert">Tento prohlížeč nemůže zobrazit 3D náhled.</p>}>
+     {course&&<OasisRun game={game} input={input} waterFactory={course.waterFactory} onStage={setStage} onFrames={setFps}/>}
     </Canvas>
    </RenderBoundary>
   </section>
-  <footer><button disabled={!course} onClick={toggleSluice}>{restored?'Vypustit oázu':'Otočit stavidlo'}</button></footer>
+  <footer>
+   <div className="directions" aria-label="Pohyb">
+    <button disabled={!course} aria-label="Vlevo" {...pointer('left')}>←</button>
+    <button disabled={!course} aria-label="Vpřed" {...pointer('up')}>↑</button>
+    <button disabled={!course} aria-label="Vzad" {...pointer('down')}>↓</button>
+    <button disabled={!course} aria-label="Vpravo" {...pointer('right')}>→</button>
+   </div>
+   <div className="sluice-actions">
+    <p role="status">{instruction}</p>
+    <button disabled={!course||stage!=='ready'} onClick={()=>{input.current.interact=true;}}>Otočit stavidlo</button>
+    <button disabled={!course} onClick={reset}>Zkusit znovu</button>
+   </div>
+   <p className="keys">WASD / šipky pro pohyb · Q / C pro kameru · E pro stavidlo</p>
+  </footer>
  </main>;
 }
 
