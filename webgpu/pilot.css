@@ -1,11 +1,12 @@
 :root{font-family:system-ui,sans-serif;color:#301f16;background:#f5e4ce}
+html{scrollbar-gutter:stable}
 body{margin:0}
-main{box-sizing:border-box;min-height:100svh;display:grid;grid-template-rows:auto minmax(320px,1fr) auto;max-width:1120px;margin:auto;padding:16px;gap:14px}
+main{box-sizing:border-box;min-height:100svh;display:grid;max-width:1120px;margin:auto;padding:16px;gap:14px}
 header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header{justify-content:space-between}
 h1{font-size:clamp(24px,5vw,36px);margin:0}
 p{margin:4px 0}
-.scene{overflow:hidden;border-radius:20px;position:relative;background:#e4ba83;min-height:320px}
+.scene{overflow:hidden;border-radius:20px;position:relative;background:#e4ba83;height:clamp(320px,58svh,620px)}
 .scene canvas{display:block}
 .scene [role=alert]{padding:16px}
 footer{justify-content:center}
@@ -24,3 +25,8 @@ footer{justify-content:space-between}
  footer{justify-content:center;text-align:center;padding-bottom:env(safe-area-inset-bottom)}
  .directions,.sluice-actions{justify-content:center}
 }
+.benchmark{border:1px solid #cfae88;border-radius:12px;padding:12px}
+.benchmark h2{margin:0;font-size:1.05rem}
+.benchmark-scroll{overflow:auto}
+.benchmark table{width:100%;margin-top:8px;border-collapse:collapse;font-size:.88rem}
+.benchmark th,.benchmark td{text-align:left;padding:7px 10px;border-top:1px solid #cfae88;white-space:nowrap}

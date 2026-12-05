@@ -11,6 +11,7 @@ import {Game} from '../game';
 import type {Input} from '../game';
 import {distance} from '../map';
 import type {OasisWater} from '../oasisWater';
+import type {BenchmarkEnd,OasisBenchmark} from './benchmark';
 
 const shrine=DESERT_SHRINES[FIRST_OASIS];
 const maxDistance=17;
@@ -42,22 +43,29 @@ function OasisGround(){
  return <mesh position={[shrine.x,0,shrine.z]} geometry={geometry}><meshStandardMaterial color="#d3a365" roughness={.95}/></mesh>;
 }
 
-export function OasisRun({game,input,waterFactory,onStage,onFrames}:{
+export function OasisRun({game,input,waterFactory,onStage,onFrames,benchmark,onBenchmarkEnd}:{
  game:Game;
  input:RefObject<Input>;
  waterFactory?:()=>OasisWater;
  onStage:(stage:OasisStage)=>void;
  onFrames:(fps:number)=>void;
+ benchmark?:OasisBenchmark;
+ onBenchmarkEnd:(end:BenchmarkEnd)=>void;
 }){
  const lastStage=useRef<OasisStage>('approach');
  const previousGame=useRef<Game|null>(null);
  const sample=useRef({elapsed:0,frames:0});
  const [eye,look]=useMemo(()=>[new Vector3(),new Vector3()],[]);
- useFrame(({camera},dt)=>{
+ useFrame(({camera,size},dt)=>{
   if(document.hidden)return;
   const player=game.player;
-  input.current.interact&&=!game.shrines.has(FIRST_OASIS)&&distance(player,shrine)<4;
-  game.update(dt,input.current);
+  if(benchmark){
+   const result=benchmark.frame(game,dt,size);
+   if(result)onBenchmarkEnd(result);
+  }else{
+   input.current.interact&&=!game.shrines.has(FIRST_OASIS)&&distance(player,shrine)<4;
+   game.update(dt,input.current);
+  }
   player.x=MathUtils.clamp(player.x,shrine.x-maxDistance,shrine.x+maxDistance);
   player.z=MathUtils.clamp(player.z,shrine.z-maxDistance,shrine.z+maxDistance);
 

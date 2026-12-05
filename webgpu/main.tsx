@@ -1,11 +1,13 @@
 import {Canvas} from '@react-three/fiber';
-import {Component,useCallback,useState} from 'react';
+import {Component,useCallback,useEffect,useState} from 'react';
 import type {ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ACESFilmicToneMapping,WebGLRenderer} from 'three';
 import {usePilotControls} from './controls';
 import {newOasisRun,OasisRun,pilotCamera} from './OasisRun';
 import type {OasisStage} from './OasisRun';
+import {OasisBenchmark,readBenchmarkResults,STORAGE_KEY} from './benchmark';
+import type {BenchmarkEnd,BenchmarkStatus} from './benchmark';
 import type {OasisWater} from '../oasisWater';
 import './pilot.css';
 
@@ -28,7 +30,24 @@ function App(){
  const [fps,setFps]=useState<number>();
  const [course,setCourse]=useState<{label:string;waterFactory?:()=>OasisWater}>();
  const [deviceLost,setDeviceLost]=useState(false);
- const {input,pointer}=usePilotControls(!!course);
+
+ const [benchmark,setBenchmark]=useState<BenchmarkStatus>({kind:'idle'});
+ const [results,setResults]=useState(readBenchmarkResults);
+ const running=benchmark.kind==='running';
+ const {input,pointer}=usePilotControls(!!course&&!running);
+
+ useEffect(()=>{
+  if(!running)return;
+  const stopWhenHidden=()=>{
+   if(document.hidden)setBenchmark({kind:'stopped',reason:'Karta byla skrytá. Spusť test znovu.'});
+  };
+  document.addEventListener('visibilitychange',stopWhenHidden);
+  return ()=>document.removeEventListener('visibilitychange',stopWhenHidden);
+ },[running]);
+ useEffect(()=>{
+  try{sessionStorage.setItem(STORAGE_KEY,JSON.stringify(results));}catch{}
+ },[results]);
+
  const buildRenderer=useCallback(async (settings:{canvas:EventTarget})=>{
   const canvas=settings.canvas as HTMLCanvasElement;
   if(!forceLegacy){
@@ -40,6 +59,7 @@ function App(){
    renderer.onDeviceLost=()=>{
     setCourse(undefined);
     setFps(undefined);
+    setBenchmark(status=>status.kind==='running'?{kind:'stopped',reason:'Vykreslování přešlo na náhradní režim. Spusť nový test.'}:status);
     setDeviceLost(true);
    };
    await renderer.init();
@@ -60,6 +80,21 @@ function App(){
   setGame(newOasisRun());
   setStage('approach');
   setFps(undefined);
+  setBenchmark({kind:'idle'});
+ }
+ function startBenchmark(){
+  if(!course)return;
+  reset();
+  setBenchmark({kind:'running',run:new OasisBenchmark(course.label)});
+ }
+ function finishBenchmark(end:BenchmarkEnd){
+  if('reason' in end){
+   setBenchmark({kind:'stopped',reason:end.reason});
+   return;
+  }
+  const {result}=end;
+  setResults(previous=>[result,...previous.filter(item=>item.renderer!==result.renderer)].slice(0,6));
+  setBenchmark({kind:'idle'});
  }
 
  return <main>
@@ -75,24 +110,39 @@ function App(){
   <section className="scene" aria-label="3D náhled oázy">
    <RenderBoundary>
     <Canvas key={String(deviceLost)} gl={buildRenderer} dpr={1} camera={pilotCamera} fallback={<p role="alert">Tento prohlížeč nemůže zobrazit 3D náhled.</p>}>
-     {course&&<OasisRun game={game} input={input} waterFactory={course.waterFactory} onStage={setStage} onFrames={setFps}/>}
+     {course&&<OasisRun game={game} input={input} waterFactory={course.waterFactory} onStage={setStage} onFrames={setFps}
+      benchmark={benchmark.kind==='running'?benchmark.run:undefined} onBenchmarkEnd={finishBenchmark}/>}
     </Canvas>
    </RenderBoundary>
   </section>
   <footer>
    <div className="directions" aria-label="Pohyb">
-    <button disabled={!course} aria-label="Vlevo" {...pointer('left')}>←</button>
-    <button disabled={!course} aria-label="Vpřed" {...pointer('up')}>↑</button>
-    <button disabled={!course} aria-label="Vzad" {...pointer('down')}>↓</button>
-    <button disabled={!course} aria-label="Vpravo" {...pointer('right')}>→</button>
+    <button disabled={!course||running} aria-label="Vlevo" {...pointer('left')}>←</button>
+    <button disabled={!course||running} aria-label="Vpřed" {...pointer('up')}>↑</button>
+    <button disabled={!course||running} aria-label="Vzad" {...pointer('down')}>↓</button>
+    <button disabled={!course||running} aria-label="Vpravo" {...pointer('right')}>→</button>
    </div>
    <div className="sluice-actions">
     <p role="status">{instruction}</p>
-    <button disabled={!course||stage!=='ready'} onClick={()=>{input.current.interact=true;}}>Otočit stavidlo</button>
-    <button disabled={!course} onClick={reset}>Zkusit znovu</button>
+    <button disabled={!course||running||stage!=='ready'} onClick={()=>{input.current.interact=true;}}>Otočit stavidlo</button>
+    <button disabled={!course||running} onClick={reset}>Zkusit znovu</button>
+    <button disabled={!course} onClick={running?reset:startBenchmark}>{running?'Zastavit test':'Změřit výkon'}</button>
    </div>
    <p className="keys">WASD / šipky pro pohyb · Q / C pro kameru · E pro stavidlo</p>
   </footer>
+  <section className="benchmark" aria-labelledby="benchmark-title">
+   <h2 id="benchmark-title">Test výkonu</h2>
+   <p role="status">{running?'Probíhá průchod k oáze. Nech kartu otevřenou.':benchmark.kind==='stopped'?benchmark.reason:'Stejná cesta, otevření stavidla a otočení kamery v každém režimu.'}</p>
+   {results.length>0&&<div className="benchmark-scroll">
+    <table>
+     <thead><tr><th>Vykreslování</th><th>Rozlišení</th><th>Průměr FPS</th><th>95 % snímků do</th><th>Snímky nad 33 ms</th></tr></thead>
+     <tbody>{results.map(result=><tr key={result.renderer}>
+      <th scope="row">{result.renderer}</th><td>{Math.round(result.width)} × {Math.round(result.height)}</td>
+      <td>{result.fps}</td><td>{result.p95Ms} ms</td><td>{result.slowPercent} %</td>
+     </tr>)}</tbody>
+    </table>
+   </div>}
+  </section>
  </main>;
 }
 
