@@ -483,3 +483,46 @@ test('desert sand gusts stay in the open desert during play, start calm and fade
 test('the drawn dunes never stray more than a tenth of a metre from the ground the heroine walks on',()=>{
  for(let x=-85;x<=85;x+=3.7)for(let z=-315;z<=25;z+=3.7){const smooth=desertDune({x,z});assert.ok(smooth>=0&&Math.abs(smooth-desertHeight({x,z}))<=.1+1e-9);}
 });
+
+test('the meadow wolf reaches an open shelter and reacts to roof removal, undo and reload',()=>{
+ const g=new Game();
+ assert.ok(g.enterBuild());
+ const settle=(game:Game)=>{
+  for(let i=0;i<420;i++)game.update(.05,idle());
+ };
+ // A simple open shelter supported on one side, with two free squares below the roof.
+ for(const [x,y,z] of [[11,0,9],[11,1,9],[11,2,9],[12,2,9],[13,2,9]]){
+  assert.ok(g.build.place({x,y,z,kind:1}));
+ }
+ settle(g);
+ assert.ok(g.meadowWolf.resting);
+ assert.equal(g.wolf.x,BUILD_LOT.x+13);
+ assert.equal(g.wolf.z,BUILD_LOT.z+9.5);
+
+ assert.ok(g.build.remove({x:12,y:2,z:9,kind:1}));
+ g.update(.05,idle());
+ assert.equal(g.meadowWolf.resting,false);
+ g.build.undo();
+ settle(g);
+ assert.ok(g.meadowWolf.resting);
+
+ const reloaded=new Game();
+ reloaded.build=new CreativeBuild(g.build.save());
+ assert.ok(reloaded.enterBuild());
+ settle(reloaded);
+ assert.ok(reloaded.meadowWolf.resting);
+ assert.deepEqual(reloaded.build.save(),g.build.save());
+});
+
+test('the meadow wolf cannot enter the blueprint house with a sealed door',()=>{
+ const g=new Game();
+ const door=[8,9].flatMap(x=>[0,1].map(y=>({x,y,z:11,kind:1})));
+ // Remove the roof overhang so only the sealed interior can qualify as shelter.
+ const wallsAndRoof=HOUSE_BLUEPRINT.filter(c=>c.x>=6&&c.x<=11&&c.z>=6&&c.z<=11);
+ const cells=[...wallsAndRoof,...door];
+ assert.ok(validateBuild({version:1,cells}));
+ g.build=new CreativeBuild({version:1,cells});
+ assert.ok(g.enterBuild());
+ for(let i=0;i<420;i++)g.update(.05,idle());
+ assert.equal(g.meadowWolf.resting,false);
+});
