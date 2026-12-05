@@ -24,6 +24,7 @@
     "App.tsx",
     "Scene.tsx",
     "main.tsx",
+    "webgpu/main.tsx",
     "game.ts"
   ]
 }

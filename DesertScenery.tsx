@@ -1,3 +1,5 @@
+import {createOasisWater} from './oasisWater';
+import type {OasisWater} from './oasisWater';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -80,42 +82,23 @@ const BARK=['#ad8153','#c59960'].map(c=>new THREE.Color(c));
 function trunkGeometry(palms:ReturnType<typeof oasisPalms>){return merged(palms.map(t=>{const g=new THREE.CylinderGeometry(.2,.34,t.h+.3,7,8),p=g.getAttribute('position');tint(g,(_x,py,_z,c)=>{c.copy(BARK[Math.abs(Math.round((py/(t.h+.3)+.5)*8))%2]);});
  for(let i=0;i<p.count;i++){const k=p.getY(i)/(t.h+.3)+.5;p.setX(i,p.getX(i)+t.lx*k*k);p.setZ(i,p.getZ(i)+t.lz*k*k);}g.computeVertexNormals();return place(g,t.x,t.y+t.h/2-.15,t.z);}));}
 
-const WATER_VERTEX=`varying vec2 vUv;
-#include <fog_pars_vertex>
-void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
-#include <fog_vertex>
-}`;
-// A pond with a wavy shore, rings that travel outward, foam at the edge and glints of sky. Dry, it is a patch of damp sand.
-const WATER_FRAGMENT=`uniform float time;uniform float fill;uniform float light;varying vec2 vUv;
-#include <common>
-#include <fog_pars_fragment>
-void main(){vec2 q=vUv*2.0-1.0;float r=length(q),a=atan(q.y,q.x),shore=0.86+0.07*sin(a*3.0+1.0)+0.04*sin(a*7.0);
-float depth=smoothstep(shore,0.0,r);vec3 c=mix(vec3(0.56,0.93,0.86),vec3(0.1,0.55,0.74),depth);
-float ring=sin(r*26.0-time*2.2+sin(a*4.0+time*0.6))*0.5+0.5;c+=ring*ring*0.07;
-c+=smoothstep(0.82,1.0,sin(q.x*17.0+time*1.3)*sin(q.y*19.0-time*1.1))*0.35;
-c=mix(c,vec3(1.0),smoothstep(shore-0.1,shore-0.02,r)*(0.6+0.4*sin(a*24.0+time*1.5))*0.45);
-c=mix(vec3(0.72,0.58,0.38),c*light,fill);gl_FragColor=vec4(c,(1.0-smoothstep(shore-0.05,shore,r))*mix(0.3,0.93,fill));
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-#include <fog_fragment>
-}`;
 const REEDS=20;
-export function Oasis({game,index,low}:{game:Game;index:number;low:boolean}){
+export function Oasis({game,index,low,waterFactory=createOasisWater}:{game:Game;index:number;low:boolean;waterFactory?:()=>OasisWater}){
  const p=DESERT_SHRINES[index],pond=oasisPond(index),grove=useRef<THREE.Group>(null),crowns=useRef<(THREE.Mesh|null)[]>([]),reeds=useRef<THREE.InstancedMesh>(null),fill=useRef(game.shrines.has(index)?1:0),o=useMemo(()=>new THREE.Object3D(),[]);
  const palms=useMemo(()=>oasisPalms(p),[p]),trunks=useMemo(()=>trunkGeometry(palms),[palms]),crown=useMemo(()=>crownGeometry(low),[low]);
  const bark=useHeroFadeMaterial(game),leaf=useHeroFadeMaterial(game);bark.vertexColors=true;leaf.vertexColors=true;leaf.side=THREE.DoubleSide;
- const water=useMemo(()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{time:{value:0},fill:{value:0},light:{value:1}}]),vertexShader:WATER_VERTEX,fragmentShader:WATER_FRAGMENT}),[]);
+ const water=useMemo(waterFactory,[waterFactory]);
  const stems=useMemo(()=>{const r=random(1901+index),away=Math.atan2(3,-4);return Array.from({length:REEDS},()=>{let a=r()*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-away),Math.cos(a-away)))<.8)a+=Math.PI;const d=3.7+r()*.9;return {x:pond.x+Math.cos(a)*d,z:pond.z+Math.sin(a)*d,h:.7+r()*.9,phase:r()*6};});},[index,pond.x,pond.z]);
- useEffect(()=>()=>{trunks.dispose();},[trunks]);useEffect(()=>()=>{crown.dispose();},[crown]);useEffect(()=>()=>{water.dispose();},[water]);
+ useEffect(()=>()=>{trunks.dispose();},[trunks]);useEffect(()=>()=>{crown.dispose();},[crown]);useEffect(()=>()=>{water.material.dispose();},[water]);
  useFrame(({clock},delta)=>{const dt=Math.min(delta,.1),t=clock.elapsedTime,gust=sandForWorld(game);const restored=game.shrines.has(index);
   const watered=restored&&(index!==FIRST_OASIS||oasisChannelProgress(restored,game.shrinePulse[index])>=.82);
   fill.current=THREE.MathUtils.damp(fill.current,watered?1:0,1.6,dt);const f=fill.current;
   // A dry grove droops a little; water lifts it again.
-  if(grove.current)grove.current.scale.y=.8+.2*f;water.uniforms.time.value=t;water.uniforms.fill.value=f;water.uniforms.light.value=1-.4*atmosphereForWorld(game).glow;
+  if(grove.current)grove.current.scale.y=.8+.2*f;water.update(t,f,1-.4*atmosphereForWorld(game).glow);
   palms.forEach((palm,i)=>{const m=crowns.current[i];if(!m)return;const sway=.035+gust*.09;m.rotation.set(Math.sin(t*1.2+palm.phase)*sway+(1-f)*.22,palm.phase,Math.cos(t*.9+palm.phase)*sway+gust*.08,'YXZ');});
   const m=reeds.current;if(m){m.visible=f>.03;if(m.visible){stems.forEach((s,i)=>{o.position.set(s.x,.02+s.h*f/2,s.z);o.rotation.set(Math.sin(t*1.5+s.phase)*(.06+gust*.12),0,Math.cos(t*1.2+s.phase)*(.06+gust*.12));o.scale.set(1,s.h*f,1);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;}}});
  return <><group ref={grove}><mesh geometry={trunks} material={bark} castShadow receiveShadow/>{palms.map((palm,i)=><mesh key={i} ref={el=>{crowns.current[i]=el;}} geometry={crown} material={leaf} position={[palm.x+palm.lx,palm.y+palm.h,palm.z+palm.lz]} castShadow/>)}</group>
-  <mesh rotation={[-Math.PI/2,0,0]} position={[pond.x,.09,pond.z]} material={water}><circleGeometry args={[4.3,40]}/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]} position={[pond.x,.09,pond.z]} material={water.material}><circleGeometry args={[4.3,40]}/></mesh>
   <instancedMesh ref={reeds} args={[undefined,undefined,REEDS]} frustumCulled={false} visible={false}><coneGeometry args={[.07,1,5]}/><meshStandardMaterial color="#5fae62" roughness={.9}/></instancedMesh></>;
 }
 
