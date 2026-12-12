@@ -221,3 +221,34 @@
  }
  .app .game-message.reunion-line>span{display:block;-webkit-line-clamp:unset;overflow:visible}
 }
+
+
+/* Flight navigation stays below the player's line of sight. */
+.sky-dial{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:max(28px,calc(env(safe-area-inset-bottom) + 16px));display:flex;align-items:center;gap:12px;padding:8px 9px 8px 13px;border:1px solid #ffdfa191;color:#fff4d2;border-radius:33px;background:linear-gradient(112deg,#112f3ef5,#103934f5);box-shadow:0 6px 20px #0f172747;font:600 14px/1.15 system-ui;white-space:nowrap;pointer-events:auto}
+.level-desert .sky-dial{background:linear-gradient(112deg,#452542f5,#502726f5)}
+.sky-direction{border:1px solid #ffdc7f86;box-shadow:inset 0 0 0 3px #ffffff12;background:#091d29a6;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;color:#ffdf80}
+.sky-readout{display:grid;gap:5px;text-align:left;min-width:127px}
+.sky-readout>b{font-size:14px;letter-spacing:.1px}
+.sky-readout>span,.sky-feathers{display:flex;align-items:center;gap:10px;font-size:12px;color:#c7e9e9;font-variant-numeric:tabular-nums}
+.sky-feathers{gap:6px;margin-left:2px}.sky-feathers i{width:8px;height:8px;border:1px solid #e8ebdb94;transform:rotate(45deg);border-radius:1.5px}
+.sky-feathers i.focus{border-color:#ffe096;box-shadow:0 0 5px #ffe796a8}.sky-feathers i.won{background:#ffdf81;border-color:#fff1b7}
+.sky-assist{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font:700 14px/1.12 system-ui;letter-spacing:0;padding:10px 15px;border-radius:24px;color:#2c372d;background:linear-gradient(#fff0ac,#f1c460);border:1px solid #fff0ae;box-shadow:0 2px 6px #0c20244a}
+.sky-assist.engaged{color:#defdfc;background:#ffffff14;border-color:#ffffff70}
+.sky-assist:active{transform:scale(.97)}.sky-assist:focus-visible{outline:2px solid white;outline-offset:3px}
+.sky-assist kbd{border-color:currentColor;padding:2px 4px;font-size:11px}
+.sky-prize{gap:8px;padding:12px 20px;color:#ffe598}
+@media(pointer:coarse),(max-width:780px){.sky-assist kbd{display:none}}
+@media(max-width:670px) and (orientation:portrait){
+ .sky-dial{bottom:max(144px,calc(env(safe-area-inset-bottom) + 136px));gap:7px;padding:6px;width:max-content;max-width:calc(100vw - 16px)}
+ .sky-readout{min-width:0}.sky-assist,.sky-readout>b{font-size:12px}.sky-assist{padding:9px 11px}.sky-direction{width:33px;height:33px}
+ .sky-prize{padding:11px 18px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .sky-dial{bottom:max(9px,env(safe-area-inset-bottom));gap:8px;padding:4px 5px 4px 9px}
+ .sky-assist,.sky-readout>b{font-size:12px}.sky-readout{min-width:0}.sky-assist{min-height:42px;padding:8px 12px}
+ .sky-direction{width:33px;height:33px}
+}
+@media(max-width:645px) and (orientation:landscape){
+ .sky-direction{display:none}.sky-dial{left:46%}.sky-assist>svg{display:none}
+}
+@media(max-width:355px){.sky-assist>svg{display:none}}

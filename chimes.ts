@@ -105,9 +105,9 @@ export function foxCamera(g:Game,portrait:boolean){
  const s=g.chimes.shot;if(!s)return null;
  const t=g.elapsed-s.at;
  const slope=ease((t-.8)/3.96),end=s.returning?1:0;
- const a=.31-.63*slope,r=(portrait?2.57:2.34)+end*1.03*slope;
+ const a=.31-.63*slope,r=(portrait?3.13:2.34)+end*(portrait?1.95:1.03)*slope;
  const x=den.x+r*Math.sin(a),z=den.z+r*Math.cos(a);
  const floor=g.standing(den);
  return {x,z,y:Math.max(g.floor({x,z})+.68,floor+1.14+.24*slope),
-  lookX:den.x,lookY:floor+.78+end*.45*slope,lookZ:den.z,close:true,mix:pulse(t,0,duration,.92)};
+  lookX:den.x,lookY:floor+(portrait?.83:.78)+end*.45*slope,lookZ:den.z,close:true,mix:pulse(t,0,duration,.92)};
 }

@@ -6,6 +6,7 @@ const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2)
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const desert=process.env.DESERT==='1';
 const shots={
+ scout:[0,12,12],ascent:[0,12,12],cloud:[0,0,38],skyI:[0,0,12],skyII:[0,0,55],skyIII:[0,0,209],corona:[0,0,28],guide:[0,0,28],
  fox:[0,9.3,17],trio:[0,9.3,17],bell:[0,9.3,17],keeperDusk:[0,9.3,210],
  crown:[0,-443,32],sunheart:[0,-301,22],necklace:[22.2,-38.9,18],
  camp:[-17,-6,32],dune:[-2,12,16],dry:[-27,-52,32],spring:[-25,-56,30],blue:[32,-164,29],sunset:[-24,-234,211],temple:[-1,-282,24],
@@ -41,6 +42,7 @@ try{
  window.sim=qa.update.bind(qa);qa.update=()=>{};
  window.place=([x,z,t=6,yaw=Math.PI,look=0,side=-1.6])=>{
   qa.mode="paused";
+  qa.flying=qa.landing=false;qa.flightRings.clear();qa.sky?.reset();
   if(qa.chimes){qa.chimes.shot=null;qa.chimes.step=0;}
   Object.assign(qa.player,{x,z,yaw,y:0,vy:0});
   Object.assign(qa.wolf,{x:x+side,z:z+(side===-1.6?1.05:.23),yaw});
@@ -75,6 +77,25 @@ try{
     const {name,coords}=scenes[0];
     if(step===0){
      position=place(coords);
+     if(name==='scout'){
+      const p=qa.layout.gems[0];
+      position=place([p.x-.72,p.z+5.25,28]);
+      qa.flightRings=new Set([0,1,2]);
+     }
+     if(['ascent','cloud','skyI','skyII','skyIII','corona','guide'].includes(name)){
+      const i={skyII:1,skyIII:2,corona:2}[name]??0;
+      const r=qa.layout.rings[i],a=[qa.desert?.35:-.65,qa.desert?-.49:.245,qa.desert?.64:-.453][i];
+      const range=name==='corona'?-3:name==='cloud'?42:name==='guide'?17:11;
+      const x=name==='ascent'?0:r.x+Math.sin(a)*range,z=name==='ascent'?12:r.z+Math.cos(a)*range;
+      const look=name==='ascent'?0:a;
+      qa.cameraYaw=look;qa.flying=true;qa.flightY=qa.flightTargetY=qa.flightPlane;
+      Object.assign(qa.player,{x,z,yaw:Math.PI+look,y:qa.flightPlane-qa.floor({x,z})});
+      qa.flightRings=new Set([0,1,2].slice(0,name==='corona'?3:i));
+      if(qa.sky&&name==='corona'){qa.sky.cross(qa,i);qa.sky.at-=.78;}
+      if(qa.sky&&name==='guide'){qa.sky.toggle(qa);qa.walking=true;}
+      else qa.walking=false;
+      position={x,z,look,yaw:qa.player.yaw,canWalk:true,y:qa.flightPlane};
+     }
      qa.auriLanding=null;
      if(qa.song){
       qa.song.stop();qa.song.notes.clear();qa.friendIdle=0;

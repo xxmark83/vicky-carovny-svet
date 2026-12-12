@@ -1,6 +1,26 @@
-# Vikoušek a kouzelný svět — 3.34.0
+# Vikoušek a kouzelný svět — 3.35.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.35.0 · Nebeská stezka
+
+Vzlétnout můžeš pomocí **F**, tlačítka **LET** nebo levého předního tlačítka na ovladači. Nahoře najdeš sovu v lese a fénixe v poušti. Vyber **Letět se sovou** nebo **Letět s fénixem** (E nebo B na ovladači). Průvodce tě dovede k nejbližší nezískané bráně a pak se zastaví. Chceš letět sám? Pohni páčkou, otoč kameru nebo zvol **Volný let**. Po třetí bráně dostaneš zlatá křídla. Po přistání ptáček ukazuje na blízké diamanty.
+
+- Stezka využívá původní tři kruhy v každém světě a uložené pole `adventure.rings`. Po načtení máš řízení v ruce. Průchod bránami je dobrovolný. Hlavní úkol, ovládání chůze a souboje zůstávají stejné.
+- Sova a fénix jsou dva původní modely vytvořené pro tuto hru v Meshy. Modely v `public/cast` mají vlastní texturu. Šest pohybových masek pro každý model vzniká lokálně v `skyArt.ts`. Offline převod očekává exporty owl.glb a sunbird.glb a používá `node scripts/pack-party.mjs /cesta/k/exportum owl` a obdobně sunbird. Pro hraní ani sestavení se účet nebo klíč k Meshy nepoužívá.
+- Každá dvojice ostrovů sdílí jeden mesh. Hráčovy světelné stopy uchovávají nejvýš 24 vzorků pro každé křídlo. Performance a Balanced vynechávají stopy i pás světla v TSL. Omezení efektů vypne záblesk brány, jiskry i stopy. Mraky sdílejí jednu instancovanou geometrii.
+- Herní kontrola probíhá přes `npm test`, `npm run test:assets`, `npm run build` a `node --import tsx qa/sky-sim.mjs`. Shodu chůze a bojů s verzí 3.34.0 ověřuje `node --import tsx qa/replay.mjs /cesta/k/verzi-3.34`.
+
+### Záznam letu a dotykový test
+
+Použij samostatný místní profil Chromia s CDP. Dotykový scénář nastaví testovací pozici pouze na vyhrazeném lokálním serveru s produkčním sestavením. Pro snímky a záznam spusť místní sestavení s `VICKY_LAB=1` v jiném adresáři. Laboratorní stránky nepatří do produkčního sestavení.
+
+```sh
+CDP_PORT=9369 BACKEND=webgl node --import tsx qa/sky-touch.mjs 3143 /tmp/nebe-dotyk
+POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/les 3142 webgpu ultra ascent skyI skyII skyIII corona scout
+DESERT=1 POSTCARDS=1 CDP_PORT=9361 node qa/valley.mjs /tmp/poust 3142 webgpu ultra ascent skyI skyII skyIII corona scout
+CDP_PORT=9361 node qa/trail.mjs /tmp/nebe 3142 desert webgpu 80 sky
+```
 
 ## Verze 3.34.0 · Cinkovy tři zvonky
 

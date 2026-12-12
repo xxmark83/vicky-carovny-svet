@@ -6,6 +6,7 @@ const [dir,port,place='desert',backend='webgpu',length='116',effect]=process.arg
 const count=Number(length);
 const spellAt=effect==='spell'?16:-1;
 // 'keepers' records two short excerpts of the playable handoffs with a cut between them.
+const sky=effect==='sky';
 const chapter=effect==='keepers';
 const party=effect==='party';
 const valley=effect==='valley';
@@ -20,7 +21,7 @@ if(fair)assert.ok(place==='entrance'&&[60,72].includes(count));
 if(rescue)assert.ok(place==='entrance'&&count===60);
 if(duet)assert.ok(place==='entrance'&&count===72);
 if(valley)assert.ok(place==='entrance'&&count===84);
-const fps=chimes||lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
+const fps=sky||chimes||lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
 if(party)assert.ok(place==='entrance'&&count>=76);
 if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
@@ -30,7 +31,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chimes||lilies?'balanced':chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chimes||lilies?'balanced':sky||chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -77,6 +78,14 @@ try{
    Object.assign(qa.player,{x:22.2,z:-36.1});
    Object.assign(qa.wolf,{x:20,z:-34.75,yaw:Math.PI});
   }
+  if(${sky}){
+   const r=qa.layout.rings[2],p=qa.layout.rings[1];
+   const a=Math.atan2(p.x-r.x,p.z-r.z);
+   Object.assign(qa.player,{x:r.x+32*Math.sin(a),z:r.z+32*Math.cos(a),yaw:Math.PI+a});
+   qa.elapsed=14;qa.flightRings=new Set([0,1]);qa.guide.opening=false;
+   qa.flightY=qa.flightPlane;qa.flying=true;qa.cameraYaw=a;qa.sky.reset();
+   qa.player.y=qa.flightPlane-qa.floor(qa.player);
+  }
   if(${chimes}){
    qa.elapsed=17;qa.guide.opening=false;
    Object.assign(qa.player,{x:0,z:12,yaw:Math.PI});
@@ -95,7 +104,9 @@ try{
    last=stamp;
    const move=frame<80;
    const turn=frame>=80&&frame<112?-1:0;
-   if(${chimes}){
+   if(${sky}){
+    for(let i=0;i<2;i++)sim(.05,{x:0,z:0,jump:false,attack:false,magic:false,interact:i===0&&frame===7});
+   }else if(${chimes}){
     for(let i=0;i<2;i++)sim(.05,{x:0,z:frame<5?-1:0,jump:false,attack:false,magic:false,interact:i===0&&frame===12});
     if(frame===12&&!qa.chimes.shot)throw Error('Missing Cink: '+qa.nearbyAction);
    }else if(${lilies}){
@@ -150,7 +161,7 @@ try{
      attack:false,magic:frame===46&&i===0,interact:frame===0&&i===0});
    }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
-   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
+   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${sky}?[qa.flightRings.size,qa.sky.course]:${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
    frame++;
   };
@@ -166,6 +177,11 @@ try{
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
  const report=await run('({events,log,stage:qa.lantern?.stage})');
+ if(sky){
+  assert.deepEqual(report.log[10].slice(8),[2,2]);
+  assert.deepEqual(report.log.at(-1).slice(8),[3,-1]);
+  assert.deepEqual(report.events.filter(({event:e})=>e.kind==='ring').map(({event})=>event.animal),[3]);
+ }
  if(chimes){
   assert.deepEqual(report.log[12].slice(8),[5,true]);
   assert.deepEqual(report.log.at(-1).slice(8),[5,false]);

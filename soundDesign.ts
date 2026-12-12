@@ -8,6 +8,21 @@ const air=(from:number,to:number,at:number,length:number,gain:number,filter:Biqu
 const sparkle=(notes:number[],gain=.085,step=.065)=>notes.map((f,i)=>tone(f,f*1.002,i*step,.24,gain));
 export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
  const pitch=1+(variation%3-1)*.025;
+ // Sky calls use their own motif, separate from the fox and bridge cues.
+ if(event.kind==='peep'&&event.animal===21)return [
+  tone(465,608,0,.24,.086),tone(555,487,.24,.42,.071),tone(1108,975,.24,.3,.016),
+  air(1400,450,.08,.54,.026)
+ ];
+ if(event.kind==='peep'&&event.animal===22)return [
+  tone(785,1175,0,.21,.062),tone(1180,1480,.14,.12,.038),
+  tone(1370,980,.24,.32,.045),air(740,1930,0,.52,.021)
+ ];
+ if(event.kind==='ring'&&event.animal&&event.animal>=1&&event.animal<=3){
+  const level=event.animal,base=[0,392,494,587][level];
+  return [air(420,2850,0,.48,.054),{...tone(base*.49,base*.5,0,1.1,.07),attack:.068},
+   ...sparkle([base,base*1.5,base*2,base*2.5],.069,.093),
+   ...(level===3?[tone(784,784,.48,.84,.059),tone(392,392,.59,.88,.054)]:[])];
+ }
  if(event.kind==='step'){
   const surface=event.surface;
   if(surface==='wood')return [tone(126*pitch,63,0,.074,.072,'triangle'),tone(245*pitch,129,.018,.104,.029)];

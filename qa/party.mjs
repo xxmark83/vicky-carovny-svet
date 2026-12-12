@@ -11,7 +11,8 @@ import {poseVicky,poseWolf,scarfPin,poseGuardian,poseAuri} from '../partyMotion.
 
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
-const names={fenek:[],vicky:['walk','run','idle','joy'],wolf:['walk','run','idle','pet'],panda:[],sprig:['walk'],auri:[]};
+import {birdPose} from '../skyArt.ts';
+const names={owl:[],sunbird:[],fenek:[],vicky:['walk','run','idle','joy'],wolf:['walk','run','idle','pet'],panda:[],sprig:['walk'],auri:[]};
 let total=0;
 for(const [role,clips] of Object.entries(names)){
  const data=await readFile('public/cast/'+role+'-v1.glb');
@@ -50,7 +51,11 @@ for(const [role,clips] of Object.entries(names)){
    if(role==='vicky')poseVicky(rig,g,t,false,tool,crown);
    else if(role==='wolf')poseWolf(rig,g,t,.12,false,wolfResponse(t,g.petTime,!g.walking,0));
    else if(role==='auri')poseAuri(rig,t,Math.sin(t*4)*.5,f>65?1:0);
-   else if(role==='fenek'){
+   else if(role==='owl'||role==='sunbird'){
+    assert.equal(rig.shape.length,6);
+    birdPose(rig,t,f<30?0:1,Math.sin(t),false);
+    assert.ok(duplicate.shape.every(n=>n===0));
+   }else if(role==='fenek'){
     assert.equal(rig.shape.length,5);
     for(let i=0;i<5;i++)rig.shape[i]=Math.sin(i+t*2);
     assert.ok(duplicate.shape.every(n=>n===0));
@@ -80,7 +85,7 @@ for(const [role,clips] of Object.entries(names)){
   }
   const b=new Box3().setFromObject(rig.scene,true);
   bounds.union(b);
-  assert.ok(b.max.y<2.8&&b.min.y>-.6&&b.max.y>(role==='fenek'?.4:role==='auri'?.25:1.04),role+' invalid pose '+f);
+  assert.ok(b.max.y<2.8&&b.min.y>-.6&&b.max.y>(role==='owl'||role==='sunbird'?.19:role==='fenek'?.4:role==='auri'?.25:1.04),role+' invalid pose '+f);
   if(role==='vicky'||role==='wolf'){
    if(!g.walking&&f<24)assert.ok(Math.abs(b.min.y)<.06,role+' idle floor '+b.min.y);
    if(role==='vicky'){
@@ -96,5 +101,5 @@ for(const [role,clips] of Object.entries(names)){
  console.log(role,mesh.geometry.index.count/3,'triangles, 120 poses, vertical range',bounds.min.y.toFixed(3),bounds.max.y.toFixed(3));
  rig.dispose();duplicate.dispose();
 }
-assert.ok(total<6900000);
-console.log('Six actors,',total,'bytes, 720 poses');
+assert.ok(total<8400000);
+console.log('Eight actors,',total,'bytes, 960 poses');

@@ -1,3 +1,4 @@
+import {flightRig} from './skyArt';
 import {partyFace} from './partyFace';
 import {createContext,useContext,useEffect,useState} from 'react';
 import {AnimationMixer,BufferAttribute,MathUtils,Mesh,SkinnedMesh} from 'three';
@@ -8,7 +9,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
-export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig'|'fenek';
+export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
@@ -23,6 +24,7 @@ function smile(cx:number,cy:number,front:number,width:number,amount:number):Shap
  };
 }
 const shapes:Partial<Record<Role,Shape[]>>={
+ owl:flightRig(true),sunbird:flightRig(false),
  fenek:[
   // Left and right pinnae hinge independently above the skull.
   ...[-1,1].map(side=>(x:number,y:number,z:number):[number,number,number]=>{

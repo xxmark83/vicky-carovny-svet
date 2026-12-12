@@ -1370,3 +1370,68 @@ test('Canopy • fine, solid and distant crowns are mutually exclusive with hyst
   assert.equal(leaves.count,z===-5||z===-3?2:1);assert.equal(far.count,1);
  }
 });
+
+import {skyArch,skyIsles} from './skyArt.ts';
+
+test('sky trail uses real controls, returns the camera after each arch and preserves every saved feather',()=>{
+ for(const level of ['forest','desert'] as const){
+  let g=new Game(undefined,level);g.mode='playing';g.toggleFlight();
+  for(let i=0;i<3;i++){
+   const target=g.sky.next(g);
+   assert.ok(target>=0&&!g.flightRings.has(target));
+   stepGame(g,.05,{...idle(),interact:true});
+   assert.equal(g.sky.course,target);
+   let frames=0;
+   while(g.sky.course>=0&&frames++<790)stepGame(g,.05,idle());
+   assert.equal(g.mode,'playing');assert.equal(g.sky.course,-1);
+   assert.ok(g.flightRings.has(target));assert.equal(g.flightRings.size,i+1);
+   assert.equal(g.gems.size,0);assert.equal(g.shrines.size,0);
+   const save=g.save();assert.ok(validateSave(save));
+   g=new Game(save);g.mode='playing';
+   assert.equal(g.sky.course,-1);assert.equal(g.flightRings.size,i+1);
+   assert.ok(g.flying);
+  }
+  assert.equal(g.sky.offer(g),'');assert.equal(g.sky.next(g),-1);
+  assert.equal(g.sky.scout(g),null);
+  g.toggleFlight();
+  for(let i=0;i<260&&g.landing;i++)stepGame(g,.05,idle());
+  assert.ok(!g.flying&&!g.landing);
+  const p=g.layout.gems[0];
+  Object.assign(g.player,{x:p.x,z:p.z+3});
+  assert.equal(g.sky.scout(g),p);
+  g.gems.add(0);assert.notEqual(g.sky.scout(g),p);
+  g.inCave=true;assert.equal(g.sky.scout(g),null);
+ }
+});
+
+test('sky trail respects manual input, pause, camera rotation, landing and reload',()=>{
+ const g=new Game();g.mode='playing';assert.equal(g.sky.offer(g),'');
+ g.toggleFlight();
+ for(const cancel of [{x:1},{z:-1},{turn:.42},{interact:true},{attackTap:true},{jumpTap:true},{magicTap:true}]){
+  g.interact();assert.ok(g.sky.course>=0);
+  stepGame(g,.08,{...idle(),...cancel});assert.equal(g.sky.course,-1);
+ }
+ g.interact();g.cameraYaw+=.14;stepGame(g,.05,idle());assert.equal(g.sky.course,-1);
+ g.interact();const t=g.elapsed;g.mode='paused';stepGame(g,.15,idle());assert.equal(g.elapsed,t);
+ g.mode='playing';assert.equal(new Game(g.save()).sky.course,-1);
+ g.toggleFlight();assert.equal(g.sky.course,-1);assert.equal(g.sky.offer(g),'');
+});
+
+test('sky gateways keep the low profile under 4700 triangles and distinct bird and gate calls',()=>{
+ for(const d of [false,true])for(let i=0;i<3;i++){
+  const cost=[true,false].map(low=>{
+   let count=0;
+   for(const make of [skyArch,skyIsles]){
+    const shape=make(d,i,low);
+    for(const key of ['position','normal','color'])assert.ok(shape.getAttribute(key).array.every(Number.isFinite));
+    count+=shape.index!.count/3;shape.dispose();
+   }
+   return count;
+  });
+  assert.ok(cost[0]<4700&&cost[0]<cost[1]&&cost[1]<5800);
+ }
+ assert.notDeepEqual(soundLayers({kind:'peep',animal:21}),soundLayers({kind:'peep',animal:22}));
+ const scores=[1,2,3].map(animal=>soundLayers({kind:'ring',animal}));
+ assert.ok(scores[0].length<scores[2].length);
+ assert.equal(new Set(scores.map(l=>l[1].from)).size,3);
+});

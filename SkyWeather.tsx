@@ -113,4 +113,51 @@ function NightSky({game,low}:{game:Game;low:boolean}){
   const s=shot.current;s.wait-=dt;if(s.wait<=0&&n>.7){s.wait=18+Math.random()*26;s.t=0;s.x=-300+Math.random()*500;s.y=330+Math.random()*120;s.z=-600;}s.t+=dt;const m=streak.current!;m.visible=s.t<.9;if(m.visible){m.position.set(s.x+s.t*260,s.y-s.t*110,s.z);(m.material as THREE.MeshBasicMaterial).opacity=Math.sin(s.t/.9*Math.PI)*n;}});
  return <group ref={group} visible={false} renderOrder={-900}><points geometry={stars} material={dots} frustumCulled={false}/><group ref={moon}><mesh material={pale}><sphereGeometry args={[26,20,14]}/></mesh><mesh material={halo}><sphereGeometry args={[60,16,12]}/></mesh></group><mesh ref={streak} visible={false} rotation={[0,0,-.4]}><boxGeometry args={[46,1.4,1.4]}/><meshBasicMaterial color="#ffffff" transparent opacity={0} fog={false} depthWrite={false} toneMapped={false}/></mesh></group>;
 }
-export function SkyWeather({game,low}:{game:Game;low:boolean}){return <><SkyDome game={game} low={low}/><NightSky game={game} low={low}/><Rain game={game} low={low}/><Rainbow game={game}/></>;}
+// A single instanced cloud bank replaces the regular grid of 128 spheres.
+// Flat undersides and coral edges use the same sky cycle as the dome.
+function CloudBanks({game,low}:{game:Game;low:boolean}){
+ const bank=useMemo(()=>{
+  const rng=random(game.desert?357:364);
+  const sphere=new THREE.IcosahedronGeometry(1,low?0:1);
+  const pos=sphere.getAttribute('position'),tints=new Float32Array(pos.count*3);
+  const dim=new THREE.Color(game.desert?'#e4b496':'#adbfde'),bright=new THREE.Color('#fffbef'),c=new THREE.Color();
+  for(let i=0;i<pos.count;i++){
+   const h=pos.getY(i);
+   c.copy(dim).lerp(bright,THREE.MathUtils.smoothstep(h+.31*pos.getX(i),-.95,.27));
+   c.toArray(tints,i*3);
+   if(h<0)pos.setY(i,h*.38);
+  }
+  sphere.setAttribute('color',new THREE.BufferAttribute(tints,3));
+  const mat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.81,depthWrite:false,fog:false});
+  const n=game.desert?11:19;
+  const mesh=new THREE.InstancedMesh(sphere,mat,n*11),o=new THREE.Object3D();
+  for(let i=0;i<n;i++){
+   const a=(i+rng()*.68)*Math.PI*2/n,r=238+rng()*117;
+   const scale=(game.desert?.61:.82)+rng()*.64;
+   const x=r*Math.sin(a),z=r*Math.cos(a);
+   const y=game.flightPlane+58+Math.pow(rng(),2)*162;
+   for(let j=0;j<11;j++){
+    const u=j===0?0:(rng()-.5)*68*scale;
+    const h=(j===0?2.45:(5+rng()*13)*(1-Math.abs(u)*.015))*scale;
+    o.position.set(x+Math.cos(a)*u,y+(j?(rng()*2-1):0),z-Math.sin(a)*u+rng()*5);
+    o.scale.set((j?8+rng()*12:41)*scale,h,(j?8:13)*scale);
+    o.rotation.y=a;
+    o.updateMatrix();mesh.setMatrixAt(i*11+j,o.matrix);
+   }
+  }
+  return {mesh,mat,sphere,day:new THREE.Color('#ffffff'),night:new THREE.Color('#606491'),
+   storm:new THREE.Color('#96a7bf'),dawn:new THREE.Color('#ffbe96')};
+ },[game.desert,game.flightPlane,low]);
+ useEffect(()=>()=>{bank.mesh.dispose();bank.sphere.dispose();bank.mat.dispose();},[bank]);
+ useFrame(({camera})=>{
+  const w=weatherForWorld(game),{mat,mesh,day,night,storm,dawn}=bank;
+  const t=game.mode==='intro'?game.introTime:game.elapsed;
+  mesh.position.set(camera.position.x*.48+Math.sin(.013*t)*39,0,camera.position.z*.75);
+  const dusk=1-THREE.MathUtils.smoothstep(Math.abs(w.daylight-.34),0,.22);
+  mat.color.copy(day).lerp(dawn,.68*dusk).lerp(night,skyGradient(w).night).lerp(storm,.72*w.overcast);
+  mat.opacity=(game.desert?.39:.67)+w.overcast*.17;
+ });
+ return <primitive object={bank.mesh} dispose={null}/>;
+}
+
+export function SkyWeather({game,low}:{game:Game;low:boolean}){return <><SkyDome game={game} low={low}/><CloudBanks game={game} low={low}/><NightSky game={game} low={low}/><Rain game={game} low={low}/><Rainbow game={game}/></>;}
