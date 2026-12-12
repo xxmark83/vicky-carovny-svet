@@ -57,6 +57,8 @@ for(const role of ['vicky','wolf']){
    game.heroReactionTime=Math.max(0,(160-i)*.05);
    if(role==='vicky'){
     poseVicky(rig,game,t,i>=166,tool,crown);
+    if(i>=80&&i<124)assert.equal(tool.visible,false,'Clear view throughout the pet interaction');
+    if(i===124)assert.equal(tool.visible,true,'Restore the normal walking pose');
     layer.morphTargetInfluences[0]=.69*Math.sin(t*4);
     layer.morphTargetInfluences[1]=i>=166?.95:game.walking?.65:0;
    }else poseWolf(rig,game,t,.4*Math.sin(t),false,wolfResponse(t,game.petTime,!game.walking,0));

@@ -53,7 +53,10 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  const jumping=game.player.y>0&&!air&&!game.landing;
  const swing=game.attackTime>0?Math.sin((1-game.attackTime/game.attackDuration)*Math.PI):0;
  const ready=clamp(game.swordCharge*2,0,1),special=air||jumping||ready>0||swing>0;
- const pet=!special&&!game.walking?wolfResponse(t,game.petTime,false,0).rub:0;
+ // Stow the prop for the entire interaction. The weighted hand pose
+ // eases in later than the body turn and used to obscure the face.
+ const petting=game.petTime>0&&!special&&!game.walking;
+ const pet=petting?wolfResponse(t,game.petTime,false,0).rub:0;
  const joy=game.mode==='won'||(game.mode==='intro'&&t>=57)?1:
   game.heroReaction==='joy'&&!special&&!game.walking&&!pet?ramp(game.heroReactionTime,0,.28):0;
  const surprise=game.heroReaction==='surprise'?ramp(game.heroReactionTime,0,.45):0;
@@ -91,7 +94,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  scene.worldToLocal(b.LeftHand.getWorldPosition(tool.position));
  tool.position.x+=.052;tool.position.y+=.045;tool.position.z+=.045;
  tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:0,-.34-.18*pace-.3*ready,'YXZ');
- tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&pet<.6&&!game.song.shot;
+ tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot;
  crown.visible=game.secretFound;
  if(crown.visible){
   scene.worldToLocal(b.Head.getWorldPosition(crown.position));
