@@ -913,3 +913,122 @@ test('Lantern fair • geometry fits a small, finite indexed batch on both detai
   assert.ok(triangles<12000,String(triangles));assert.equal(cart.lamps.length,6);
  }
 });
+
+import {familyAt,featherAt,home,lastStep,leadAt,nest,reunionCamera,shore} from './featherTrail.ts';
+import {riparianArt,ivyDoor} from './willowArt.ts';
+import {duckArt} from './duckArt.ts';
+import {vistaBlocks} from './vistas.ts';
+
+function shoreGame(){
+ const g=new Game();
+ g.mode='playing';g.elapsed=19;g.guide.opening=false;
+ Object.assign(g.player,shore);g.trail.step=lastStep;
+ return g;
+}
+
+test('Feather lanes stay navigable through the garden and the wolf waits at the water',()=>{
+ const g=new Game(),rails= vistaBlocks(0).filter(b=>b.c==='#d8b578');
+ assert.equal(rails.length,8);
+ for(let i=0;i<=1000;i++){
+  const s=i*lastStep/1000;
+  for(const p of [featherAt(s),leadAt(s)]){
+   assert.ok(g.canMove(p));
+   for(const b of rails){
+    if(Math.abs(b.p[2]-p.z)<.35)assert.ok(Math.abs(b.p[0]-p.x)>b.s[0]/2+.3);
+   }
+  }
+ }
+ assert.deepEqual(leadAt(lastStep+9),leadAt(lastStep));
+});
+
+test('Feather trail waits, resumes, can be left behind and does not hijack the main objective',()=>{
+ const g=new Game();g.mode='playing';Object.assign(g.player,nest);
+ assert.equal(g.nearbyAction,'Pomoci káčátku');
+ g.interact();
+ for(let i=0;i<80;i++)g.trail.tick(g,.05,idle());
+ const step=g.trail.step;
+ assert.ok(step>2.55&&step<3);
+ Object.assign(g.player,{x:0,z:10});
+ g.trail.tick(g,.05,idle());
+ assert.equal(g.trail.step,step);assert.equal(g.trail.goal(g),null);
+ assert.equal(g.trail.direction(g),null);
+ Object.assign(g.player,featherAt(step+1));g.trail.tick(g,.05,idle());
+ assert.ok(g.trail.step>step);assert.equal(g.target().label,'S Pírkem k vodopádu');
+ const saved=g.save();
+ assert.equal(saved.feather,Math.floor(g.trail.step));
+ assert.equal(new Game(saved).trail.step,saved.feather);
+});
+
+test('Feather saves reject fractional, foreign and out-of-range steps without breaking earlier saves',()=>{
+ const saved=new Game().save();
+ assert.equal(saved.feather,undefined);assert.equal(new Game(saved).trail.step,-1);
+ for(const feather of [null,NaN,-1,home+1,2.4,'26',false,{}])assert.equal(validateSave({...saved,feather}),false);
+ for(let i=0;i<=home;i++)assert.ok(validateSave({...saved,feather:i}));
+ const desert=new Game(undefined,'desert');
+ assert.equal(validateSave({...desert.save(),feather:home}),false);
+});
+
+test('Feather reunion protects the actors, speaks only once and can be replayed after reload',()=>{
+ const g=shoreGame();g.interact();assert.ok(g.trail.shot);
+ const before=JSON.stringify(g.enemies),health=g.health;
+ g.mode='paused';g.update(.05,idle());assert.equal(g.elapsed,19);
+ g.mode='playing';
+ for(let i=0;i<122;i++)g.update(.05,idle());
+ assert.equal(JSON.stringify(g.enemies),before);assert.equal(g.health,health);
+ const events=g.soundQueue.drain().map(e=>e.kind);
+ for(const key of ['splash','peep','chime'] as const)assert.equal(events.filter(x=>x===key).length,1);
+ const restored=new Game(g.save());
+ assert.ok(restored.trail.complete);assert.equal(restored.trail.shot,null);
+ for(let i=0;i<12;i++)g.update(.05,idle());
+ assert.equal(g.trail.shot,null);assert.equal(g.nearbyAction,'Přehrát setkání');
+ g.interact();assert.ok(g.trail.shot);
+ g.update(.05,{...idle(),interact:true});
+ assert.equal(g.trail.shot,null);assert.equal(g.save().feather,home);
+});
+
+test('Feather reunion yields to danger, flight, cave entry and active controls',()=>{
+ const g=shoreGame();
+ Object.assign(g.enemies[0],{x:g.player.x-3,z:g.player.z});
+ assert.equal(g.trail.offer(g),'');
+ g.interact();assert.equal(g.trail.shot,null);
+ const cave=shoreGame();
+ Object.assign(cave.player,{x:CAVE.entry.x,z:CAVE.entry.z+2.55});
+ assert.equal(cave.nearbyAction,'Vstoupit za vodopád');cave.interact();
+ assert.ok(cave.inCave);assert.equal(cave.trail.shot,null);
+ const h=shoreGame();h.flying=true;assert.equal(h.trail.offer(h),'');
+ for(const action of [{z:1},{jump:true},{magic:true},{attack:true},{turn:1}]){
+  const scene=shoreGame();scene.interact();assert.ok(scene.trail.shot);
+  scene.update(.05,{...idle(),...action});
+  assert.equal(scene.trail.shot,null);assert.ok(scene.trail.complete);
+ }
+});
+
+test('Feather poses and camera remain finite from splash through the idle loop',()=>{
+ const g=shoreGame();g.interact();
+ for(let i=0;i<=640;i++){
+  g.elapsed=19+i/100;
+  const pose=familyAt(g.elapsed,home,i/100);
+  assert.ok(pose.hop>=0&&pose.hop<=.74);
+  const a=reunionCamera(g,false)!,b=reunionCamera(g,true)!;
+  assert.ok([a.x,a.y,a.z,a.lookX,a.lookZ,b.x,b.y,b.z,pose.swim].every(Number.isFinite));
+  if(i>=330)assert.ok(pose.child.x>pose.mother.x+1);
+ }
+ assert.deepEqual(familyAt(25,home,6.4),familyAt(25,home));
+});
+
+test('Feather characters and willow batches shrink on mobile and have finite bounds',()=>{
+ const totals=[];
+ for(const low of [false,true]){
+  const art=[...Object.values(duckArt(false,low)),...Object.values(duckArt(true,low)),ivyDoor(1),ivyDoor(-1),
+   ...Array.from({length:basins.length+2},(_,i)=>riparianArt(i,low)).flat()];
+  let tris=0;
+  for(const g of art){
+   const radius=g.boundingSphere!.radius;
+   assert.ok(Number.isFinite(radius)&&radius>0);
+   assert.equal(g.attributes.color.count,g.attributes.position.count);
+   tris+=g.index!.count/3;g.dispose();
+  }
+  totals.push(tris);
+ }
+ assert.ok(totals[0]<270000&&totals[1]<totals[0]*.63,JSON.stringify(totals));
+});

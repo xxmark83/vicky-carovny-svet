@@ -1,6 +1,17 @@
-# Vikoušek a kouzelný svět — 3.29.0
+# Vikoušek a kouzelný svět — 3.30.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.30.0 · Pírko a vrbová tůň
+
+Za první bránou se dej doprava k pekárně. U cedule **Květinový vršek** najdi žluté káčátko pod zlatým pírkem. Vyber **Pomoci káčátku** dotykem, klávesou **E** nebo tlačítkem **B** na ovladači. Následuj vlka k vodopádu. Pokud se vzdálíš, Pírko na tebe počká. Na mapě **M** je vidět zbývající cesta.
+
+- U vody počkej na Pírko a vyber **Zavolat maminku**. Vlk získá zlaté pírko na šátek. Krátkou scénu můžeš znovu přehrát u stejného břehu. Přeskočíš ji pohybem, otočením, skokem, akcí nebo klávesou **E**. Při omezení efektů zůstane kamera u hráče.
+- Během setkání stojí protivníci. U vchodu má přednost jeskyně. Při boji se setkání nespustí. Výprava je dobrovolná a nemění pravidla boje, rychlost chůze ani podmínky dokončení lesa.
+- Uložená pozice s volitelným polem `feather` zachycuje postup v celých metrech od 0 do 25. Hodnota 26 značí získanou odměnu. Starší pozice bez tohoto pole fungují dál. Čas a polohu kamery filmové scény neukládáme.
+- Na březích pěti tůní rostou vrby a lekníny. Dekorativní kameny, stromy i plůtky jsou průchozí. Vlny v TSL sledují oba ptáky. Vyšší profily přidávají živý odraz ve vodě pomocí stávajícího zrcadla. Úsporná varianta snižuje počet listů a hustotu modelů.
+- `npm test`, `npm run test:assets`, `npm run build` a `node --import tsx qa/feathers.mjs` ověří pozice, průchody a uložení. Poslední skript zkouší tři souběžné trasy, dvě obtížnosti a čtyři frekvence vstupů. Pro ověření dotykem použij samostatný místní server s obsahem `dist` a prázdný profil Chromium. Test `CDP_PORT=9361 node --import tsx qa/feather-touch.mjs 3092 /tmp/pirko` přepisuje místní testovací pozici na tomto portu.
+- Se sestavením `VICKY_LAB=1 npx vite build --outDir /tmp/forest330` a místním serverem na portu 3091 lze pořídit snímky `POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/vrby 3091 webgpu ultra family drops stream hollow trail moon gate willow bank` a záznam `CDP_PORT=9361 node qa/trail.mjs /tmp/setkani 3091 entrance webgpu 60 rescue`. Testovací stránka se do produkce nesestavuje.
 
 ## Verze 3.29.0 · Slavnost lampionů
 

@@ -1,6 +1,6 @@
 // Original layered effects, generated locally. Short transients leave room for narration.
 export type Surface='sand'|'stone'|'wood'|'grass';
-export type SoundKind='step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'howl'|'chime'|'chorus'|'wolf'|'takeoff'|'land';
+export type SoundKind='step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'howl'|'chime'|'chorus'|'wolf'|'takeoff'|'land'|'peep'|'splash';
 export type SoundEvent={kind:SoundKind;animal?:number;surface?:Surface};
 export type SoundLayer={voice:OscillatorType|'noise';from:number;to:number;at:number;length:number;gain:number;filter?:BiquadFilterType;attack?:number};
 const tone=(from:number,to:number,at:number,length:number,gain:number,voice:OscillatorType='sine'):SoundLayer=>({voice,from,to,at,length,gain});
@@ -42,6 +42,10 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
  hurt:[tone(280,150,0,.17,.1,'triangle'),tone(420,260,.06,.15,.045)],heal:sparkle([440,660,880],.08,.08),
  jump:[tone(220,580,0,.17,.075,'triangle')],boss:[tone(196,196,0,.25,.09,'triangle'),tone(147,147,.15,.28,.08,'triangle'),tone(294,392,.3,.3,.065)],
  secret:sparkle([523,784,988,1568],.09,.12),ring:sparkle([784,1047,1568],.085,.09),story:sparkle([392,587],.065,.1),
+ peep:[tone(1100,1780,0,.132,.065),tone(2020,1560,.09,.13,.021,'triangle'),
+  tone(1090,1580,.245,.11,.056),tone(1540,990,.33,.13,.041)],
+ splash:[air(1740,430,0,.38,.16,'lowpass'),air(4500,1900,.1,.51,.061),
+  tone(210,636,.025,.14,.081),tone(375,908,.18,.112,.046),tone(610,1030,.287,.086,.03)],
  wolf:[tone(190,300,0,.10,.065,'triangle'),tone(280,120,.075,.14,.055,'triangle'),air(500,250,.01,.12,.035,'lowpass')],
  takeoff:[air(300,2400,0,.5,.10),tone(180,880,0,.45,.075,'triangle'),...sparkle([660,988],.05,.11).map(n=>({...n,at:n.at+.2}))],
  land:[air(650,180,0,.17,.09,'lowpass'),tone(150,65,0,.14,.08,'triangle'),...sparkle([659,784],.045,.07).map(n=>({...n,at:n.at+.08}))],

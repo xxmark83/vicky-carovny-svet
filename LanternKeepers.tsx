@@ -167,6 +167,10 @@ export function LanternKeepers(props:{game:Game;calm:boolean;low:boolean}){
 export function StoryFraming({game,calm,wolf,children}:{game:Game;calm:boolean;wolf?:boolean;children:React.ReactNode}){
  const ref=useRef<T.Group>(null);
  useFrame(({camera})=>{
+  if(!calm&&game.trail.shot){
+   const t=game.elapsed-game.trail.shot.at;
+   if(t>=1.38&&t<5.96){ref.current!.visible=false;return;}
+  }
   const shot=game.lantern.shot;
   const close=shot&&!calm&&(game.mode==='playing'||game.mode==='paused')&&game.lantern.cameraWeight(game.elapsed)>.22;
   ref.current!.visible=!close||!masksSpeaker(camera.position,hosts[shot.host],wolf?game.wolf:game.player,wolf?1.06:.84);

@@ -30,7 +30,7 @@ export function updateGuidance(g:Game,dt:number){
  if(d<s.best-2){s.best=d;s.wander=0;}else s.wander+=dt;
  s.idle=g.walking||g.attackTime>0||g.swordHeld?0:s.idle+dt;
  const danger=guidanceDanger(g);
- if(danger||g.landing||g.song.shot||g.petTime>0||g.auriLanding||(!g.desert&&!g.inCave&&!g.passageOpen&&distance(g.player,CAVE.entry)<22)){s.until=0;s.path=[];s.idle=0;s.wander=0;return;}
+ if(danger||g.trail.nearby(g)||g.trail.shot||g.landing||g.song.shot||g.petTime>0||g.auriLanding||(!g.desert&&!g.inCave&&!g.passageOpen&&distance(g.player,CAVE.entry)<22)){s.until=0;s.path=[];s.idle=0;s.wander=0;return;}
  if(s.until>g.elapsed&&g.elapsed>=s.retry&&!g.flying){s.retry=g.elapsed+1.5;s.path=findRoute(g.player,target,p=>g.canMove(p),4000,!g.desert);}
  const opening=s.opening&&g.gems.size===0&&g.elapsed<12;
  if(s.until<=g.elapsed){s.path=[];if((opening||s.idle>=12||s.wander>=35)&&s.cooldown===0&&g.messageUntil<g.elapsed){

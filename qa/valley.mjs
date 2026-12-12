@@ -5,6 +5,7 @@ import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const shots={
+ hollow:[19.8,-13.1,14], trail:[22,-26.2,32], stream:[21.4,-38.9,10], moon:[21.4,-38.9,213], drops:[21.55,-41.3,112], family:[21.55,-41.3,18], willow:[137,-320,206,3.14,-1.25],
  bread:[24.61,-9.54,24], otter:[27.42,-201.39,211], daisy:[90.26,-203.04,21], bow:[110.72,-273.54,209],
  baker:[26.9,-8.4,18], pier:[29.3,-200.8,218], garden:[92,-201.5,43], rose:[112.2,-272.4,210],
  hart:[1.2,11.3,12,Math.PI,-.39],rainy:[31.25,-8.7,111],creek:[21.88,-36.3,32],
@@ -81,6 +82,15 @@ try{
     }
     if(step===1){
      qa.mode='playing';
+     if(qa.trail){
+      qa.trail.stop();qa.trail.step=-1;qa.trail.running=false;
+      if(name==='trail'){qa.trail.step=13;qa.trail.running=true;}
+      if(name==='family'||name==='drops'){
+       qa.trail.step=25;qa.interact();
+       if(!qa.trail.shot)throw Error('Missing family shot');
+       qa.trail.shot.at-=name==='family'?4.14:1.75;
+      }
+     }
      if(qa.fair){
       qa.fair.stars.clear();qa.fair.release=null;
       if(name==='lamps'||name==='bow'||name==='rose'){

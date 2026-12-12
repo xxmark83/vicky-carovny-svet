@@ -11,9 +11,16 @@ export function vistaBlocks(index:number):Block[]{
  const blossom=(x:number,z:number,h:number,c:string)=>{add(x,h/2,z,[.62,h,.62],'#a27a4c');for(let j=0;j<12;j++){const a=j*2.4;add(x+Math.sin(a)*(1+j%2*.65),h-.5+j%3*.65,z+Math.cos(a)*(1+j%2*.65),[1.7,1,1.7],j%3?c:'#ffd2e5');}};
  const bank=(x:number,z:number,n:number)=>{for(let j=0;j<n;j++){const px=x+j*.9,pz=z+Math.sin(j*.8)*.6;add(px,.22,pz,[1.2,.5,1],'#93a593');add(px,.5,pz,[1.2,.12,.95],'#8fbc51');}};
  if(index===0){bank(7,-38,5);bank(23,-34,4);for(let i=0;i<12;i++){const z=-36+i*.95;flower(12+Math.sin(i)*.5,z,i%2?'#fff6d5':'#f3aad6');flower(23+Math.cos(i)*.8,z,'#b7dcff');}
-  // A low garden footbridge crosses the existing waterfall stream; the center remains wide.
-  for(let i=0;i<0;i++)b.push({p:[12.6+i*.69,.27,-27.5],s:[.66,.24,3],c:i%2?'#ba8c50':'#d6ac69'});
-  for(const z of [-29,-26]){for(const x of [12.5,17,21.5])add(x,.85,z,[.16,1.5,.16],'#906437');add(17,1.55,z,[9.3,.12,.12],'#d8b578');}
+  // Split the two rails at the duckling path. A child can see the gap
+  // from either direction. The coordinates here are local to the vista.
+  for(const z of [-29,-26])for(const [a,b] of [[11.7,15.2],[21.5,23.5]]){
+   for(const x of [a,b]){
+    add(x,.58,z,[.16,1.15,.16],'#906437');
+    add(x,1.17,z,[.264,.125,.264],'#dc934e');
+    flower(x-.18,z+.08,'#fff5b0',.72);
+   }
+   for(const h of [.46,.91])add((a+b)*.5,h,z,[b-a,.115,.118],'#d8b578');
+  }
   blossom(26,-36,5.7,'#eea3c5');blossom(8,-24,4.7,'#b4cf74');
  }
  if(index===1){for(const side of [-1,1]){for(let i=0;i<7;i++){const x=center.x+side*(6.4+i*.7),z=center.z-7+i*.85;add(x,.25,z,[1.2,.5,1.1],'#a3b297');add(x,.55,z,[1.15,.14,1.05],'#95bf56');flower(x,z,side<0?'#fff3b3':'#e9b5ed',.9);}blossom(center.x+side*8,center.z-8,6,side<0?'#b7d881':'#e8a1c9');}

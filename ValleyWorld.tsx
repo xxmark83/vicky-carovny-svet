@@ -90,7 +90,7 @@ function CaveCascade({game,low}:{game:Game;low:boolean}){
  const rocks=useMemo(()=>{const back=forestPoint({x:17,z:-52}),b:Block[]=[{p:[back.x,groundHeight(back)+7.3,back.z],s:[9,16,11],c:'#869990',r:.2}];for(const side of [-1,1])for(let i=0;i<8;i++)b.push({p:[p.x+side*(3.4+i*.36),y+2.5+i*.85,p.z-3.2-i*.45],s:[3.8+(i%3)*.45,5.1+(i%2),4.6],c:i%2?'#9eaaa1':'#7d9089',r:side*i*.17});for(let i=0;i<5;i++)b.push({p:[p.x-4+i*2,y+9.6+Math.sin(i)*.35,p.z-6],s:[3.9,2,4.8],c:'#879c8c',r:i*.25});return b;},[p,y]);
  const moss=useMemo(()=>rocks.filter((_,i)=>i%2===0).map(b=>({...b,p:[b.p[0],b.p[1]+b.s[1]*.5-.15,b.p[2]] as Block['p'],s:[b.s[0]*1.08,.45,b.s[2]*.9] as Block['s'],c:'#7f9e47'})),[rocks]);
  const water=useMemo(()=>[{p:[p.x,y+4.575,p.z-1.1] as [number,number,number],w:5.5,h:9.05,fall:true},{p:[p.x,y+.05,p.z+2.7] as [number,number,number],w:7,h:7.6,pool:true}],[p,y]);
- return <><Cubes blocks={rocks} geometry={geometry} material={material}/><Cubes blocks={moss} geometry={mossGeometry}/><Water patches={water} storybook game={game} low={low}/></>;
+ return <><Cubes blocks={rocks} geometry={geometry} material={material}/><Cubes blocks={moss} geometry={mossGeometry}/><Water patches={water} cove storybook game={game} low={low}/></>;
 }
 function CascadeSpray({low,game}:{low:boolean;game:Game}){
  const ref=useRef<THREE.InstancedMesh>(null),o=useMemo(()=>new THREE.Object3D(),[]);

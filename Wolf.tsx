@@ -1,3 +1,4 @@
+import {goldenFeather} from './DuckFamily';
 import {glades,listen,shortest} from './wolfSong';
 import {useParty} from './partyModels';
 import {poseWolf,scarfPin} from './partyMotion';
@@ -16,6 +17,8 @@ import {wolfBody,wolfEar,wolfEye,wolfHead,wolfUpperLeg,wolfLowerLeg,wolfPaw,wolf
 const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
 export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
+ const feather=useRef<THREE.Group>(null),keepsake=useMemo(()=>goldenFeather(),[]);
+ useEffect(()=>()=>keepsake.dispose(),[keepsake]);
  const actor=useParty('wolf');
  const badge=useRef<THREE.Group>(null),brooch=useRef<THREE.Group>(null);
  const legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),paws=useRef<(THREE.Group|null)[]>([]),ears=useRef<(THREE.Group|null)[]>([]),eyes=useRef<(THREE.Group|null)[]>([]);
@@ -82,6 +85,9 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   badge.current!.visible=game.lantern.stage===2;
   badge.current!.position.set(0,.91,.26);
   badge.current!.rotation.y=Math.sin(t*3)*.14;
+  const gift=feather.current!;
+  gift.visible=game.trail.complete&&(!game.trail.shot||game.elapsed-game.trail.shot.at>3.32);
+  gift.position.set(0,.9,.51);
   const localTurn=Math.atan2(attention.x,attention.z)-model.rotation.y;
   const watching=seeking||resting||mood==='sniff'||mood==='pet'||mood==='wait'||mood==='protect'||mood==='happy';
   const facing=watching&&!hero?THREE.MathUtils.clamp(shortest(localTurn),-.6,.6):Math.sin(t*1.1)*.07;
@@ -93,8 +99,9 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
     model.position.x+=attention.x*approach;model.position.z+=attention.z*approach;
    }
    poseWolf(actor,game,t,turn,resting,behavior,song);
-   if(flower.visible||badge.current!.visible){
+   if(flower.visible||badge.current!.visible||gift.visible){
     scarfPin(actor,flower.position);
+    gift.position.copy(flower.position);
     badge.current!.position.copy(flower.position);
     badge.current!.position.z-=.463;
    }
@@ -143,6 +150,11 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   {game.wolfMood==='pet'&&<mesh position={[0,1.9,0]} rotation={[0,0,Math.PI/4]}>
    <boxGeometry args={[.2,.2,.07]}/><meshBasicMaterial color="#ffb4d5"/>
   </mesh>}
+  <group ref={feather} visible={false}>
+   <mesh position={[.391,.109,-.213]} rotation={[0,1.26,.64]} scale={.65} geometry={keepsake}>
+    <meshStandardMaterial vertexColors emissive="#ffb132" emissiveIntensity={.36}/>
+   </mesh>
+  </group>
   <group ref={brooch} visible={false}>
    {glades.map((p,i)=>{
     const a=i*Math.PI/2+Math.PI*.25;

@@ -1,3 +1,4 @@
+import {pondWake} from './pondWake';
 import {rainRipples} from './rainSurface';
 import {weatherForWorld,atmosphereForWorld} from './weather';
 import type {Game} from './game';
@@ -9,9 +10,10 @@ import * as THREE from 'three';
 import {waterGeometry,type WaterPatch} from './waterGeometry';
 export type {WaterPatch} from './waterGeometry';
 // One animated material and one merged mesh per body of water, including its cascades.
-export function Water({patches,storybook=false,game,low=false}:{patches:WaterPatch[];storybook?:boolean;game?:Game;low?:boolean}){
+export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?:boolean;patches:WaterPatch[];storybook?:boolean;game?:Game;low?:boolean}){
  const rain=useMemo(()=>uniform(0),[]),skyLight=useMemo(()=>uniform(1),[]);
  const time=useMemo(()=>uniform(0),[]),geometry=useMemo(()=>waterGeometry(patches),[patches]);
+ const wake=useMemo(()=>cove?pondWake(time):null,[cove,time]);
  const material=useMemo(()=>{
   const m=new MeshStandardNodeMaterial({metalness:storybook?.12:.22,roughness:storybook?.19:.25,transparent:true,side:THREE.DoubleSide,depthWrite:false});
   const {x,y,z}=positionWorld;
@@ -25,7 +27,8 @@ export function Water({patches,storybook=false,game,low=false}:{patches:WaterPat
    // Reflections of the sky on the ripples. Keep long, broken highlights.
    const ripple=game&&!low?rainRipples(time).mul(rain):rain.mul(0);
    const rippled=caustic.mul(.087).add(ripple.mul(.18)).mul(rain.mul(.5).add(1));
-   const normal=normalize(normalView.add(vec3(fleck.mul(.061),rippled,0).mul(falling.oneMinus())));
+   const surface=wake?rippled.add(wake.value.mul(.189)):rippled;
+   const normal=normalize(normalView.add(vec3(fleck.mul(.061),surface,0).mul(falling.oneMinus())));
    const fresnel=dot(normal,positionViewDirection).clamp(0,1).oneMinus().pow(3);
    const glint=smoothstep(.76,.97,caustic).mul(smoothstep(-.4,.7,sin(z.mul(17).add(fleck.mul(3)))));
    const shore=flow.z.sub(local.x.abs()).add(drift.mul(.48)).add(wave.mul(.23));
@@ -52,13 +55,15 @@ export function Water({patches,storybook=false,game,low=false}:{patches:WaterPat
    const edge=smoothstep(.015,.42,flow.z.sub(local.x.abs())).oneMinus();
    const foam=foot.max(edge).max(veil);
    const curtain=mix(vec3(.016,.16,.29),vec3(.76,.98,1),foam);
-   m.colorNode=mix(pool,curtain,falling);
+   const crest=wake?wake.value.max(0).pow(4).min(1):null;
+   const tint=mix(pool,vec3(.089,.49,.59),lace.mul(.137));
+   m.colorNode=mix(crest?mix(tint,vec3(.62,.95,.93),crest.mul(.61)):tint,curtain,falling);
    m.opacityNode=mix(.96,foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
    // A low-cost broken sky reflection also runs on the two lighter profiles.
    const sky=mix(vec3(.045,.16,.19),vec3(.34,.55,.72),current.mul(.17).add(drift.mul(.16)).add(.52));
    const light=vec3(.96,.96,.82).mul(glint.mul(.96).add(surf.mul(.2)).add(ripple.mul(.74))).add(sky.mul(fresnel.mul(.69)));
-   m.emissiveNode=mix(light,vec3(.18,.37,.44).mul(foam.add(.09)),falling).mul(skyLight);
+   m.emissiveNode=mix(crest?light.add(vec3(.26,.64,.59).mul(crest)):light,vec3(.18,.37,.44).mul(foam.add(.09)),falling).mul(skyLight);
   }else{
    const ripple=sin(x.mul(2.1).add(z.mul(1.6)).add(time.mul(1.4))).mul(sin(z.mul(3.2).sub(time.mul(1.8))));
    const foam=sin(x.mul(5).add(y.mul(1.5)).add(z.mul(2.5)).sub(time.mul(3))).max(0).pow(18).mul(.33);
@@ -66,10 +71,11 @@ export function Water({patches,storybook=false,game,low=false}:{patches:WaterPat
    m.opacity=.9;
   }
   return m;
- },[time,storybook,game,low,rain,skyLight]);
+ },[time,storybook,game,low,rain,skyLight,wake]);
  useFrame(({clock})=>{
   if(!game){time.value=clock.elapsedTime;return;}
   time.value=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;
+  wake?.update(game);
   rain.value=atmosphereForWorld(game).rain;
   skyLight.value=.28+.73*weatherForWorld(game).daylight-.13*rain.value;
  });

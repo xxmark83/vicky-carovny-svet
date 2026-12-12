@@ -95,6 +95,10 @@ export function MagicLight({game,count,reduced}:{game:Game;count:number;reduced:
     lamp.color.set('#ffda94');
     lamp.position.set(person.x,game.standing(person)+2.12,person.z+1.37);
     lamp.intensity=4.2;
+   }else if(!game.desert&&!game.inCave&&Math.hypot(game.player.x-21.6,game.player.z+42)<9){
+    lamp.color.set('#ffe0a2');
+    lamp.position.set(21.6,2.4,-42);
+    lamp.intensity=(1+lightWeather(game).lamp*5)*(game.trail.shot?1.4:1);
    }else if(near){
     const i=FOREST_COTTAGES.indexOf(near),p=stalls[i],release=game.fair.release;
     const glow=release?.index===i?pulse(t-release.at,0,7,.82):0;

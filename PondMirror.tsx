@@ -1,3 +1,4 @@
+import {pondWake} from './pondWake';
 import {atmosphereForWorld} from './weather';
 import {reflectionLayer} from './MirrorSource';
 import {useEffect,useMemo,useRef} from 'react';
@@ -21,7 +22,8 @@ function Mirror({game,scale}:{game:Game;scale:number}){
   const swell=sin(z.mul(3.2).add(x.mul(1.64)).sub(time.mul(1.27)));
   const chop=sin(z.mul(11.9).sub(x.mul(.76)).add(swell.mul(2.4)).sub(time.mul(2.7)));
   const streak=sin(x.mul(4.6).add(z.mul(.87)).add(time.mul(.93)));
-  const offset=vec2(streak.mul(.0021),chop.mul(.005).add(swell.mul(.0035))).mul(storm.mul(.94).add(1));
+  const wake=pondWake(time);
+  const offset=vec2(streak.mul(.0021),chop.mul(.005).add(swell.mul(.0035)).add(wake.value.mul(.019))).mul(storm.mul(.94).add(1));
   image.uvNode=screenUV.flipX().add(offset).clamp(.002,.998);
   const material=new MeshBasicNodeMaterial({transparent:true,depthWrite:false,fog:false});
   const fresnel=dot(normalView,positionViewDirection).abs().clamp(0,1).oneMinus().pow(3);
@@ -29,7 +31,7 @@ function Mirror({game,scale}:{game:Game;scale:number}){
   const mask=smoothstep(0,.045,edge.x).mul(smoothstep(0,.085,edge.y));
   material.colorNode=image.rgb;
   material.opacityNode=mask.mul(strength).mul(fresnel.mul(.58).add(.31).add(chop.mul(.03)));
-  return {material,image,plane,time,storm,strength,frustum:new Frustum(),matrix:new Matrix4()};
+  return {material,image,plane,time,storm,wake,strength,frustum:new Frustum(),matrix:new Matrix4()};
  },[scale]);
  useEffect(()=>()=>{state.material.dispose();state.image.dispose();},[state]);
  useFrame(({camera})=>{
@@ -43,6 +45,7 @@ function Mirror({game,scale}:{game:Game;scale:number}){
   if(!mesh.visible)return;
   const p=mirrors[selected];
   state.time.value=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;
+  state.wake.update(game);
   state.storm.value=atmosphereForWorld(game).rain;
   state.strength.value=weight*(1-state.storm.value*.27);
   state.plane.position.set(p.x,p.y,p.z);
