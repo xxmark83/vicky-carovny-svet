@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
+const desert=process.env.DESERT==='1';
 const shots={
+ crown:[0,-443,32],sunheart:[0,-301,22],necklace:[22.2,-38.9,18],
+ camp:[-17,-6,32],dune:[-2,12,16],dry:[-27,-52,32],spring:[-25,-56,30],blue:[32,-164,29],sunset:[-24,-234,211],temple:[-1,-282,24],
+ lotus:[22.2,-38.9,18],lilies:[22.2,-38.9,18],gold:[-25,-56,30],jewel:[23,-38.3,210,0,0,-1.23],fishway:[24,-24,18],reveal:[22.2,-38.9,18],bloom:[-25,-56,30],
  courier:[24.61,-9.54,208],kiss:[24.61,-9.54,208],soar:[24.61,-9.54,208],
  ripple:[20.55,-39.5,8.64],school:[144,-310,6.94],
  hollow:[19.8,-13.1,14], trail:[22,-26.2,32], stream:[21.4,-38.9,10], moon:[21.4,-38.9,213], drops:[21.55,-41.3,112], family:[21.55,-41.3,18], willow:[137,-320,206,3.14,-1.25],
@@ -28,8 +32,8 @@ try{
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
  await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+profile+'&backend='+backend+(process.env.GEOMETRY?'&geometry=1':'')});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
- await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='entrance').click()");
- await wait("qa.mode==='playing'");
+ await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+(desert?'desert':'entrance')+"').click()");
+ await wait("qa.mode==='playing' && qa.desert==="+desert+" && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run(`
  document.querySelector('#panel').style.display='none';
  document.querySelector('output').style.display='none';
@@ -53,6 +57,7 @@ try{
  if(process.env.POSTCARDS){
   const route=wanted.map(name=>({name,coords:shots[name]}));
   assert.ok(route.length&&route.every(r=>!!r.coords));
+  assert.ok(!wanted.slice(0,-1).some(n=>n==='crown'||n==='sunheart'),'Run the victory scene last');
   await run(`
    window.postcards={};
    const scenes=${JSON.stringify(route)};
@@ -108,6 +113,13 @@ try{
        qa.fair.release={index,at:qa.elapsed-2.85};
       }
      }
+     if(qa.desert)qa.shrines=new Set(name==='dry'?[]:[0,1,2]);
+     if(['lotus','lilies','jewel','reveal','fishway','necklace'].includes(name))qa.fair.stars=new Set([0]);
+     if(qa.lilies){
+      qa.lilies.shot=null;qa.lilies.solved=new Set();
+      if(['lilies','jewel','gold','reveal','bloom','necklace'].includes(name))qa.lilies.solved.add(0);
+      if(name==='reveal'||name==='bloom'||name==='necklace')qa.lilies.shot={index:0,at:qa.elapsed-(name==='necklace'?4.21:3.23),yaw:qa.cameraYaw};
+     }
      if(songs&&['gate','hart','bridge','bank','fern'].includes(name)){
       qa.enemies[0].hp=name==='fern'?0:firstGuardian;
       if(name==='bridge')qa.song.notes=new Set([0,1,3]);
@@ -120,8 +132,17 @@ try{
       qa.lantern.stage=name==='lipa'?0:1;qa.interact();qa.elapsed+=name==='delivered'?7:2.1;
      }
     }
+    const ending=name==='sunheart'||name==='crown';
+     if(step===2&&ending){
+      const c=qa.layout.chest;
+      qa.gems=new Set(qa.layout.gems.map((_,i)=>i));qa.shrines=new Set([0,1,2]);
+      qa.enemies.forEach(e=>e.hp=0);Object.assign(qa.player,c);qa.interact();
+      qa.portalTime=3.82;qa.finaleBloom=1;
+      Object.assign(qa.wolf,{x:c.x+1.6,z:c.z+2.55,yaw:.15});
+      if(qa.mode!=='won')throw Error('No finale');
+     }
     step++;
-    if(step===(name==='shower'||name==='gate'?8:6)){
+    if(step===(ending?11:name==='shower'||name==='gate'?8:6)){
      queueMicrotask(()=>{
       ctx.drawImage(src,0,0,960,540);
       const data=JSON.parse(document.querySelector('output').textContent);

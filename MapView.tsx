@@ -1,3 +1,4 @@
+import {brook,springs} from './lilies';
 import {nest,shore} from './featherTrail';
 import {stalls} from './lanternFair';
 import {glades} from './wolfSong';
@@ -21,4 +22,8 @@ export function MiniMap({game,large=false}:{game:Game;large?:boolean}){const {ge
  <path d="M0 0l7 -5" stroke="#255b4b" strokeWidth="1.4"/>
  <circle cx="9" cy="-6" r="6.1" fill={game.song.notes.has(i)?p.color:'#143e40'} stroke={p.color} strokeWidth="1.2"/>
  <path d="M9 -4v-5l3 1M9 -4a1.2 1 0 1 1-2.4 0a1.2 1 0 1 1 2.4 0" fill="none" stroke={game.song.notes.has(i)?'#143e40':p.color} strokeWidth="1.4" strokeLinecap="round"/></g>)}
+ {large&&(game.desert?springs:[brook]).map((p,i)=>(game.desert?game.shrines.has(i):game.fair.stars.size>0)&&<g key={'lily'+i} transform={`translate(${x(p.x)+6},${z(p.z)+4})`}>
+  <title>{game.lilies.solved.has(i)?'Rozkvetlá zahrada':'Zpívající lekníny'}</title>
+  <path d="M-6 -4L0 0M0 5Q-6 4 -6 -3L-2 -1Q-2 -5 0 -7Q2 -5 2 -1L6 -3Q6 4 0 5Z" fill={game.lilies.solved.has(i)?'#ffdd66':'#ff92ba'} stroke="#314540" strokeWidth="1.1"/>
+ </g>)}
  <path d={`M${px},${pz}l-14 -26h28z`} fill="#fff4b4" opacity=".28" transform={`rotate(${-angle} ${px} ${pz})`}/><path d={`M${px},${pz-6}l-4 10 4 -2 4 2z`} fill="#fffde5" stroke="#255b4b" transform={`rotate(${game.player.yaw*180/Math.PI+180} ${px} ${pz})`}/><circle cx={x(game.player.x)} cy={z(game.player.z)} r={large?2:1.5} fill="#f9f5d7" stroke="#255b4b" strokeWidth="2"/>{large&&<><text x="100" y="355" textAnchor="middle">VSTUP DO SVĚTA</text><text x="100" y="12" textAnchor="middle">ZLATÝ POKLAD</text></>}</g></svg>;}

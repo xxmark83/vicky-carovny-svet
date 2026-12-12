@@ -11,12 +11,14 @@ const party=effect==='party';
 const valley=effect==='valley';
 const duet=effect==='duet';
 const fair=effect==='fair';
+const lilies=effect==='lilies';
+if(lilies)assert.ok(place==='entrance'&&count===80);
 const rescue=effect==='rescue';
 if(fair)assert.ok(place==='entrance'&&[60,72].includes(count));
 if(rescue)assert.ok(place==='entrance'&&count===60);
 if(duet)assert.ok(place==='entrance'&&count===72);
 if(valley)assert.ok(place==='entrance'&&count===84);
-const fps=rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
+const fps=lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
 if(party)assert.ok(place==='entrance'&&count>=76);
 if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
@@ -26,7 +28,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(lilies?'balanced':chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -68,6 +70,11 @@ try{
    Object.assign(qa.player,{x:21.45,z:-37.76});
    Object.assign(qa.wolf,{x:19.9,z:-38.2,yaw:Math.PI});
   }
+  if(${lilies}){
+   qa.elapsed=19;qa.fair.stars=new Set([0]);qa.guide.opening=false;
+   Object.assign(qa.player,{x:22.2,z:-36.1});
+   Object.assign(qa.wolf,{x:20,z:-34.75,yaw:Math.PI});
+  }
   qa.soundQueue.clear();
   window.film=[];window.events=[];window.log=[];
   const draw=document.createElement('canvas'),source=document.querySelector('canvas');
@@ -80,7 +87,15 @@ try{
    last=stamp;
    const move=frame<80;
    const turn=frame>=80&&frame<112?-1:0;
-   if(${chapter}){
+   if(${lilies}){
+    if(frame===14){
+     // The lab has no DOM HUD. Answer through the same game methods.
+     qa.interact();
+     for(const n of [0,2,1])qa.lilies.choose(qa,n);
+     if(!qa.lilies.shot)throw Error('Missing garden reveal');
+    }
+    for(let i=0;i<2;i++)sim(.05,{x:0,z:frame<8?-1:0,jump:false,attack:false,magic:false,interact:false});
+   }else if(${chapter}){
     if(!cut&&frame===${count/2}){
      qa.elapsed=210;
      Object.assign(qa.player,{x:31.25,z:-10});
@@ -124,7 +139,7 @@ try{
      attack:false,magic:frame===46&&i===0,interact:frame===0&&i===0});
    }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
-   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
+   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
    frame++;
   };
@@ -140,6 +155,11 @@ try{
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
  const report=await run('({events,log,stage:qa.lantern?.stage})');
+ if(lilies){
+  assert.deepEqual(report.log[14].slice(8),[1,true]);
+  assert.deepEqual(report.log.at(-1).slice(8),[1,false]);
+  for(const kind of ['secret','chime'])assert.ok(report.events.some(item=>item.event.kind===kind));
+ }
  if(rescue){
   assert.deepEqual(report.log[10].slice(8),[25,false]);
   assert.deepEqual(report.log.at(-1).slice(8),[26,true]);

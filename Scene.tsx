@@ -1,7 +1,10 @@
 import {Willows} from './Willows';
 import {DuckFamily} from './DuckFamily';
 import {FestivalVillage} from './FestivalVillage';
+import {Finale} from './Finale';
+import {SingingPools} from './SingingPools';
 import {RiverKoi} from './RiverKoi';
+import {gardenCamera} from './lilies';
 import {visitCamera} from './koiStory';
 import {reunionCamera} from './featherTrail';
 import {songCamera} from './songCamera';
@@ -9,6 +12,7 @@ import {SongLights} from './SongLights';
 import {VillageWorkshops} from './VillageWorkshops';
 import {GladeSpirit} from './GladeSpirit';
 import {PartyEnabled,useParty} from './partyModels';
+import {searchTurn} from './perception';
 import {poseGuardian} from './partyMotion';
 import {ForestBreeze} from './ForestBreeze';
 import {lightWeather} from './mist';
@@ -81,7 +85,7 @@ function EnemyModel({game,index}:{game:Game;index:number}){
  root.current.visible=(e.hp>0||e.freed>0)&&(game.mode==='intro'||Math.hypot(camera.position.x-e.x,camera.position.z-e.z)<95);
  if(!root.current.visible)return;
  if(actor)poseGuardian(actor,e,game.elapsed);
- enchanted.current!.visible=!actor&&e.hp>0;friendly.current!.visible=!actor&&e.hp<=0;root.current.scale.setScalar(e.hp<=0?Math.min(1,e.freed/.6):1);root.current.position.set(e.x,game.floor(e),e.z);body.current!.rotation.y=e.hp<=0?Math.atan2(game.player.x-e.x,game.player.z-e.z):e.yaw;const motion=animalBodyMotion(Math.floor(index/3)%3,e.gait,e.windup>0?1-e.windup/e.windupMax:0,e.hit,e.hp<=0?e.freed:0,false);joints.pose.value.set(e.gait,distance(e,game.player)<22?1:0,e.windup>0?1-e.windup/e.windupMax:0,e.hit/.3);body.current!.position.y=actor?(e.hp<=0?Math.abs(Math.sin((5-e.freed)*7))*.24:plush?.035*Math.abs(Math.sin(e.gait)):0):plush?motion.hop:e.hp<=0?Math.abs(Math.sin((5-e.freed)*7))*.35:.1+Math.abs(Math.sin(game.elapsed*3+index))*.18;body.current!.rotation.z=e.hit>0?Math.sin(e.hit*40)*.18:0;body.current!.rotation.x=e.windup>0?-.12*(1-e.windup/e.windupMax):0;telegraph.current!.visible=e.windup>0;telegraph.current!.scale.setScalar(e.attackKind==='charge'||e.attackKind==='bolt'?1:e.attackKind==='wave'&&e.type!==2?8:attackRadius(e));fill.current!.scale.setScalar(Math.max(.02,1-e.windup/e.windupMax));const color=e.attackKind==='wave'?'#ffdb7a':'#ff9679';(ring.current!.material as THREE.MeshBasicMaterial).color.set(color);(fill.current!.material as THREE.MeshBasicMaterial).color.set(color);impact.current!.visible=e.impact>0;impact.current!.scale.setScalar(attackRadius(e)*(1-e.impact/.45));bar.current!.visible=e.hp>0;bar.current!.scale.x=e.hp/e.maxHp;
+ enchanted.current!.visible=!actor&&e.hp>0;friendly.current!.visible=!actor&&e.hp<=0;root.current.scale.setScalar(e.hp<=0?Math.min(1,e.freed/.6):1);root.current.position.set(e.x,game.floor(e),e.z);body.current!.rotation.y=e.hp<=0?Math.atan2(game.player.x-e.x,game.player.z-e.z):e.yaw+searchTurn(e,game.elapsed);const motion=animalBodyMotion(Math.floor(index/3)%3,e.gait,e.windup>0?1-e.windup/e.windupMax:0,e.hit,e.hp<=0?e.freed:0,false);joints.pose.value.set(e.gait,distance(e,game.player)<22?1:0,e.windup>0?1-e.windup/e.windupMax:0,e.hit/.3);body.current!.position.y=actor?(e.hp<=0?Math.abs(Math.sin((5-e.freed)*7))*.24:plush?.035*Math.abs(Math.sin(e.gait)):0):plush?motion.hop:e.hp<=0?Math.abs(Math.sin((5-e.freed)*7))*.35:.1+Math.abs(Math.sin(game.elapsed*3+index))*.18;body.current!.rotation.z=e.hit>0?Math.sin(e.hit*40)*.18:0;body.current!.rotation.x=e.windup>0?-.12*(1-e.windup/e.windupMax):0;telegraph.current!.visible=e.windup>0;telegraph.current!.scale.setScalar(e.attackKind==='charge'||e.attackKind==='bolt'?1:e.attackKind==='wave'&&e.type!==2?8:attackRadius(e));fill.current!.scale.setScalar(Math.max(.02,1-e.windup/e.windupMax));const color=e.attackKind==='wave'?'#ffdb7a':'#ff9679';(ring.current!.material as THREE.MeshBasicMaterial).color.set(color);(fill.current!.material as THREE.MeshBasicMaterial).color.set(color);impact.current!.visible=e.impact>0;impact.current!.scale.setScalar(attackRadius(e)*(1-e.impact/.45));bar.current!.visible=e.hp>0;bar.current!.scale.x=e.hp/e.maxHp;
  });const skeleton=e.type===1||e.type===2;return <group ref={root}>
  <EnemySignals enemy={e} game={game} storybook={actor?.role==='panda'}/><group ref={telegraph}><mesh ref={ring} rotation={[-Math.PI/2,0,0]} position={[0,.075,0]}><ringGeometry args={[.96,1,40]}/><meshBasicMaterial transparent opacity={.85} depthWrite={false}/></mesh><mesh ref={fill} rotation={[-Math.PI/2,0,0]} position={[0,.07,0]}><circleGeometry args={[1,40]}/><meshBasicMaterial transparent opacity={.2} depthWrite={false}/></mesh></group>
  <mesh ref={impact} rotation={[-Math.PI/2,0,0]} position={[0,.1,0]}><ringGeometry args={[.87,1,40]}/><meshBasicMaterial color="#ffe4a0" transparent opacity={.75} depthWrite={false}/></mesh>
@@ -119,7 +123,7 @@ function Simulation({game,input}:{game:Game;input:React.RefObject<Input>}){
   const state=blendPad(input.current,pad,previous.current);
   const edge=state.buttons&~previous.current;
   previous.current=state.buttons;
-  if(game.fair.active>=0){
+  if(game.inDialog){
    const code=state.pause||edge&2?'Escape':edge&1?'Enter':edge&16384?'ArrowLeft':edge&32768?'ArrowRight':'';
    if(code)window.dispatchEvent(new KeyboardEvent('keydown',{code}));
    return;
@@ -145,7 +149,10 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  else if(game.mode==='building'){const a=game.build.yaw,zoom=game.build.zoom;pos.set(-28+game.build.pan.x+Math.sin(a)*22*zoom,(portrait?30:24)*zoom,7+game.build.pan.z+Math.cos(a)*(portrait?29:23)*zoom);desiredLook.set(-28+game.build.pan.x,0,7+game.build.pan.z);}
  else if(game.mode==='menu'){if(portrait){pos.set(-1.4,4,20.2);desiredLook.set(.12,-1.28,9.5);}else{pos.set(8,6.2,18);desiredLook.set(-1,1.8,7);}}
  else if(game.inCave){const a=game.cameraYaw;pos.set(THREE.MathUtils.clamp(game.player.x+Math.sin(a)*5,10,24),3.8,THREE.MathUtils.clamp(game.player.z+Math.cos(a)*5,-61,-44));desiredLook.set(game.player.x-Math.sin(a)*1.5,1.4,game.player.z-Math.cos(a)*1.5);}
- else if(game.mode==='won'){const CHEST=game.layout.chest;const a=Math.min(game.portalTime,9)*.13;pos.set(CHEST.x+Math.sin(a)*10,game.floor(CHEST)+6.2,CHEST.z+Math.cos(a)*12);desiredLook.set(CHEST.x,game.floor(CHEST)+2,CHEST.z);}
+ else if(game.mode==='won'){const CHEST=game.layout.chest;const u=calm?.65:THREE.MathUtils.smoothstep(game.portalTime,0,6.6);
+  const a=calm?0:.46-u*.76,d=(portrait?15:11.85)-2.94*u;
+  pos.set(CHEST.x+Math.sin(a)*d,game.floor(CHEST)+5.93-u*2.84,CHEST.z+Math.cos(a)*d);
+  desiredLook.set(CHEST.x,game.floor(CHEST)+(portrait?1.52:1.8)+u*.28,CHEST.z+.45);}
  else{const air=game.flying||game.landing;const h=(air?game.floor(game.player):surfacePlane(game,game.player,low).y)+game.player.y,a=game.cameraYaw;// Leave room below the player for the companion and the last few steps.
  const back=air?Math.cos(game.cameraPitch)*(portrait?20:16):(portrait?7.2:5.85);const up=air?Math.sin(game.cameraPitch)*13:(portrait?3.95:mobile?3.45:3.1),shoulder=air?0:portrait?-.85:1.05;pos.set(game.player.x+Math.sin(a)*back+Math.cos(a)*shoulder,h+up,game.player.z+Math.cos(a)*back-Math.sin(a)*shoulder);pos.y=Math.max(pos.y,game.floor({x:pos.x,z:pos.z})+2);if(!air){let fraction=1;const vx=Math.sin(a)*back+Math.cos(a)*shoulder,vz=Math.cos(a)*back-Math.sin(a)*shoulder;
  for(const o of game.layout.obstacles){if(o.kind!=='rock'&&o.kind!=='tree')continue;const t=((o.x-game.player.x)*vx+(o.z-game.player.z)*vz)/(back*back+shoulder*shoulder);if(t<=0||t>1)continue;if(Math.hypot(o.x-game.player.x-vx*t,o.z-game.player.z-vz*t)<o.radius+.65&&h+up*t<game.floor(o)+o.height)fraction=Math.min(fraction,Math.max(.4,t-.8/back));}
@@ -167,7 +174,7 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   desiredLook.y+=(y+1.13-desiredLook.y)*w;
   desiredLook.z+=(at.z-desiredLook.z)*w;
  }
- const shot=!calm&&game.mode==='playing'?reunionCamera(game,portrait)??visitCamera(game,portrait)??songCamera(game,portrait):null;
+ const shot=!calm&&game.mode==='playing'?gardenCamera(game,portrait)??reunionCamera(game,portrait)??visitCamera(game,portrait)??songCamera(game,portrait):null;
  if(shot){
   const w=shot.mix;
   // Ease in the establishing view. Cut to the reaction without passing through an actor.
@@ -196,6 +203,11 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  }
  if(sun.current){sun.current.intensity=(game.inCave?.2:weather.intensity)*(1-night*.32);sun.current.color.set(weather.sun).lerp(new THREE.Color('#ffcd98'),.35).lerp(new THREE.Color('#b9c8ff'),night*.65);const p=game.mode==='intro'?{x:desiredLook.x,z:desiredLook.z}:game.player,h=game.mode==='intro'?game.floor(p):game.floor(game.player);const span=game.flying?70:game.mode==='intro'?65:low?25:29;
   alignShadow(sun.current,p,h,weather,span,shadowSize);
+  if(game.desert){
+   sun.current.shadow.radius*=1+night*.49+sand*.7;
+   sun.current.shadow.intensity=1-night*.22-sand*.34;
+   sun.current.color.lerp(new THREE.Color('#ffbf8c'),sand*.5);
+  }
   if(!game.desert&&!game.inCave){
    const skyLight=lightWeather(game);
    sun.current.shadow.radius*=skyLight.shadowSoftness;
@@ -222,7 +234,7 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
 
 function GameScene({game,input,profile,reduced}:{game:Game;input:React.RefObject<Input>;profile:Profile;reduced:boolean}){
  const low=!profiles[profile].detail;
- return <><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/><Simulation game={game} input={input}/><CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><SkyWeather game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><ValleyWorld low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><ForestVillage game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><SkyWeather game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><Arches game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<SunGate game={game}/><FlightDetails game={game}/>{game.layout.gems.map((p,i)=><Diamond key={i} p={p} collected={game.gems.has(i)} game={game}/>)}{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}{game.layout.heals.map((p,i)=>!game.heals.has(i)&&<group key={i} position={[p.x,game.floor(p)+.3,p.z]}><Box s={[.45,.45,.45]} c="#e69caa"/><Box p={[0,.3,0]} s={[.3,.15,.3]} c="#5c8753"/></group>)}<Treasure game={game}/><CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><Vicky game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming></MirrorSource><Effects game={game}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></>;}
+ return <><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/><Simulation game={game} input={input}/><CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><SkyWeather game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><ValleyWorld low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><ForestVillage game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><SkyWeather game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><Arches game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/>{game.layout.gems.map((p,i)=><Diamond key={i} p={p} collected={game.gems.has(i)} game={game}/>)}{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}{game.layout.heals.map((p,i)=>!game.heals.has(i)&&<group key={i} position={[p.x,game.floor(p)+.3,p.z]}><Box s={[.45,.45,.45]} c="#e69caa"/><Box p={[0,.3,0]} s={[.3,.15,.3]} c="#5c8753"/></group>)}<Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><Vicky game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming></MirrorSource><Effects game={game}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></>;}
 function RendererHealth({onError}:{onError:()=>void}){const {gl}=useThree();useEffect(()=>{const lost=(e:Event)=>{e.preventDefault();onError();};gl.domElement.addEventListener('webglcontextlost',lost);return ()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;}
 let webGPUDeviceFailed=false;
 

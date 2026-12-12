@@ -6,7 +6,7 @@ import {chooseCzechVoice,spokenText} from './speech';
 export function VoiceGuide({game,enabled,introSound=false,volume=.5,onSpeaking}:{game:Game;enabled:boolean;introSound?:boolean;volume?:number;onSpeaking:(speaking:boolean)=>void}){
  const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]),seen=useRef(''),owner=useRef(game),notify=useRef(onSpeaking),session=useRef(0);
  notify.current=onSpeaking;
- const riddle=game.fair.spoken,prior=useRef('');
+ const riddle=game.lilies.spoken||game.fair.spoken,prior=useRef('');
  const introTitle=game.mode==='intro'?introCaption(game.introTime,game.level).title:'';
  useEffect(()=>{if(!('speechSynthesis' in window))return;const update=()=>setVoices(window.speechSynthesis.getVoices());update();window.speechSynthesis.addEventListener('voiceschanged',update);return()=>window.speechSynthesis.removeEventListener('voiceschanged',update);},[]);
  useEffect(()=>{

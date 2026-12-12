@@ -20,7 +20,7 @@ export function Dunes({low}:{low:boolean}){
  const geometry=useMemo(()=>{
   const {step,x0,x1,z0,z1}=duneGrid(low),nx=Math.round((x1-x0)/step),nz=Math.round((z1-z0)/step);
   const positions=new Float32Array((nx+1)*(nz+1)*3),colors=new Float32Array((nx+1)*(nz+1)*3),index:number[]=[];
-  const hollow=new THREE.Color('#dcae6c'),crest=new THREE.Color('#f6dba8'),path=new THREE.Color('#f8e2b4'),c=new THREE.Color();
+  const hollow=new THREE.Color('#d0955c'),crest=new THREE.Color('#fbd59b'),path=new THREE.Color('#ffe5b6'),c=new THREE.Color();
   for(let iz=0;iz<=nz;iz++)for(let ix=0;ix<=nx;ix++){
    const x=x0+ix*step,z=z0+iz*step,h=desertDune({x,z}),i=(iz*(nx+1)+ix)*3;
    positions[i]=x;positions[i+1]=h;positions[i+2]=z;
@@ -35,9 +35,12 @@ export function Dunes({low}:{low:boolean}){
   const ripple=sin(x.mul(2.4).add(sin(z.mul(.33)).mul(2.3)).add(y.mul(2.6))).mul(.05).add(.98);
   const grain=step(.9965,fract(sin(dot(floor(xz.mul(11)),vec2(12.9898,78.233))).mul(43758.5453))).mul(.22);
   const ridge=sin(z.mul(11).add(x.mul(4)).add(sin(x.mul(1.5)).mul(1.7)).add(sin(z.mul(.75))));
-  m.normalNode=normalize(normalView.add(vec3(ridge.mul(.018),ridge.mul(.037),0)));
+  // Layer finer ripples on the windward face. No height displacement:
+  // the walk surface and the toes of the animals still agree.
+  const streak=sin(z.mul(4.3).add(x.mul(1.08)).add(ripple.mul(54)));
+  m.normalNode=normalize(normalView.add(vec3(ridge.mul(.026),ridge.mul(.043).add(streak.mul(.027)),0)));
   m.roughnessNode=ridge.mul(.065).add(.89);
-  m.colorNode=vertexColor().rgb.mul(ripple).mul(ridge.mul(.023).add(.99)).add(grain);
+  m.colorNode=vertexColor().rgb.mul(ripple).mul(ridge.mul(.031).add(.99)).mul(streak.mul(.035).add(.984)).add(grain);
   return m;
  },[]);
  useEffect(()=>()=>{geometry.dispose();},[geometry]);useEffect(()=>()=>{material.dispose();},[material]);

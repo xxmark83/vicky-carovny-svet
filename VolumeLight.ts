@@ -5,7 +5,7 @@ import type {ShaderNodeObject} from 'three/tsl';
 import type {Node} from 'three/webgpu';
 import type {Game} from './game';
 import {noiseTile,lightWeather} from './mist';
-import {weatherForWorld} from './weather';
+import {sandForWorld,weatherForWorld} from './weather';
 
 // March from the eye to the opaque depth (in view space) and integrate
 // extinction and single scattering. A moving canopy mask approximates sun
@@ -64,12 +64,17 @@ export function volumeLight(samples:number){
   forward.value.setFromMatrixColumn(basis,2).negate();
   sun.value.set(w.sunX,w.sunY,w.sunZ+10).normalize();
   drift.value=(game.mode==='intro'?game.introTime:game.elapsed+game.portalTime)*.009;
-  extinction.value=MathUtils.damp(extinction.value,air.falloff,3,Math.min(dt,.1));
+  // In the desert the same depth march sees suspended sand, with no
+  // canopy colour projected onto the dunes. Keep the sky clear in flight.
+  const dusty=game.desert&&!game.flying&&(game.mode==='playing'||game.mode==='paused'||game.mode==='won');
+  const sand=sandForWorld(game);
+  extinction.value=MathUtils.damp(extinction.value,dusty?.0028+sand*.013:air.falloff,3,Math.min(dt,.1));
   lit.value=air.sunlight*2.06;
   sunPatch.value=air.open&&!game.flying?air.sunlight*(1-air.rain):0;
   tint.value.setRGB(.115+w.daylight*.29,.16+w.daylight*.425,.31+w.daylight*.38);
   tint.value.multiplyScalar(1-.17*air.rain);
-  beam.value.set(w.sun).lerp(new Color('#ffc076'),.46);
+  if(game.desert)tint.value.setRGB(.63,.351,.193).multiplyScalar(.26+.74*w.daylight);
+  beam.value.set(w.sun).lerp(new Color('#ffc076'),game.desert?.72:.46);
  }
  return {composite,update,dispose:()=>tile.dispose()};
 }

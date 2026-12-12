@@ -16,7 +16,7 @@ export function clearApproach(game:Game,from:Vec,to:Vec){
  return true;
 }
 
-type Memory={seen?:Vec;until:number;next:number;visible:boolean;route:Vec[]};
+type Memory={searchAt?:number;seen?:Vec;until:number;next:number;visible:boolean;route:Vec[]};
 const memories=new WeakMap<Enemy,Memory>();
 export function perceive(g:Game,e:Enemy){
  let memory=memories.get(e);
@@ -28,10 +28,12 @@ export function perceive(g:Game,e:Enemy){
   memory.next=g.elapsed+.22;
   memory.visible=clearApproach(g,e,g.player);
   if(memory.visible){
+   memory.searchAt=undefined;
    memory.seen={x:g.player.x,z:g.player.z};
    memory.until=g.elapsed+2.4;
    memory.route=[];
   }else if(g.elapsed>=memory.until){
+   if(memory.seen)memory.searchAt=g.elapsed;
    memory.seen=undefined;
    // Rejoin the patrol after losing sight. Reuse the local path until exhausted.
    if(!memory.route.length&&distance(e,e.home)>1.5){
@@ -42,4 +44,14 @@ export function perceive(g:Game,e:Enemy){
  }
  if(memory.route.length&&distance(e,memory.route[0])<.55)memory.route.shift();
  return {visible:memory.visible,goal:memory.seen??memory.route[0]??e.home};
+}
+
+// Looking for a lost friend is a visual action only. Keep the patrol's
+// combat facing and hit checks independent from the search gesture.
+export function searchTurn(e:Enemy,time:number){
+ const memory=memories.get(e);
+ if(!memory||memory.visible||memory.searchAt===undefined||e.windup||e.charge||e.hit||e.stunned||e.hp<=0)return 0;
+ const u=(time-memory.searchAt)/1.82;
+ if(u<=0||u>=1)return 0;
+ return Math.sin(u*Math.PI*2)*Math.sin(u*Math.PI)*(memory.route.length?.26:.81);
 }

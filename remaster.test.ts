@@ -1191,3 +1191,102 @@ test('Koi • finite indexed ornaments, tail morphs, root weights and periodic w
   }
  }
 });
+
+import {brook,springs,gardenCamera,revealTime} from './lilies.ts';
+import {songGarden,lilyPad, ribbonJewel,oasisBlossoms} from './gardenArt.ts';
+import {bazaar,temple,springBanks} from './sunCraft.ts';
+import {understory} from './understory.ts';
+import {searchTurn} from './perception.ts';
+
+function poolGame(i=-1){
+ const g=new Game(undefined,i<0?'forest':'desert'),p=i<0?brook:springs[i];
+ g.mode='playing';g.elapsed=62;
+ Object.assign(g.player,{x:p.x,z:p.z+3.36});
+ Object.assign(g.wolf,{x:p.x-1.6,z:p.z+4.4});
+ if(i<0)g.fair.stars.add(2);
+ else{
+  g.shrines.add(i);
+  for(const e of g.enemies)if(Math.hypot(e.x-p.x,e.z-p.z)<20)e.hp=0;
+ }
+ return g;
+}
+
+test('Pools • a saved lantern or restored spring unlocks a melody, with no penalty for a missed note',()=>{
+ const seen=new Set<string>();
+ for(const i of [-1,0,1,2]){
+  const g=poolGame(i),song=g.lilies;
+  assert.ok(g.canMove(g.player));assert.ok(g.nearbyAction);
+  g.interact();assert.equal(song.active,Math.max(i,0));
+  seen.add(song.pattern.join(''));
+  for(const [k,n] of song.pattern.entries()){
+   song.choose(g,(n+1)%3);assert.ok(song.help);assert.equal(song.cursor,k);
+   assert.equal(g.health,5);assert.equal(g.elapsed,62);
+   const interrupted=new Game(g.save());assert.equal(interrupted.lilies.active,-1);
+   assert.equal(interrupted.lilies.solved.size,0);
+   song.choose(g,n);
+  }
+  assert.equal(song.solved.size,1);assert.equal(g.mode,'playing');assert.ok(song.shot);
+  const old=g.save();assert.ok(validateSave(old));
+  const loaded=new Game(old);assert.equal(loaded.lilies.shot,null);
+  assert.deepEqual([...loaded.lilies.solved],[Math.max(i,0)]);
+  assert.ok(validateSave({...old,lilies:undefined}));
+  assert.ok(!validateSave({...old,lilies:[0,0]}));
+  assert.ok(!validateSave({...old,lilies:[-1]}));
+  assert.ok(!validateSave({...old,lilies:[3]}));
+  assert.ok(!validateSave({...old,lilies:[0],shrines:[],stalls:undefined}));
+  const frozen=JSON.stringify(g.enemies);
+  for(let f=0;f<112;f++){
+   for(const mobile of [false,true])assert.ok(Object.values(gardenCamera(g,mobile)!).every(v=>typeof v==='boolean'||Number.isFinite(v)));
+   stepGame(g,.05,idle());
+  }
+  assert.equal(JSON.stringify(g.enemies),frozen);
+  assert.equal(g.nearbyAction,'Přeskočit příběh');g.interact();assert.equal(song.shot,null);
+  assert.equal(g.lilies.solved.size,1);
+ }
+ assert.equal(seen.size,4);
+});
+test('Pools • cave, duck handoff, replay, locked pools and unsafe encounters keep their priority',()=>{
+ const g=poolGame();
+ g.fair.stars.clear();assert.equal(g.lilies.near(g),-1);
+ g.fair.stars.add(3);g.trail.step=25;
+ assert.equal(g.nearbyAction,'Zavolat maminku');
+ g.trail.step=26;g.player.x=21.4;assert.equal(g.nearbyAction,'Přehrát setkání');
+ g.player.x=22.2;assert.equal(g.nearbyAction,'Zahrát na lekníny');
+ Object.assign(g.player,CAVE.entry);assert.equal(g.nearbyAction,'Vstoupit za vodopád');
+ g.interact();assert.equal(g.inCave,true);assert.equal(g.lilies.active,-1);
+ const d=poolGame(2);d.shrines.clear();assert.equal(d.lilies.near(d),-1);
+ d.shrines.add(2);Object.assign(d.enemies[0],{...d.player,hp:3});assert.equal(d.lilies.near(d),-1);
+});
+test('Pools • dismissal, repeated play and all four time steps preserve rewards',()=>{
+ for(const rate of [15,30,60,120]){
+  const g=poolGame();
+  g.interact();g.lilies.close(g);assert.equal(g.mode,'playing');assert.equal(g.lilies.solved.size,0);
+  for(let j=0;j<2;j++){
+   g.interact();for(const n of g.lilies.pattern)g.lilies.choose(g,n);
+   assert.ok(g.lilies.shot);
+   if(j===0)stepGame(g,1/rate,{...idle(),x:1});
+   else for(let k=0;k<rate*(revealTime+.15);k++)stepGame(g,1/rate,idle());
+   assert.equal(g.lilies.shot,null);assert.equal(g.lilies.solved.size,1);
+  }
+ }
+});
+test('Courtyard • all generated decorations have finite attributes, indices and bounds',()=>{
+ for(const g of [bazaar(),temple(),...[0,1,2].flatMap(i=>[lilyPad(i),oasisBlossoms(i),springBanks(i,false),
+  springBanks(i,true),ribbonJewel(true,i+1)]),ribbonJewel(false,1),understory(true),understory(false),
+  ...[true,false].flatMap(low=>[songGarden(true,low),songGarden(false,low)])]){
+  for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+  assert.ok(g.boundingSphere&&g.boundingSphere.radius>0);
+  assert.ok(g.index&&g.index.array.every(v=>v>=0&&v<g.attributes.position.count));
+  assert.ok(g.index.count/3<20000);g.dispose();
+ }
+});
+test('Guardians • search gesture follows lost sight, ceases on warning and fades to patrol',()=>{
+ const g=new Game(),e=g.enemies[0];Object.assign(e,{x:0,z:0});g.player.x=0;g.player.z=6;
+ g.canMove=()=>true;g.floor=()=>0;
+ assert.ok(perceive(g,e).visible);
+ g.canMove=p=>p.z<2||p.z>3;g.elapsed=3;
+ assert.equal(perceive(g,e).visible,false);
+ assert.ok(Math.abs(searchTurn(e,3.55))>.1);
+ e.windup=.8;assert.equal(searchTurn(e,3.55),0);e.windup=0;
+ assert.equal(searchTurn(e,5),0);
+});

@@ -1,6 +1,15 @@
-# Vikoušek a kouzelný svět — 3.32.0
+# Vikoušek a kouzelný svět — 3.33.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.33.0 · Tajemství pod vodopádem a zpívající oázy
+
+- V lese vyřeš libovolnou hádanku na slavnosti. Od pekárny vyraz podél květin s kapříkem k vodopádu. Na pravém břehu použij **Zahrát na lekníny**. Pokud doprovázíš Pírko, nejprve zavolej maminku. Vchod do jeskyně zůstal za vodou. V poušti vyzkoušej každou ze tří obnovených oáz. Tóny lze přehrát i bez zvuku podle tvarů. Rytmus je volný, chyby nic nestojí.
+- Ovládání podporuje dotyk, čísla 1–3, šipky, Enter a R pro zopakování. Na ovladači použij B u vody, volbu křížem a A. Tlačítko B nebo Escape zavře hádanku. Odměna je součástí rozehraného světa. Ukládají se jen vyřešená místa, scénka a rozpracovaná píseň se po načtení neopakují. Starší pozice zůstávají platné. Po výhře v lese tlačítko pro poušť respektuje již rozehranou poušť.
+- Obě úrovně mají vlastní závěrečnou melodii a znak nad truhlou. Les získal podrost, poušť kvetoucí břehy, karavanový trh, detailnější chrám a pohyblivé světlo na vodě. WebGPU Ultra a Cinematic rozptylují světlo v prachu podle větru. Postavy používají stávající lokální modely z Meshy s novými gesty. Herní kamera se při klidných efektech k leknínům nepřepíná.
+- Ověření lze spustit příkazy `npm test`, `npm run test:assets`, `node --import tsx qa/lily-sim.mjs`, `node --import tsx qa/replay.mjs /cesta/k/verzi-3.32` a `npm run build`. V porovnávaném adresáři musí být dostupné závislosti.
+- V odděleném testovacím profilu Chromia s lokálním CDP spusť nad místní kopií dist příkaz `CDP_PORT=9361 node --import tsx qa/lilies.mjs 3125 /tmp/lekniny`. Používej vyhrazený lokální port, kontrola nastaví na této adrese vlastní testovací pozici. Pro WebGL2 přidej `BACKEND=webgl`.
+- Pro snímky použij zvláštní sestavení `VICKY_LAB=1 npx vite build --outDir /tmp/lab` na lokálním portu 3126 a `POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/les 3126 webgpu ultra lotus fishway gate bread stream lilies reveal necklace crown`. Pro poušť použij `DESERT=1 POSTCARDS=1 CDP_PORT=9361 node qa/valley.mjs /tmp/oazy 3126 webgpu ultra dune camp dry spring blue sunset temple gold bloom sunheart`. Výhra je vždy poslední záběr. Příkaz `CDP_PORT=9365 node qa/trail.mjs /tmp/melodie 3126 entrance webgpu 80 lilies` zaznamená příchod a scénku po automatickém zadání tónů v herní simulaci. Testovací stránka se do běžného sestavení nedostane.
 
 ## Verze 3.32.0 · Hvězdní kapříci
 

@@ -44,7 +44,10 @@ export function forestBatch(blocks:Block[]){
   first=false;
   for(const row of rows){
    const d=row.bounds.center.distanceTo(camera.position);
-   const next=forestTier(d,low,row.lod,frustum.intersectsSphere(row.bounds),flight);
+   const visible=frustum.intersectsSphere(row.bounds);
+   // Beyond the local shadow footprint a tree behind the camera was
+   // paying for the full crown in colour, reflection and shadow passes.
+   const next=!flight&&!visible&&d>(low?24:33)?0:forestTier(d,low,row.lod,visible,flight);
    if(row.lod===next)continue;
    if(row.lod===2||next===2)nearDirty=true;
    if(row.lod===1||next===1)farDirty=true;

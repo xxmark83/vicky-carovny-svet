@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import type {Game} from './game';
+import {featherAt} from './featherTrail';
 import {koi,shoal} from './koiArt';
 import {koiColors,visitor} from './koiStory';
 import {basins} from './riverbank';
@@ -28,14 +29,22 @@ export function RiverKoi({game,low,calm}:Props){
     if(d<near){near=d;basin=b;}
    }
   }
+  // A lantern fish waits just ahead of a child walking from the market.
+  const path=-15.53-game.player.z,mark=featherAt(path);
+  const guiding=game.mode==='playing'&&!game.lilies.solved.size&&!guest&&!game.lilies.shot&&!game.trail.shot&&
+   !game.flying&&!game.landing&&path>=-6&&path<21.5&&Math.abs(game.player.x-mark.x)<7;
+  const guide=guiding?game.fair.stars.values().next().value:undefined;
   const lamp=lightWeather(game).lamp;
   paint.emissive.setRGB(.055+.21*lamp,.037+.062*lamp,.014);
   for(let i=0;i<rig.length;i++){
    const mesh=bodies.current[i]!;
+   const swim=guide===i;
+   const dest=swim?featherAt(path+5.25):null;
    const fly=guest&&game.fair.visit?.index===i;
-   mesh.visible=!!fly||basin>=0&&game.fair.stars.has(i)&&!game.trail.shot;
+   mesh.visible=swim||!!fly||basin>=0&&game.fair.stars.has(i)&&!game.trail.shot;
    if(!mesh.visible)continue;
-   const p=fly?guest:shoal(i,basin,t,calm);
+   const p=dest?{x:dest.x+1.53,y:game.floor(dest)+1.87+(calm?0:.17*Math.sin(t*3)),z:dest.z,
+    yaw:Math.PI+.69,pitch:.1,size:1.04}:fly?guest:shoal(i,basin,t,calm);
    mesh.position.set(p.x,p.y,p.z);
    mesh.rotation.set(-p.pitch,p.yaw,.104*Math.sin(t*3+i),'YXZ');
    mesh.scale.setScalar(p.size);
@@ -48,7 +57,7 @@ export function RiverKoi({game,low,calm}:Props){
     o.rotation.set(-Math.PI/2,0,0);o.scale.setScalar(p.radius);o.updateMatrix();
     r.setMatrixAt(ringCount,o.matrix);r.setColorAt(ringCount++,color.set('#acfffa').multiplyScalar(p.ripple));
    }
-   if(!fly||p.size<.01)continue;
+   if((!fly&&!swim)||p.size<.01)continue;
    for(let j=0;j<(calm?1:low?10:21);j++){
     const u=j/(low?10:21),a=t*5+j*2.39;
     o.position.copy(mesh.position);

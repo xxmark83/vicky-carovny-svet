@@ -1,3 +1,4 @@
+import {showsPin} from './lilies';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -167,6 +168,10 @@ export function LanternKeepers(props:{game:Game;calm:boolean;low:boolean}){
 export function StoryFraming({game,calm,wolf,children}:{game:Game;calm:boolean;wolf?:boolean;children:React.ReactNode}){
  const ref=useRef<T.Group>(null);
  useFrame(({camera})=>{
+  if(!calm&&game.lilies.shot){
+   const t=game.elapsed-game.lilies.shot.at;
+   if(t>=.89&&t<=4.88&&!(wolf&&showsPin(game))){ref.current!.visible=false;return;}
+  }
   if(!calm&&game.trail.shot){
    const t=game.elapsed-game.trail.shot.at;
    if(t>=1.38&&t<5.96){ref.current!.visible=false;return;}

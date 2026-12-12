@@ -49,7 +49,8 @@ function aim(actor:Actor,joint:Bone,end:Bone,x:number,y:number,z:number,weight=1
 export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,crown:Group){
  const {scene,bones:b,actions:a,shape}=actor;
  const h=heroPose(game),g=game.heroGait;
- const answer=game.song.shot?listen(game,t).answer:0;
+ const reply=game.lilies.shot?t-game.lilies.shot.at:-1;
+ const answer=game.song.shot?listen(game,t).answer:reply>=0?ramp(reply,0,.61)*(1-ramp(reply,4.1,5.79)):0;
  const jumping=game.player.y>0&&!air&&!game.landing;
  const swing=game.attackTime>0?Math.sin((1-game.attackTime/game.attackDuration)*Math.PI):0;
  const ready=clamp(game.swordCharge*2,0,1),special=air||jumping||ready>0||swing>0;
@@ -94,7 +95,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  scene.worldToLocal(b.LeftHand.getWorldPosition(tool.position));
  tool.position.x+=.052;tool.position.y+=.045;tool.position.z+=.045;
  tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:0,-.34-.18*pace-.3*ready,'YXZ');
- tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot&&!game.fair.visit;
+ tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot&&!game.fair.visit&&!game.lilies.shot;
  crown.visible=game.secretFound;
  if(crown.visible){
   scene.worldToLocal(b.Head.getWorldPosition(crown.position));
@@ -129,10 +130,14 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
   actor.face.joy.value=actor.shape[0];
   actor.face.close.value=Math.max(1-blink(t,4.7,1.3),pet*.99,resting?.98:0,song.howl);
  }
- const wag=Math.sin(t*(mood==='happy'||pet>0?10:4.7));
+ const wagRate=mood==='happy'||pet>0?10:4.7;
+ const wag=Math.sin(t*wagRate);
  base(b.tail1);b.tail1.rotateY(wag*(resting?.08:mood==='happy'?.7:.24+pet*.37+.34*song.answer));
- base(b.tail2);b.tail2.rotateY(Math.sin(t*5-.4)*.21);
+ base(b.tail2);b.tail2.rotateY(Math.sin(t*wagRate-.76)*(mood==='happy'?.39:.21));
+ b.tail2.rotateX(.055*Math.sin(t*3.4-.54)+song.answer*.16);
  base(b.earL);base(b.earR);
+ b.earL.rotateX(.18*song.answer-.23*song.howl+.056*Math.sin(2.4*t));
+ b.earR.rotateX(.16*song.answer-.22*song.howl+.063*Math.sin(2.4*t-.73));
  b.earL.rotateZ(response.twitch-.35*song.ears+.26*pet+(resting?.14:0));
  b.earR.rotateZ(-.35*pet+.27*song.ears-Math.sin(t*4)*.04);
 }
@@ -149,20 +154,22 @@ export function poseAuri(actor:Actor,t:number,flap:number,planted:number){
 export function poseGuardian(actor:Actor,e:Enemy,time:number){
  const t=time+e.id,freed=e.hp<=0;
  const wind=e.windup>0?1-e.windup/e.windupMax:0;
+ const flinch=freed?0:Math.sin(Math.PI*clamp(e.hit/.3,0,1));
  if(actor.role==='sprig'){
   const walk=actor.actions.walk;
   walk.time=walk.getClip().duration*((e.gait/tau+.04)%1);
   walk.weight=1;sample(actor);
   const {Head,LeftArm,RightArm}=actor.bones;
-  base(Head);Head.rotateZ(Math.sin(t*1.9)*.055);Head.rotateX(-wind*.17);
+  base(Head);Head.rotateZ(Math.sin(t*1.9)*.055);Head.rotateX(-wind*.17+.31*flinch);
+  Head.rotateY(Math.sin(t*2.7)*.14*(freed?1:1-wind));
   for(const arm of [LeftArm,RightArm]){
-   base(arm);arm.rotateX(-wind*.95-(freed?1.85+Math.sin(t*6)*.25:0));
+   base(arm);arm.rotateX(-wind*.95+.37*flinch-(freed?1.85+Math.sin(t*6)*.25:0));
   }
  }else{
   actor.shape[0]=freed?.8+.35*Math.sin(t*6):wind+.15*Math.sin(t*3);
   actor.shape[1]=Math.sin(e.gait);
   actor.shape[2]=Math.sin(t*1.85)*.65;
-  actor.scene.scale.y=1+.016*Math.sin(t*3)-wind*.12;
+  actor.scene.scale.y=1+.016*Math.sin(t*3)-wind*.12-flinch*.09;
  }
  actor.material.emissive.setRGB(freed?.62:.25+wind,freed?.63:.13,freed?.25:.49+wind);
  actor.material.color.setRGB(1,freed?1:.73,freed?1:.94);

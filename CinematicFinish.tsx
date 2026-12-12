@@ -15,8 +15,10 @@ export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profi
  const {gl,scene,camera}=useThree();
  const renderer=gl as unknown as WebGPURenderer;
  const enabled=strength>0;
- const steps=sampleCount(profile,renderer.domElement.dataset.renderer==='WebGPU',!game.desert&&!game.inCave);
+ const native=renderer.domElement.dataset.renderer==='WebGPU';
+ const steps=game.desert&&native?(profile==='ultra'?5:profile==='cinematic'?8:0):sampleCount(profile,native,!game.desert&&!game.inCave);
  const ready=useRef(false);
+ const frozen=useRef({width:0,height:0});
  const warming=useRef<'cold'|'busy'|'ready'>('cold');
  const chain=useMemo(()=>{
   if(!enabled)return null;
@@ -63,6 +65,14 @@ export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profi
    });
   }
   if(warming.current==='busy')return;
+  // A native modal covers a paused simulation. Keep polling controls
+  // (especially gamepads), but reuse the last canvas until resize or exit.
+  // Never suppress a first frame or a redraw after device restoration.
+  const snapshot=frozen.current,canvas=renderer.domElement;
+  if(ready.current&&game.inDialog){
+   if(snapshot.width===canvas.width&&snapshot.height===canvas.height)return;
+   snapshot.width=canvas.width;snapshot.height=canvas.height;
+  }else snapshot.width=snapshot.height=0;
   renderer.info.reset();
   if(chain){
    chain.mist?.update(game,camera,dt);

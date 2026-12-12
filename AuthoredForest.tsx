@@ -15,6 +15,7 @@ import {groundHeight as height} from './terrain';
 import {CHERRY_TREES} from './forestPlaces';
 import {SCENES} from './adventure';
 import type {Block} from './world';
+import {understory} from './understory';
 import {forestBatch} from './forestBatch';
 import type {Game} from './game';
 
@@ -57,6 +58,41 @@ function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;
   <instancedMesh ref={far} args={[asset.far,material,blocks.length]} frustumCulled={false} receiveShadow/>
  </>;
 }
+function RootBeds({low}:{low:boolean}){
+ const ref=useRef<THREE.InstancedMesh>(null);
+ const trees=useMemo(()=>{
+  type Root={x:number;z:number;y:number;radius:number;angle:number};
+  const cells=new Map<string,Root[]>();
+  for(const o of OBSTACLES){
+   if(o.kind!=='tree'||o.radius<.65)continue;
+   const key=Math.floor(o.x/28)+':'+Math.floor(o.z/28);
+   const cell=cells.get(key)??[];
+   cell.push({x:o.x,z:o.z,y:height(o),radius:o.radius,angle:o.variant*2.399+o.x});
+   cells.set(key,cell);
+  }
+  return {cells,max:Math.max(...Array.from(cells.values(),c=>c.length))*9};
+ },[]);
+ const kit=useMemo(()=>({mesh:understory(low),o:new THREE.Object3D(),color:new THREE.Color()}),[low]);
+ useEffect(()=>()=>kit.mesh.dispose(),[kit]);
+ useFrame(({camera})=>{
+  const batch=ref.current!,{o,color}=kit;
+  let n=0;
+  const x=Math.floor(camera.position.x/28),z=Math.floor(camera.position.z/28);
+  for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++)for(const p of trees.cells.get(i+':'+j)??[]){
+   const d=Math.hypot(p.x-camera.position.x,p.z-camera.position.z,p.y-camera.position.y);
+   const v=1-THREE.MathUtils.smoothstep(d,low?12:19,low?17:28);
+   if(v<=0)continue;
+   const radius=Math.min(1.12,p.radius);
+   o.position.set(p.x,p.y-.15*(1-v),p.z);o.scale.set(radius,v,radius);o.rotation.y=p.angle;
+   o.updateMatrix();batch.setMatrixAt(n,o.matrix);batch.setColorAt(n++,color.set(p.x%2>0?'#e7ffd1':'#fff0ce'));
+  }
+  batch.visible=!!n;batch.count=n;
+  if(n){batch.instanceMatrix.needsUpdate=true;batch.instanceColor!.needsUpdate=true;}
+ });
+ return <instancedMesh ref={ref} args={[kit.mesh,undefined,trees.max]} frustumCulled={false} receiveShadow>
+  <meshStandardMaterial side={THREE.DoubleSide} vertexColors roughness={.95}/>
+ </instancedMesh>;
+}
 export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm}:{game:Game;calm:boolean;material:MeshStandardNodeMaterial;low:boolean}){
  const [assets,setAssets]=useState<Asset[]>(),fallback=useMemo(fallbackAsset,[]),strata=useMemo(layeredRock,[]);
  useEffect(()=>{let mounted=true;loadAssets().then(a=>{if(mounted)setAssets(a);}).catch(()=>{/* Original local geometry remains playable if a model fails to load. */});return()=>{mounted=false;};},[]);
@@ -79,5 +115,5 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
  if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide,h/8.4,wide],c:i%3?'#ffffff':'#e6edc9',r:i*2.399});
  }return [...cells.entries()];},[]);
  // game is an explicit lifecycle boundary; saved coordinates/colliders remain authoritative.
- return <group visible={!game.desert}>{chunks.map(([key,c])=><TreeBatch game={game} key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={treeMaterial} low={low}/>)}</group>;
+ return <group visible={!game.desert}><RootBeds low={low}/>{chunks.map(([key,c])=><TreeBatch game={game} key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={treeMaterial} low={low}/>)}</group>;
 });
