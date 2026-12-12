@@ -5,6 +5,7 @@ import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const shots={
+ pair:[31.25,-8,6,0,0,-.96],friends:[31.25,-8,6,0],oaks:[-7,-15,6,3.14,.28],glade:[0,-22,6,3.14,1.26],shore:[137,-320,6,3.14,-1.25],
  gate:[0,12],grove:[0,-4],house:[31.25,-8],bridge:[60.8,-222],
  castle:[0,-443],night:[31.25,-8,221],magic:[0,8],bank:[144,-310],pool:[21.88,-36.3]
 };
@@ -21,14 +22,14 @@ try{
  document.querySelector('#panel').style.display='none';
  document.querySelector('output').style.display='none';
  window.sim=qa.update.bind(qa);qa.update=()=>{};
- window.place=([x,z,t=6])=>{
+ window.place=([x,z,t=6,yaw=Math.PI,look=0,side=-1.6])=>{
   qa.mode="paused";
-  Object.assign(qa.player,{x,z,yaw:Math.PI,y:0,vy:0});
-  Object.assign(qa.wolf,{x:x-1.6,z:z+1.05,yaw:Math.PI});
-  qa.elapsed=t;qa.cameraYaw=0;qa.magicCooldown=0;qa.invulnerable=0;qa.lightPulse.start=-1;
+  Object.assign(qa.player,{x,z,yaw,y:0,vy:0});
+  Object.assign(qa.wolf,{x:x+side,z:z+(side===-1.6?1.05:.23),yaw});
+  qa.elapsed=t;qa.cameraYaw=look;qa.magicCooldown=0;qa.invulnerable=0;qa.lightPulse.start=-1;
   qa.velocity.x=qa.velocity.z=qa.heroGait=qa.heroSpeed=qa.wolfGait=qa.wolfSpeed=0;
   qa.tracks.length=0;qa.particles=[];qa.guide.until=0;
-  return {x,z,canWalk:qa.canMove(qa.player)};
+  return {x,z,yaw,look,canWalk:qa.canMove(qa.player)};
  };
  `);
  const log={};

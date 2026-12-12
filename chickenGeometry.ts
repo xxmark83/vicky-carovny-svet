@@ -15,6 +15,13 @@ export function chickenGeometry(){
  oval('body',[0,1.56,.13],[.20,.64,.21],'#e79027');
  for(let ring=0;ring<6;ring++)for(let i=0;i<9;i++){const a=i*Math.PI*2/9,wide=.19+(5-ring)*.025;oval('body',[Math.sin(a)*wide,1.19+ring*.12,Math.cos(a)*wide+.13],[.058,.25-ring*.018,.048],['#efa133','#d47519','#ffba48'][i%3],[Math.cos(a)*-.18,0,Math.sin(a)*.18]);}
  for(let i=0;i<22;i++){const a=i*2.399;oval('body',[Math.sin(a)*.35,.89+(i%4)*.11,-.15+Math.cos(a)*.44],[.10,.22,.065],['#14606b','#258881','#163f51','#247b65'][i%4],[.1,a,.1]);}
+ for(const side of [-1,1])for(let i=0;i<5;i++){
+  const a=i*.69;
+  oval('body',[side*(.25+.06*Math.sin(a)),1.28+Math.cos(a)*.091,.27-.085*i],
+   [.042,.102,.056],i%2?'#ffcd68':'#ffeba0',[.18,0,.33*side]);
+ }
+ oval('body',[0,1.286,.456],[.086,.096,.044],'#ef9b27');
+ oval('body',[0,1.294,.49],[.054,.064,.03],'#70f3cb');
  oval('head',[0,.14,.1],[.235,.27,.23],'#d99935');
  oval('head',[0,.48,-.02],[.095,.36,.25],'#df343d',[.15,0,0]);
  for(let i=0;i<4;i++)oval('head',[0,.67+Math.sin(i*.8)*.07,-.25+i*.15],[.075,.24,.10],'#f04a4b',[-.35+i*.12,0,0]);

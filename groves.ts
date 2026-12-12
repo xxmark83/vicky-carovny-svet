@@ -40,6 +40,28 @@ export function welcomeGrove(trees:TreeAnchor[],low:boolean){
    const a=i*1.047;
    m.beam(point(.65*Math.sin(a),1.6,.65*Math.cos(a)),point(1.95*Math.sin(a),-.2,1.95*Math.cos(a)),.3,'#76513e');
   }
+  // The old gate trees have broad trunks. Asymmetric shelf fungi and
+  // climbing ivy provide scale on the side facing the path.
+  if(!low){
+   for(let j=0;j<4;j++){
+    const angle=.29+j*.52+z*.13,h=.72+j*.42;
+    const px=.75*Math.cos(angle)+h*.15,pz=.83*Math.sin(angle)+h*.04;
+    const w=j%2?.28:.43;
+    m.piece('stone',point(px,h-.07,pz),[w,.093,w],'#ffce87');
+    m.piece('round',point(px,h,pz),[w,.122,w],j%2?'#e98a3f':'#c95a35',0,j,.09);
+   }
+   for(let i=0;i<23;i++){
+    const h=.09+i*.176,a=i*.196+z*.35;
+    const p=point(.15*h+.85*Math.cos(a),h,.04*h+.86*Math.sin(a));
+    const yaw=side>0?Math.PI-a:a;
+    m.leaf(p,yaw+.79,.32,-.33,.16,leaves[2+i%3],.09);
+    m.leaf(p,yaw-.79,.31,-.27,.14,leaves[1+i%3],.11);
+   }
+   for(let i=0;i<6;i++){
+    const a=1.047*i;
+    m.piece('stone',point(Math.sin(a)*1.46,.298,Math.cos(a)*1.46),[.47,.24,.45],leaves[1+i%3]);
+   }
+  }
   for(const dir of [-1,1]){
    const len=Math.abs(x)-2.5-r()*1.7;
    const joints=[point(.6,3.8,0),point(2.8,6+dir*.6,dir*1.8),point(len*.69,6.65,dir*2.7),point(len,7.88,dir*3.8)];

@@ -4,7 +4,7 @@ import {connect} from './chromium.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 const [dir,port,backend='webgl',profile='balanced',place='bridge']=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
-assert.ok(['bridge','cave','desert'].includes(place)&&['balanced','high','ultra'].includes(profile));
+assert.ok(['bridge','cave','desert','bank'].includes(place)&&['balanced','high','ultra'].includes(profile));
 const {cdp,run,wait,frame,errors,close}=await connect();
 await mkdir(dir,{recursive:true});
 try{
@@ -36,7 +36,7 @@ try{
  await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+profile+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  const button=name=>run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+name+"').click()");
- await button(place);
+ await button(place==='bank'?'entrance':place);
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run(`
   window.currentGame=qa;
@@ -45,8 +45,15 @@ try{
   if(!qa.inCave&&!qa.desert){
    qa.player.z-=24;qa.wolf.z=qa.player.z+1;qa.wolf.x=qa.player.x-1.6;
   }
+  if('${place}'==='bank'){
+   Object.assign(qa.player,{x:144,z:-310,yaw:Math.PI});
+   Object.assign(qa.wolf,{x:142.4,z:-309,yaw:Math.PI});
+   qa.cameraYaw=0;qa.elapsed=6;qa.update=()=>{};
+   qa.mode='paused';
+  }
   qa.heroGait=0;qa.invulnerable=0;
  `);
+ if(place==='bank'){await frame(2);await run("qa.mode='playing'");}
  const renderer=backend==='webgl'?'WebGL2':'WebGPU';
  for(const [index,name] of ['before','performance','restored'].entries()){
   if(index)await button('Kvalita');

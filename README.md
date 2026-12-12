@@ -1,6 +1,21 @@
-# Vikoušek a kouzelný svět — 3.23.0
+# Vikoušek a kouzelný svět — 3.24.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.24.0
+
+Duby mají široké rozložité koruny, břízy světlé kmeny a převislé listy a třešně růžové shluky květů. Stávající kmeny u vstupu obrůstají břečťan a choroše. Nové původní modely s dvojí úrovní detailu jsou v `public/models`. Vytváří je `npm run assets:build`.
+
+Slunce sleduje mřížku stínové mapy, kolem kořenů je tmavší tráva a pod došlapujícími tlapkami i botami vzniká kontaktní stín. WebGPU na profilech High, Ultra a Cinematic Extreme vykresluje odraz nejbližší viditelné hladiny pod vodopádem nebo hlavním mostem. Ve vzdálenosti 20 až 32 metrů odraz mizí. Odráží se vybraná geometrie, včetně postav, stromů a vodopádů. Performance, Balanced a WebGL2 používají levnější barevný odlesk.
+
+Vikoušek má vyšívaný kabátek, sponky, mašli a manžety. Vlka zdobí šátek se sponou a vrstvená srst. Auri získal šupiny a čelenku, slepička ozdobné peří. Klouby a pohyb jsou původní.
+
+Pro srovnávací záběry s lokálním testovacím prostředím použij příkazy níže. Přepnutí u vody ověří přechod Ultra → Performance → Ultra ve stejné hře.
+
+```sh
+CDP_PORT=9365 node qa/valley.mjs /tmp/valley 3040 webgpu ultra pair bank shore glade oaks gate grove house
+CDP_PORT=9365 node qa/switch.mjs /tmp/check-water 3040 webgpu ultra bank
+```
 
 ## Verze 3.23.0
 

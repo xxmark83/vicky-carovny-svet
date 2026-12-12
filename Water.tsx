@@ -41,7 +41,9 @@ export function Water({patches,storybook=false}:{patches:WaterPatch[];storybook?
    m.colorNode=mix(pool,curtain,falling);
    m.opacityNode=mix(.96,foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
-   const light=vec3(.83,.94,.98).mul(glint.mul(.78).add(surf.mul(.24))).add(vec3(.14,.31,.42).mul(fresnel));
+   // A low-cost broken sky reflection also runs on the two lighter profiles.
+   const sky=mix(vec3(.045,.16,.19),vec3(.34,.55,.72),current.mul(.17).add(drift.mul(.16)).add(.52));
+   const light=vec3(.83,.94,.98).mul(glint.mul(.78).add(surf.mul(.24))).add(sky.mul(fresnel));
    m.emissiveNode=mix(light,vec3(.18,.37,.44).mul(foam.add(.12)),falling);
   }else{
    const ripple=sin(x.mul(2.1).add(z.mul(1.6)).add(time.mul(1.4))).mul(sin(z.mul(3.2).sub(time.mul(1.8))));

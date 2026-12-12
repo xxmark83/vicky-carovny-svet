@@ -3,11 +3,11 @@ import {BufferGeometry,CatmullRomCurve3,Color,Float32BufferAttribute,Vector3} fr
 
 type HairSection='scalp'|'bangs'|'top'|'middle'|'tip';
 type Point=[number,number,number];
-const amber=['#a86c3b','#b77a43','#c38b50','#aa703d','#bd834d'];
+const amber=['#99502c','#ba7138','#ce904f','#a66034','#d29957'];
 
 function makeHair(kind:HairSection){
  const positions:number[]=[],colors:number[]=[],indices:number[]=[];
- const steps=10,sides=8;
+ const steps=12,sides=9;
  function lock(points:Point[],width:number,depth:number,tone:string,taper=.76){
   const curve=new CatmullRomCurve3(points.map(p=>new Vector3(...p)));
   const frames=curve.computeFrenetFrames(steps,false);
@@ -21,7 +21,8 @@ function makeHair(kind:HairSection){
      .addScaledVector(frames.normals[i],Math.cos(a)*width*envelope)
      .addScaledVector(frames.binormals[i],Math.sin(a)*depth*envelope);
     positions.push(...p.toArray());
-    color.copy(shade).multiplyScalar(.96+.09*Math.cos(a+.5)+.055*Math.sin(t*5));
+    const glint=Math.max(0,Math.cos(a+.4+t*.81))**8;
+    color.copy(shade).multiplyScalar(.87+.19*Math.cos(a+.5)+.085*Math.sin(t*5)+.38*glint);
     colors.push(...color.toArray());
     if(i===steps)continue;
     const a0=base+i*sides+j,a1=base+i*sides+(j+1)%sides;

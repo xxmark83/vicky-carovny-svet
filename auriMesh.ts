@@ -1,3 +1,4 @@
+import {bead,plume} from './finery';
 import {BufferGeometry,CatmullRomCurve3,Color,Float32BufferAttribute,TubeGeometry,Vector3} from 'three';
 import {assemble,sculpt} from './characterMesh';
 import type {Coordinates} from './characterMesh';
@@ -8,6 +9,10 @@ const pointed=(x:number,y:number,z:number):Coordinates=>[
 ];
 
 export const auriBody=assemble(
+ ...[-1,1].flatMap(side=>Array.from({length:8},(_,i)=>plume(
+  [side*(.47-.019*Math.abs(3-i)),.246+.025*Math.cos(i),.726-i*.187],
+  [.108,.207,.142],i%2?plum:'#8968ae',i%3?'#d89ed9':'#f6c68b',side*.48,.6))),
+
  sculpt([0,.035,.16],[.58,.59,1.29],plum,lavender),
  sculpt([0,-.325,.33],[.475,.34,.96],'#b98678',cream),
  sculpt([0,.31,1.05],[.427,.58,.68],plum,lavender),
@@ -16,6 +21,14 @@ export const auriBody=assemble(
 );
 
 export const auriHead=assemble(
+ ...[-1,1].flatMap(side=>[
+  ...[0,1,2].map(i=>bead([side*(.46+.039*i),.192-.062*i,.426-i*.044],
+   [.054,.054,.03],'#ce804d',0,0,'#ffe7a2')),
+  plume([side*.321,.52,-.052],[.098,.213,.096],plum,'#f8daf2',-side*.69,.28)
+ ]),
+ bead([0,.486,.596],[.117,.143,.061],'#c47e49',0,0,'#ffe8a6'),
+ bead([0,.495,.634],[.078,.096,.047],'#389ab9',0,0,'#98fff2'),
+
  sculpt([0,.205,.135],[.538,.484,.586],plum,'#c098d5'),
  sculpt([0,-.145,.53],[.395,.185,.381],'#a47b98',cream),
  sculpt([0,-.035,.617],[.428,.238,.417],'#a681b3','#c1a1d9'),

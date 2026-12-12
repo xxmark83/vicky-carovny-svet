@@ -1,3 +1,4 @@
+import {MirrorSource} from './MirrorSource';
 import {basins} from './riverbank';
 import {Storybook} from './Storybook';
 import {surfaceDetail} from './surfaceDetail';
@@ -111,4 +112,4 @@ function CascadeSpray({low}:{low:boolean}){
  });
  return <instancedMesh ref={ref} args={[undefined,undefined,budget*basins.length]} frustumCulled={false}><planeGeometry/><meshBasicMaterial map={texture} transparent depthWrite={false} opacity={.88}/></instancedMesh>;
 }
-export function ValleyWorld({game,low}:{game:Game;low:boolean}){return <><Landscape game={game} low={low}/><ForestLook game={game} low={low}/><CloudSky game={game}/><RoyalCastle/><ValleyComposition/><ValleyWaters low={low}/><ValleyBridge game={game} low={low}/><Footbridges/><Storybook game={game} low={low}/><CaveCascade/>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}
+export function ValleyWorld({game,low}:{game:Game;low:boolean}){return <><Landscape game={game} low={low}/><ForestLook game={game} low={low}/><CloudSky game={game}/><RoyalCastle/><ValleyComposition/><MirrorSource><ValleyWaters low={low}/><ValleyBridge game={game} low={low}/><Footbridges/><Storybook game={game} low={low}/><CaveCascade/></MirrorSource>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}

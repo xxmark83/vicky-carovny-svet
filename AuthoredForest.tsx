@@ -1,3 +1,5 @@
+import {MirrorSource} from './MirrorSource';
+import {positionGeometry,positionLocal,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {BRIDGE,forestPoint} from './valleyLayout';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -42,13 +44,24 @@ function layeredRock():Asset{
 }
 function TreeCell({blocks,asset,material,low}:{blocks:Block[];asset:Asset;material:THREE.Material;low:boolean}){const group=useRef<THREE.Group>(null),near=useRef<THREE.Group>(null),far=useRef<THREE.Group>(null);const center=useMemo(()=>{const b=blocks[0];return new THREE.Vector3(b.p[0],b.p[1]+4,b.p[2]);},[blocks]);
  useFrame(({camera})=>{const d=camera.position.distanceTo(center);group.current!.visible=d<(camera.position.y>115?600:255);near.current!.visible=d<(low?40:72);far.current!.visible=!near.current!.visible;});
- return <group ref={group}><group ref={near}><Cubes blocks={blocks} geometry={asset.near} material={material}/></group><group ref={far}><Cubes blocks={blocks} geometry={asset.far} material={material} castShadow={false}/></group></group>;
+ return <group ref={group}><group ref={near}><MirrorSource><Cubes blocks={blocks} geometry={asset.near} material={material}/></MirrorSource></group><group ref={far}><Cubes blocks={blocks} geometry={asset.far} material={material} castShadow={false}/></group></group>;
 }
 export const AuthoredForest=memo(function AuthoredForest({game,material,low}:{game:Game;material:MeshStandardNodeMaterial;low:boolean}){
  const [assets,setAssets]=useState<Asset[]>(),fallback=useMemo(fallbackAsset,[]),strata=useMemo(layeredRock,[]);
  useEffect(()=>{let mounted=true;loadAssets().then(a=>{if(mounted)setAssets(a);}).catch(()=>{/* Original local geometry remains playable if a model fails to load. */});return()=>{mounted=false;};},[]);
  useEffect(()=>()=>{fallback.near.dispose();strata.near.dispose();},[fallback,strata]);
- const treeMaterial=useMemo(()=>{const m=material.clone();m.map=null;m.vertexColors=true;m.roughness=.87;return m;},[material]);useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
+ const wind=useMemo(()=>uniform(0),[]);
+ useFrame(()=>{wind.value=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;});
+ const treeMaterial=useMemo(()=>{
+  const m=material.clone();m.map=null;m.vertexColors=true;m.roughness=.91;m.side=THREE.DoubleSide;
+  // positionGeometry is in model space. positionLocal already includes the instance transform.
+  const exposure=smoothstep(2.8,9,positionGeometry.y);
+  const gust=sin(positionLocal.x.mul(.27).add(positionLocal.z.mul(.19)).add(wind.mul(1.22)));
+  const flutter=sin(positionLocal.z.mul(2.3).add(wind.mul(2.65)));
+  m.positionNode=positionLocal.add(vec3(gust.mul(.13),flutter.mul(.038),gust.mul(.07)).mul(exposure));
+  return m;
+ },[material,wind]);
+ useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
  const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [i,o] of OBSTACLES.entries()){
  if(o.kind==='rock'&&distance(o,forestPoint({x:17,z:-52}))<.01)continue;const theme=SCENES.findIndex(p=>distance(p,o)<p.r+9),kind=o.kind==='rock'?(o.z>=BRIDGE.z&&pathDistance(o)<23?4:3):theme===7||CHERRY_TREES.some(p=>distance(p,o)<.1)?2:theme===1||theme===4?1:0;
  const key=`${Math.floor(o.x/40)}:${Math.floor(o.z/40)}:${kind}`,h=o.height*(o.variant===2?.7:1),wide=.83+(i%5)*.07;

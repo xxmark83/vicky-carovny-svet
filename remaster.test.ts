@@ -402,3 +402,97 @@ test('spell visuals follow the original radius for two seconds and respect reduc
  assert.equal(sparkleEnvelope(-.1),0);
  assert.equal(sparkleEnvelope(1.35),0);
 });
+
+import {DirectionalLight,Frustum,Matrix4,PerspectiveCamera,Vector3} from 'three';
+import {treeGeometry} from './scripts/tree-crowns.mjs';
+import {activePond,mirrors} from './pondLight.ts';
+import {groundShade,shadowRig} from './shadowLight.ts';
+import * as gear from './vickyFinery.ts';
+import * as wolfParts from './wolfMesh.ts';
+import {auriHead,auriBody} from './auriMesh.ts';
+
+test('forest species have distinct silhouettes and consistent roots, heights and LOD budgets',()=>{
+ const heights=new Set<number>();
+ for(let i=0;i<3;i++){
+  const near=treeGeometry(i,false),far=treeGeometry(i,true);
+  heights.add(near.boundingBox!.max.y);
+  assert.ok(near.index!.count/3<4000);
+  assert.ok(far.index!.count/3<=260);
+  assert.ok(Math.abs(near.boundingBox!.max.y-far.boundingBox!.max.y)<.8);
+  for(const g of [near,far]){
+   assert.ok(g.boundingBox!.min.y<=0&&g.boundingBox!.max.y>8);
+   assert.ok(g.index!.array.every((k:number)=>k<g.attributes.position.count));
+   for(const a of Object.values(g.attributes) as {array:Float32Array}[])
+    assert.ok(a.array.every(Number.isFinite));
+   g.dispose();
+  }
+ }
+ assert.equal(heights.size,3);
+});
+
+test('directional shadow tracks the solar angle and lands on the texel grid on all profiles',()=>{
+ const sun=new DirectionalLight(),align=shadowRig(),weather={sunX:42,sunY:76,sunZ:-38};
+ const direction=new Vector3(42,76,-28),right=new Vector3(0,1,0).cross(direction).normalize();
+ const up=direction.clone().cross(right).normalize();
+ for(const profile of profileKeys){
+  const size=profiles[profile].shadow,unit=58/size;
+  for(let i=0;i<80;i++){
+   const p={x:-44.55+i*.019,z:-339.5+i*.097};
+   align(sun,p,43.2,weather,29,size);
+   assert.ok(sun.position.clone().sub(sun.target.position).distanceTo(direction)<1e-10);
+   assert.ok(sun.target.position.distanceTo(new Vector3(p.x,43.2,p.z-10))<unit);
+   for(const v of [right,up]){
+    const q=sun.target.position.dot(v)/unit;
+    assert.ok(Math.abs(q-Math.round(q))<1e-8);
+   }
+  }
+ }
+ sun.dispose();
+});
+
+test('baked ground shade falls off gradually and overlapping tree roots cannot black out the trail',()=>{
+ const t={x:0,z:0,height:12,kind:'tree'};
+ const shade=groundShade([t],2);
+ assert.ok(shade(0,0)<shade(-2,0)&&shade(-2,0)<shade(-4,0));
+ assert.equal(shade(-6,0),1);
+ assert.equal(groundShade(Array(10).fill(t),2)(0,0),.49);
+ assert.equal(groundShade([{...t,kind:'rock'}],2)(0,0),1);
+});
+
+test('a water reflection requires an in-view nearby pool and a camera above the surface',()=>{
+ const camera=new PerspectiveCamera(55,16/9,.1,1000);
+ const project=()=>{
+  camera.updateMatrixWorld();
+  const frustum=new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  return activePond(camera.position,frustum);
+ };
+ for(const [i,p] of mirrors.entries()){
+  camera.position.set(p.x,p.y+3,p.z+p.d/2+4);
+  camera.lookAt(p.x,p.y,p.z);
+  assert.deepEqual(project(),{selected:i,weight:1});
+  camera.position.y=p.y-.1;
+  assert.notEqual(project().selected,i);
+  camera.position.y=p.y+40;
+  assert.notEqual(project().selected,i);
+  camera.position.y=p.y+3;
+  camera.lookAt(p.x,p.y,p.z+100);
+  assert.notEqual(project().selected,i);
+ }
+});
+
+test('new costume, fur and scale pieces remain indexed, coloured and inside per-character budgets',()=>{
+ const models=[gear,wolfParts,{auriBody,auriHead}];
+ for(const [i,parts] of models.entries()){
+  let triangles=0;
+  for(const g of Object.values(parts)){
+   const v=g.attributes.position;
+   assert.ok(g.index&&g.index.count%3===0);
+   assert.ok(g.index.array.every(k=>k<v.count));
+   triangles+=g.index.count/3;
+   assert.equal(v.count,g.attributes.color.count);
+   assert.equal(v.count,g.attributes.normal.count);
+   for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+  }
+  assert.ok(triangles<[7500,16000,9000][i]);
+ }
+});
