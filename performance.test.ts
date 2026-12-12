@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {uniformWrites} from './uniformWrites.ts';
+import {getEngine,canAdapt} from './engineMode.ts';
+
+test('adaptive resolution requires explicit selection',()=>{
+ for(const mode of [null,'','auto','benchmark','optimized','original','invalid'])
+  assert.equal(canAdapt(getEngine(mode)),false);
+ assert.equal(canAdapt(getEngine('adaptive')),true);
+});
+
+test('uniform transfers are bit exact and bounded across remounts, offsets, signed zero, NaN and replacement buffers',()=>{
+ const source=new Float32Array(new ArrayBuffer(4096+32),16,1024);
+ const original=new Uint32Array(source.buffer,16,1024);
+ const binding={isUniformBuffer:true,buffer:source};
+ let calls=0,bytes=0;
+ const make=()=>({usage:72,size:4096,words:new Uint32Array(1024)});
+ let target=make();
+ const upload=uniformWrites(()=>target,b=>{
+  target.words.set(new Uint32Array(b.buffer.buffer,b.buffer.byteOffset,b.buffer.length));calls++;bytes+=b.buffer.byteLength;
+ },(gpu,offset,words,start,count)=>{
+  assert.equal(offset%4,0);assert.equal(offset,start*4);
+  gpu.words.set(words.subarray(start,start+count),offset/4);calls++;bytes+=count*4;
+ },72);
+ upload(binding);upload(binding);assert.equal(calls,1);
+ original[1]=0x80000000;upload(binding);assert.equal(bytes,4100);
+ original[1]=0x7fc04321;upload(binding);upload(binding);assert.equal(bytes,4104);
+ for(let i=0;i<1800;i++){
+  if(i%111===0)target=make();
+  if(i%3)original[i*17%1024]=i;
+  if(i%5===0)original[(i*71)%1024]=~i;
+  upload(binding);assert.deepEqual(target.words,original);
+ }
+ binding.buffer=new Float32Array(1024);upload(binding);assert.ok(target.words.every(v=>v===0));
+ const was=calls;target.usage=136;upload(binding);upload(binding);assert.equal(calls,was+2);
+});

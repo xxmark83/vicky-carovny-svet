@@ -38,6 +38,7 @@ import {FIRST_OASIS} from './desert';
 import {SculptedSentinel} from './SculptedSentinels';
 import {profiles} from './graphics';
 import type {Profile} from './graphics';
+import type {Engine} from './engineMode';
 import {AdaptiveQuality,metricsEnabled,RenderMetrics} from './RenderMetrics';
 import {CASTLE,CASCADES} from './valleyLayout';
 import {softAnimalGeometry} from './SoftAnimals';
@@ -290,7 +291,7 @@ function GameScene({game,input,profile,reduced}:{game:Game;input:React.RefObject
 function RendererHealth({onError}:{onError:()=>void}){const {gl}=useThree();useEffect(()=>{const lost=(e:Event)=>{e.preventDefault();onError();};gl.domElement.addEventListener('webglcontextlost',lost);return ()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;}
 let webGPUDeviceFailed=false;
 
-export default function Scene({game,input,profile,reduced=calm,detailedCast=true,onReady,onError,onSlow}:{game:Game;input:React.RefObject<Input>;profile:Profile;reduced?:boolean;detailedCast?:boolean;onReady:(backend:string)=>void;onError:()=>void;onSlow:()=>void}){
+export default function Scene({game,input,profile,engine='optimized',reduced=calm,detailedCast=true,onReady,onError,onSlow}:{game:Game;input:React.RefObject<Input>;profile:Profile;reduced?:boolean;detailedCast?:boolean;engine?:Engine;onReady:(backend:string)=>void;onError:()=>void;onSlow:()=>void}){
  const [fallback,setFallback]=useState(()=>webGPUDeviceFailed||new URLSearchParams(location.search).get('backend')==='webgl');
  const rendererFactory=useCallback(async({canvas}:{canvas:EventTarget})=>{
   const renderer=new WebGPURenderer({canvas:canvas as HTMLCanvasElement,antialias:false,trackTimestamp:metricsEnabled&&!fallback,powerPreference:'high-performance',forceWebGL:fallback});
@@ -321,8 +322,8 @@ export default function Scene({game,input,profile,reduced=calm,detailedCast=true
  return <Canvas key={String(fallback)} shadows="percentage" dpr={Math.min(window.devicePixelRatio,profiles[profile].dpr)} camera={{position:[8,6.2,18],fov:55,near:.1,far:150}} gl={rendererFactory} fallback={<div className="webgl-error">{game.info.title} — interaktivní 3D scéna.</div>}>
   <RendererHealth onError={onError}/>
   {metricsEnabled&&<RenderMetrics game={game}/>}
-  <AdaptiveQuality game={game} profile={profile} onSlow={onSlow}/>
+  <AdaptiveQuality engine={engine} game={game} profile={profile} onSlow={onSlow}/>
   <PartyEnabled.Provider value={detailedCast}><GameScene game={game} input={input} profile={profile} reduced={reduced}/></PartyEnabled.Provider>
-  <CinematicFinish detailedCast={detailedCast} game={game} profile={profile} strength={reduced?0:profiles[profile].bloom} onReady={onReady}/>
+  <CinematicFinish engine={engine} detailedCast={detailedCast} game={game} profile={profile} strength={reduced?0:profiles[profile].bloom} onReady={onReady}/>
  </Canvas>;
 }

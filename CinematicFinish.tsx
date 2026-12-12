@@ -1,3 +1,5 @@
+import {installUniformWrites} from './uniformWrites';
+import type {Engine} from './engineMode';
 import {renderSceneOnce,pausedFrame} from './renderWork';
 import type {Profile} from './graphics';
 import {volumeLight} from './VolumeLight';
@@ -12,15 +14,17 @@ import {dot,mix,pass,perspectiveDepthToViewZ,screenUV,smoothstep,uniform,vec2,ve
 import type {Game} from './game';
 
 // r180 calls its render pipeline PostProcessing. Reuse the scene depth texture for aerial perspective.
-export function CinematicFinish({game,profile,strength,detailedCast,onReady}:{detailedCast:boolean;game:Game;profile:Profile;strength:number;onReady:(backend:string)=>void}){
+export function CinematicFinish({game,engine,profile,strength,detailedCast,onReady}:{engine:Engine;detailedCast:boolean;game:Game;profile:Profile;strength:number;onReady:(backend:string)=>void}){
  const {gl,scene,camera}=useThree();
  const renderer=gl as unknown as WebGPURenderer;
+ const optimized=engine!=='original';
+ useEffect(()=>optimized?installUniformWrites(renderer):undefined,[renderer,optimized]);
  const enabled=strength>0;
  const native=renderer.domElement.dataset.renderer==='WebGPU';
  const steps=game.desert&&native?(profile==='ultra'?5:profile==='cinematic'?8:0):sampleCount(profile,native,!game.desert&&!game.inCave);
  const ready=useRef(false);
  const reuseFrame=useMemo(pausedFrame,[]);
- const view=useMemo(()=>({game,profile,strength,detailedCast}),[game,profile,strength,detailedCast]);
+ const view=useMemo(()=>({game,profile,strength,detailedCast,engine}),[game,profile,strength,detailedCast,engine]);
  const warming=useRef<'cold'|'busy'|'ready'>('cold');
  const chain=useMemo(()=>{
   if(!enabled)return null;
