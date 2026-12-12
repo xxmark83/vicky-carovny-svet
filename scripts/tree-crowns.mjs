@@ -42,7 +42,9 @@ export function treeGeometry(kind,far){
  }
  // Flattened clusters with a notched rim and painted undersides.
  function foliage(p,w,h,d,c,rot,detail=false){
-  const n=detail?8:5,levels=detail?4:2;
+  // Far crowns retain all nine branch tips, heights and colours.
+  // A single equatorial ring replaces two bands on the distant silhouette.
+  const n=detail?8:5,levels=far?1:detail?4:2;
   const bottom=vertex([p[0],p[1]-h,p[2]],c,.48);
   for(let j=0;j<levels;j++){
    const v=(j+1)/(levels+1),f=Math.sin(Math.PI*v)**.57;
@@ -89,7 +91,7 @@ export function treeGeometry(kind,far){
   const reach=style.reach*(i===8?.08:i===7?.65:.92+.11*Math.cos(i*3.1));
   const end=point([0,y,0],a,reach,0),root=trunk[y<5.96?2:y<7.7?3:4];
   const elbow=point(root,a,reach*.56,(y-root[1])*.64);
-  limb(far?[root,end]:[root,elbow,end],far?[R*.42,.072]:[R*.54,.17,.071],far?3:6,style.bark);
+  if(!far||i<5)limb(far?[root,end]:[root,elbow,end],far?[R*.42,.072]:[R*.54,.17,.071],far?3:6,style.bark);
   const w=style.wide*(.94+.08*Math.sin(i*7)),h=birch?1.69:cherry?.85:1.21;
   const tone=style.leaves[i===8?3:i%3+1];
   foliage(end,w,h,w*.92,tone,a,!far);

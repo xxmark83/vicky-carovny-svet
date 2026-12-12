@@ -20,6 +20,8 @@ export function AdaptiveQuality({game,profile,onSlow}:{game:Game;profile:Profile
  },[max,profile,setDpr]);
  useFrame(({viewport},dt)=>{
   if(document.hidden||game.mode!=='playing'||profile==='cinematic')return;
+  // Do not resize a frame buffer during a short cinematic close-up.
+  if(game.dragon.shot||game.chimes.shot||game.trail.shot||game.lilies.shot||game.fair.visit)return;
   const ratio=budget.current.sample(dt,viewport.dpr,max,profile);
   if(ratio!==viewport.dpr)setDpr(ratio);
   if(profile==='performance')return;

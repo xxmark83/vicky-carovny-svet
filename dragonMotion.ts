@@ -29,16 +29,21 @@ export function starDragonRig():Shape[]{
   (x,y,z)=>{
    const w=fade(z,.14,.29)*fade(y,-.36,-.23)*(1-fade(y,-.105,.035));
    return [x*w*.13,.066*w,.044*w];
+  },
+  (x,y,z)=>{
+   const jaw=fade(z,.288,.389)*fade(y,.054,.134)*(1-fade(y,.164,.19))*(1-fade(Math.abs(x),.059,.128));
+   return [0,-.021*jaw,-.007*jaw];
   }
  ];
 }
-export function poseDragon(actor:PartyModel,t:number,fly:number,joy:number,calm:boolean){
+export function poseDragon(actor:PartyModel,t:number,fly:number,joy:number,calm:boolean,voice=0){
  const m=actor.shape,flap=t*7.9;
  const a=.08+Math.sin(flap)*(calm?.071:.25+.63*fly);
  m[0]=Math.sin(a);m[1]=1-Math.cos(a);
  m[2]=(calm?.07:.32+.42*joy)*Math.sin(t*1.72);
  m[3]=(.32+.49*joy)*Math.sin(t*3.86);
  m[4]=calm?0:Math.pow(Math.max(0,Math.sin(t*2.7)),6);
+ m[8]=voice;m[3]+=.12*voice;
  m[5]=.22+.78*joy;m[6]=calm?0:Math.sin(t*2.39);
  m[7]=Math.max(0,Math.sin(t*3.4))*joy;
  if(actor.face){

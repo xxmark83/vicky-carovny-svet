@@ -5,7 +5,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {Frustum,Matrix4,Mesh,Object3D} from 'three';
 import {MeshBasicNodeMaterial} from 'three/webgpu';
-import {dot,normalView,positionViewDirection,positionWorld,reflector,screenUV,sin,smoothstep,uniform,uv,vec2} from 'three/tsl';
+import {dot,normalView,positionViewDirection,positionWorld,reflector,screenUV,sin,smoothstep,uniform,uv,vec2,vec3} from 'three/tsl';
 import {activePond,mirrors} from './pondLight';
 import type {Game} from './game';
 import type {Profile} from './graphics';
@@ -23,14 +23,20 @@ function Mirror({game,scale}:{game:Game;scale:number}){
   const chop=sin(z.mul(11.9).sub(x.mul(.76)).add(swell.mul(2.4)).sub(time.mul(2.7)));
   const streak=sin(x.mul(4.6).add(z.mul(.87)).add(time.mul(.93)));
   const wake=pondWake(time);
-  const offset=vec2(streak.mul(.0021),chop.mul(.005).add(swell.mul(.0035)).add(wake.value.mul(.019))).mul(storm.mul(.94).add(1));
+  // Foreshortening compresses the reflected ripples at grazing angles.
+  // Leave the far bank readable and break up the surface under the ducks.
+  const facing=dot(normalView,positionViewDirection).abs().clamp(0,1);
+  const amplitude=storm.mul(.91).add(.67).mul(facing.mul(.79).add(.58));
+  const cross=sin(x.mul(7.23).add(z.mul(2.07)).sub(time.mul(1.64)).add(streak));
+  const offset=vec2(streak.mul(.0017).add(cross.mul(.0012)).add(wake.value.mul(.008)),
+   chop.mul(.0041).add(swell.mul(.003)).add(cross.mul(.0012)).add(wake.value.mul(.022))).mul(amplitude);
   image.uvNode=screenUV.flipX().add(offset).clamp(.002,.998);
   const material=new MeshBasicNodeMaterial({transparent:true,depthWrite:false,fog:false});
-  const fresnel=dot(normalView,positionViewDirection).abs().clamp(0,1).oneMinus().pow(3);
+  const fresnel=facing.oneMinus().pow(3);
   const edge=uv().oneMinus().min(uv());
   const mask=smoothstep(0,.045,edge.x).mul(smoothstep(0,.085,edge.y));
-  material.colorNode=image.rgb;
-  material.opacityNode=mask.mul(strength).mul(fresnel.mul(.58).add(.31).add(chop.mul(.03)));
+  material.colorNode=image.rgb.mul(vec3(.86,.99,1.04));
+  material.opacityNode=mask.mul(strength).mul(fresnel.mul(.52).add(.39).add(chop.mul(.042)).min(.95));
   return {material,image,plane,time,storm,wake,strength,frustum:new Frustum(),matrix:new Matrix4()};
  },[scale]);
  useEffect(()=>()=>{state.material.dispose();state.image.dispose();},[state]);

@@ -1,16 +1,16 @@
-import {cameraPosition,distance,dot,floor,fract,max,positionWorld,screenCoordinate,smoothstep,step,vec2,vec3} from 'three/tsl';
+import {cameraPosition,dot,max,positionWorld,smoothstep,step,vec3} from 'three/tsl';
 import type {Node} from 'three/webgpu';
 
-// An opaque dither lets obscuring leaves keep their lighting and depth ordering.
+// Clear the space between the camera and the subject. Keep depth testing
+// and real shadows. No screen-space noise remains in the revealed region.
 export function heroCoverage(hero:Node,active:Node){
- const center=vec3(hero);
- const axis=cameraPosition.sub(center);
- const t=dot(positionWorld.sub(center),axis).div(max(dot(axis,axis),.01));
- const gap=distance(positionWorld,center.add(axis.mul(t)));
- const corridor=smoothstep(1.05,2.02,gap).oneMinus().mul(smoothstep(.02,.14,t))
-  .mul(smoothstep(.9,1.06,t).oneMinus()).mul(step(center.y.sub(1.5),positionWorld.y));
- const near=smoothstep(.85,2.32,distance(positionWorld,cameraPosition)).oneMinus();
- const coverage=max(corridor,near).mul(active).mul(.995).oneMinus();
- const threshold=fract(fract(dot(floor(screenCoordinate.xy),vec2(.06711056,.00583715))).mul(52.982));
- return step(threshold,coverage);
+ const center=vec3(hero),axis=cameraPosition.sub(center),delta=positionWorld.sub(center);
+ const t=dot(delta,axis).div(max(dot(axis,axis),.01));
+ const offset=delta.sub(axis.mul(t));
+ // Widen the corridor at the lens, leaving the feet and the far side intact.
+ const radius=smoothstep(.04,.83,t).mul(1.48).add(1.38);
+ const inside=step(dot(offset,offset),radius.mul(radius))
+  .mul(step(.034,t)).mul(step(t,1.05)).mul(step(center.y.sub(1.45),positionWorld.y));
+ const lens=positionWorld.sub(cameraPosition);
+ return max(inside,step(dot(lens,lens),4.84)).mul(active).oneMinus();
 }

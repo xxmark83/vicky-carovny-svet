@@ -109,7 +109,10 @@ function createBatch(){
   }
   if(!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&Math.hypot(game.player.x-den.x,game.player.z-den.z)<42){
    if(!game.dragon.stage||game.dragon.shot&&!game.dragon.solved)
-    quad(corners(meetMira,0,1.68,1.45,scratch),tiles.shade,shade,.44);
+    {
+     const lift=calm?0:Math.sin(game.elapsed*2.9);
+     quad(corners(meetMira,0,1.73+.16*lift,1.54+.12*lift,scratch),tiles.shade,shade,.39-.055*lift);
+    }
    const t=game.chimes.shot?game.elapsed-game.chimes.shot.at:0;
    const hop=!calm&&game.chimes.shot?.returning&&t>2.1&&t<2.85;
    quad(corners(den,0,1.08,1.28,scratch),tiles.shade,shade,hop?.23:.5);
@@ -127,7 +130,7 @@ function createBatch(){
     const strength=1-THREE.MathUtils.smoothstep(arc.lift,0,r.lift*.85);
     if(strength<.02)continue;
     const center=offset(p,p.yaw,footSide(walker,i)*r.scale,(footBase(walker,i)+arc.z+r.toe)*r.scale);
-    quad(corners(center,p.yaw,wolf?.41:.47,wolf?.49:.59,scratch),tiles.shade,shade,.46*strength);
+    quad(corners(center,p.yaw,wolf?.42:.49,wolf?.51:.63,scratch),tiles.shade,shade,.55*strength*strength);
    }
   };
   const height=Math.max(0,game.player.y);

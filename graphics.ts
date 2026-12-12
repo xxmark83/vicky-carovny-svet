@@ -23,6 +23,7 @@ export function budgetRatio(profile:Profile, width:number, height:number, device
 export class ResolutionBudget {
  private elapsed=0;
  private count=0;
+ private slowFrames=0;
  private good=0;
  private bad=0;
  private warmup=2;
@@ -31,11 +32,14 @@ export class ResolutionBudget {
   if(this.warmup>0){this.warmup-=dt;return ratio;}
   this.elapsed+=Math.min(.25,dt);
   this.count++;
+  if(dt>1/40)this.slowFrames++;
   if(this.elapsed<2)return ratio;
   const ms=this.elapsed*1000/this.count;
-  this.elapsed=0;this.count=0;
-  this.good=ms<17.3?this.good+1:0;
-  this.bad=ms>19.5?this.bad+1:0;
+  // Repeated missed frames can be hidden by high-refresh bursts.
+  const uneven=this.slowFrames/this.count>=.15;
+  this.elapsed=0;this.count=0;this.slowFrames=0;
+  this.good=!uneven&&ms<17.3?this.good+1:0;
+  this.bad=uneven||ms>19.5?this.bad+1:0;
   const minimum=Math.min(max,profiles[profile].floor);
   if(this.bad>=2){
    this.bad=0;

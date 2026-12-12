@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {articulation} from './dialogue';
 import {useParty} from './partyModels';
 import {chimeColors,den} from './chimes';
 import {distance} from './map';
@@ -74,6 +75,7 @@ export function BellKeeper({game:g,calm}:{game:Game;calm:boolean}){
     actor.face.close.value=wiggle*pulse(t%3.8,.47,.69,.082);
     actor.face.joy.value=finish?1:0;
    }
+   f[5]=articulation(g,'Cink');
    f[0]=wiggle*(.09+.78*Math.max(0,Math.sin(t*3.1))**12);
    f[1]=wiggle*(.09+.72*Math.max(0,Math.sin(t*3.1-.6))**12);
    f[2]=wiggle*(s?Math.sin(age*2.35)*.79:Math.sin(t*1.41)*.32);

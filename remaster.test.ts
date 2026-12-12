@@ -1488,3 +1488,76 @@ test('observatories and lights have valid, bounded geometry on both budgets',()=
   }
  }
 });
+
+import {statSync} from 'node:fs';
+import {bloomGeometry} from './petals.ts';
+import {dialogue,articulation,voiceURL,StoryPlayer} from './dialogue.ts';
+import {voices} from './voiceClips.ts';
+
+test('animated wildflowers merge identical attribute sets and stay within the mobile budget',()=>{
+ const g=bloomGeometry();
+ assert.deepEqual(Object.keys(g.attributes).sort(),['color','normal','position']);
+ assert.equal(g.attributes.position.count,37*3);
+ for(const a of Object.values(g.attributes)){
+  assert.equal(a.count,g.attributes.position.count);assert.ok(a.array.every(Number.isFinite));
+ }
+ g.dispose();
+});
+test('resolution responds to recurring stutters but not single dropped frames',()=>{
+ for(const period of [5,90]){
+  let ratio=1.5;
+  const budget=new ResolutionBudget();
+  for(let i=1;i<=650;i++)ratio=budget.sample(i%period===0?.033:.011,ratio,1.5,'high');
+  if(period===5)assert.ok(ratio<1.5);else assert.equal(ratio,1.5);
+ }
+});
+test('all 22 recorded lines line up with their live subtitles in every story branch',()=>{
+ const files=new Set<string>();
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.mode='playing';
+  const inspect=(length:number)=>{
+   let previous='',end=0;
+   for(let i=0;i<length*100;i++){
+    g.elapsed=i/100;
+    const q=dialogue(g);assert.ok(q);
+    const {clip,line,age}=q;
+    if(previous!==clip.file){
+     assert.ok(Math.abs(age)<.011&&g.elapsed>=end-.01,line);
+     assert.ok(statSync('public'+voiceURL(clip)).size>5000);
+     assert.ok(Math.abs(clip.envelope.length*.04-clip.seconds)<.041);
+     assert.match(clip.envelope,/^[a-f0-9]+$/);
+     files.add(clip.file);previous=clip.file;end=clip.start+clip.seconds;
+    }
+    for(const who of ['Míra','Vikoušek','Vlk','Cink'] as const){
+     const value=articulation(g,who);
+     assert.ok(Number.isFinite(value)&&value>=0&&value<=1);
+     if(!line.startsWith(who+':')||age>=clip.seconds)assert.equal(value,0);
+    }
+   }
+   assert.ok(length>=end);
+  };
+  for(const ending of [false,true]){
+   g.dragon.shot={at:0,ending,yaw:0,released:false};inspect(ending?6.6:4.8);g.dragon.stop();
+   g.chimes.shot={at:0,yaw:0,returning:ending,beat:-1};inspect(5.8);g.chimes.shot=null;
+   g.lilies.solved=new Set(ending?[0,1,2]:[0]);
+   g.lilies.shot={at:0,index:0,yaw:0};inspect(5.8);g.lilies.shot=null;
+  }
+  g.trail.shot={at:0,yaw:0,splash:false,reply:false};inspect(6.4);g.trail.shot=null;
+  assert.equal(dialogue(g),null);
+ }
+ assert.equal(files.size,22);assert.equal(files.size,Object.keys(voices).length);
+});
+test('a late voice decode cannot speak after a skip or a pause',async t=>{
+ const g=new Game();g.mode='playing';g.dragon.shot={at:0,yaw:0,ending:false,released:true};
+ const track=new StoryPlayer();let starts=0;
+ t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)}));
+ const ctx={state:'running',decodeAudioData:async()=>({duration:2}),createBufferSource(){starts++;}} as unknown as AudioContext;
+ track.update(g,ctx,{} as AudioNode,true);
+ g.mode='paused';track.update(g,ctx,{} as AudioNode,true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(starts,0);assert.ok(!track.talking);
+ g.mode='playing';track.update(g,ctx,{} as AudioNode,true);
+ g.dragon.stop();track.update(g,ctx,{} as AudioNode,true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(starts,0);track.dispose();
+});

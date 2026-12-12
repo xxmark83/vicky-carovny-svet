@@ -269,3 +269,9 @@
 }
 .dragon-hint{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(385px,91vw);padding:7px 13px;border-radius:13px;font-size:13px;line-height:1.35;text-align:center;background:#103137ef;color:#fff4d8}
 @media(max-height:460px){.dragon-hint{font-size:11px;padding:4px 9px}}
+
+.right-stick .child-hud .bottom-controls,.right-stick .child-hud .actions{flex-direction:row-reverse}
+.right-stick .joy-zone{left:auto;right:0}
+.right-stick .child-hud .swap-stick svg{transform:rotate(180deg)}
+.joystick.floating,.joystick:active .joy-knob{will-change:transform}
+.small-copy a{color:inherit;text-underline-offset:2px}

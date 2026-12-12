@@ -24,6 +24,14 @@ function smile(cx:number,cy:number,front:number,width:number,amount:number):Shap
   return [u*cheek*.006,cheek*amount,.005*cheek];
  };
 }
+// Soft lower jaw mask in bind space. Nose, eyebrows and ears stay put.
+function jaw(cx:number,cy:number,front:number,w:number,amount:number):Shape{
+ return (x,y,z)=>{
+  const area=(1-ramp(Math.abs(x-cx),w*.54,w))*ramp(z,front-.082,front)
+   *ramp(y,cy-w,cy-.024)*(1-ramp(y,cy-.014,cy+.018));
+  return [0,-amount*area,-amount*.37*area];
+ };
+}
 const shapes:Partial<Record<Role,Shape[]>>={
  mira:starDragonRig(),owl:flightRig(true),sunbird:flightRig(false),
  fenek:[
@@ -43,9 +51,10 @@ const shapes:Partial<Record<Role,Shape[]>>={
   (_,y,z)=>{
    const throat=ramp(y,-.08,.06);
    return [0,-throat*(z-.12)*.17,throat*(y-.065)*.17];
-  }
+  },
+  jaw(-.011,.089,.294,.077,.025)
  ],
- wolf:[smile(-.109,.659,.515,.122,.028)],
+ wolf:[smile(-.109,.659,.515,.122,.028),jaw(-.109,.666,.53,.157,.052)],
  vicky:[
   (x,y,z)=>{
    const hair=ramp(-z,.19,.33)*ramp(y,1.12,1.33)*(1-ramp(y,1.43,1.94));
@@ -55,7 +64,7 @@ const shapes:Partial<Record<Role,Shape[]>>={
    const hem=ramp(y,.50,.61)*(1-ramp(y,.65,.84))*(1-ramp(Math.abs(x),.29,.34));
    return [x*hem*.12,hem*z*.09,-hem*.044];
   },
-  smile(-.002,1.295,.31,.06,.021)
+  smile(-.002,1.295,.31,.06,.021),jaw(-.002,1.295,.308,.085,.023)
  ],
  auri:[
   (x,y,z)=>{

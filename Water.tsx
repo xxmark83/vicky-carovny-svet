@@ -78,9 +78,14 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
    // sheets. The same ripples refract a narrow band of reflected sky.
    const filament=sin(sweep.mul(29).add(sin(y.mul(1.51).add(time.mul(6.7))).mul(.63)))
     .mul(.5).add(.5).pow(6).mul(stream);
-   const falls=low?whitewater:mix(whitewater.mul(vec3(.62,.88,1.04)),vec3(.91,1,1),
+   const falls=low?whitewater:mix(whitewater.mul(vec3(.51,.83,1.03)),vec3(.91,1,1),
     filament.mul(.55).add(foot.mul(.29)).add(line.mul(.14)));
-   m.colorNode=mix(shallow,falls,falling);
+   // Sunlit wavelets focus into a moving network in shallow water.
+   const cellEdge=wave.mul(fleck).add(current.mul(.52)).abs();
+   const caustics=smoothstep(.015,.126,cellEdge).oneMinus().mul(shallows)
+    .mul(sunlight).mul(surf.oneMinus()).mul(.38);
+   const clearPool=low?shallow:shallow.add(vec3(.36,.76,.53).mul(caustics));
+   m.colorNode=mix(clearPool,falls,falling);
    m.opacityNode=mix(flow.y.mul(clear).mul(-.28).add(.965),foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
    // A low-cost broken sky reflection also runs on the two lighter profiles.

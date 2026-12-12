@@ -1,3 +1,4 @@
+import {articulation} from './dialogue';
 import {blink} from './characterMotion';
 import {listen} from './wolfSong';
 import {MathUtils,Quaternion,Vector3} from 'three';
@@ -101,6 +102,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   scene.worldToLocal(b.Head.getWorldPosition(crown.position));
   crown.position.y+=.49;
  }
+ shape[3]=articulation(game,'Vikoušek');
  shape[2]=Math.max(joy,pet*.81,answer);
  if(actor.face){
   actor.face.joy.value=shape[2];
@@ -124,7 +126,16 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
   .12*(1-moving)-.13*moving);
  base(b.head);b.head.rotateY(turn*.75);
  b.head.rotateX(resting?.45:mood==='sniff'?.29:mood==='protect'?-.21:mood==='wait'?-.25:-.085-.12*pet-.64*song.howl-.11*song.answer);
- b.head.rotateZ(response.tilt+song.tip);
+ // A waiting guide turns one ear back towards the child. His breathing
+ // and tail settle independently of the captured locomotion tracks.
+ const waiting=game.dragon.active&&game.dragon.waiting||game.chimes.active&&game.chimes.waiting;
+ const listenBack=waiting&&!resting?(1-moving)*(1-pet):0;
+ const speak=articulation(game,'Vlk');
+ const sniff=mood==='sniff'&&!resting?(1-moving)*Math.pow(Math.max(0,Math.sin(t*2.7)),3):0;
+ b.head.rotateZ(response.tilt+song.tip+listenBack*.24*Math.sin(t*1.63));
+ b.head.rotateX(sniff*.117*Math.sin(16*t)-.066*speak+.016*Math.sin(t*2.6)*(1-moving));
+ actor.shape[1]=Math.max(speak,pet*.29,moving*.27*(.6+.4*Math.sin(t*7)));
+
  actor.shape[0]=Math.max(pet,mood==='happy'?1:0,song.answer);
  if(actor.face){
   actor.face.joy.value=actor.shape[0];
@@ -133,11 +144,14 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
  const wagRate=mood==='happy'||pet>0?10:4.7;
  const wag=Math.sin(t*wagRate);
  base(b.tail1);b.tail1.rotateY(wag*(resting?.08:mood==='happy'?.7:.24+pet*.37+.34*song.answer));
+ b.tail1.rotateX(.25*listenBack-.18*pet-.13*song.answer);
  base(b.tail2);b.tail2.rotateY(Math.sin(t*wagRate-.76)*(mood==='happy'?.39:.21));
  b.tail2.rotateX(.055*Math.sin(t*3.4-.54)+song.answer*.16);
  base(b.earL);base(b.earR);
  b.earL.rotateX(.18*song.answer-.23*song.howl+.056*Math.sin(2.4*t));
  b.earR.rotateX(.16*song.answer-.22*song.howl+.063*Math.sin(2.4*t-.73));
+ b.earL.rotateY(-.49*listenBack+.17*sniff);
+ b.earR.rotateX(.33*listenBack-.12*speak);
  b.earL.rotateZ(response.twitch-.35*song.ears+.26*pet+(resting?.14:0));
  b.earR.rotateZ(-.35*pet+.27*song.ears-Math.sin(t*4)*.04);
 }

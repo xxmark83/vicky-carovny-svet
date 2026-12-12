@@ -12,6 +12,15 @@ g.mode='playing';g.elapsed=18;
 assert.ok(validateSave(g.save()));
 const {cdp,run,wait,frame,errors,close}=await connect();
 const size=(width,height)=>cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+const dragStick=async right=>{
+ const {x,y}=await run("(()=>{const b=document.querySelector('.joystick').getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}})()");
+ assert.equal(x>(await run('innerWidth/2')),right);
+ await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ await cdp('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-22,y:y-25}]});
+ await wait("document.querySelector('.joy-knob').style.transform.includes('-')");
+ await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await wait("document.querySelector('.joy-knob').style.transform==='translate(0px, 0px)'");
+};
 const snap=async label=>{
  await frame(2);
  const shot=await cdp('Page.captureScreenshot',{format:'png'});
@@ -27,6 +36,15 @@ try{
  await cdp('Runtime.enable');await cdp('Page.enable');
  await size(390,844);
  await cdp('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:3});
+ // Observe real decoded playback, independent of the OS voice list.
+ await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`
+  window.testLines=[];
+  const start=AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start=function(...args){
+   const result=start.apply(this,args);
+   if(!this.loop&&this.buffer)window.testLines.push(this.buffer.duration);
+   return result;
+  };`});
  const local='vicky-forest-save-v1';
  const setup=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('vicky-quality-v21','low');localStorage.setItem('"+local+"',"+JSON.stringify(JSON.stringify(g.save()))+");"});
  await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/?backend='+(process.env.BACKEND==='webgl'?'webgl':'webgpu')});
@@ -41,14 +59,27 @@ try{
  await tap('.interact');
  await wait("!!document.querySelector('.reunion-line')");
  await snap('mira');
+ await wait("performance.getEntriesByType('resource').some(r=>r.name.endsWith('/voices/star0.mp3'))");
+ const played=await run('testLines');
+ console.log('Decoded audio durations',played.filter(n=>n>1.3&&n<1.6));
+ assert.ok(played.some(n=>Math.abs(n-1.442)<.065));
  await tap('.interact');
  await wait("!!document.querySelector('.dragon-dial')");
  await snap('stopa');
  await tap('.interact');
  await wait("document.querySelector('.dragon-hint')?.textContent.includes('Hledej stopu')");
  await snap('rada');
+ await dragStick(false);
+ await tap('[aria-label="Pauza"]');
+ await wait("!!document.querySelector('.swap-stick')");
+ await run("document.querySelector('.swap-stick').scrollIntoView({block:'center'})");
+ await frame(2);await tap('.swap-stick');
+ await wait("localStorage.getItem('vicky-stick')==='right'");
+ await run("document.querySelector('.modal .primary').scrollIntoView({block:'center'})");
+ await frame(2);await tap('.modal .primary');
+ await wait("!!document.querySelector('.mode-playing.right-stick')");
  await size(844,390);await frame(3);
- await snap('krajina');
+ await snap('krajina');await dragStick(true);
  await tap('.flight-switch');await wait("!!document.querySelector('.sky-dial')");
  await wait("!document.querySelector('.dragon-dial')");
  console.log('Touch, Míra, skipping, paw direction and flight transition passed.');

@@ -27,8 +27,12 @@ export function shadowRig(){
   light.position.copy(target.position).add(direction);
   target.updateMatrixWorld();
   // PCF kernel width in world units. Reduce acne without detaching feet.
-  shadow.radius=Math.min(3.1,Math.max(1.05,.049/texel));
-  shadow.normalBias=Math.min(.056,.013+texel*.45);
+  // Grazing sunlight gives longer penumbrae. Preserve the world-space
+  // footprint as the shadow atlas changes resolution.
+  const elevation=direction.y/Math.max(.001,direction.length());
+  const penumbra=.052+.079*(1-Math.max(0,elevation))**2;
+  shadow.radius=Math.min(4.35,Math.max(1.03,penumbra/texel));
+  shadow.normalBias=Math.min(.056,.010+texel*.42);
   shadow.bias=-.000085;
  };
 }

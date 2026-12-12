@@ -1,3 +1,4 @@
+import {StoryPlayer} from './dialogue';
 import {foxPhrase,hearBell,phraseStep,ringAt} from './chimeScore';
 import {coalesceSounds} from './soundDesign';
 import type {SoundEvent,SoundKind} from './soundDesign';
@@ -39,6 +40,7 @@ export class Sounds {
  if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});}
  private tone(f:number,delay:number,duration:number,level:number,type:OscillatorType='sine',end?:number,music=false){if(!this.ctx||!this.master)return;const c=this.ctx,t=c.currentTime+Math.max(0,delay),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,level),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect((music?this.band:this.effects)!);o.start(t);o.stop(t+duration+.03);o.onended=()=>{o.disconnect();g.disconnect();};}
  private percussion(delay:number,hat:boolean,accent=false){if(!this.ctx||!this.noise||!this.band)return;const c=this.ctx,t=c.currentTime+Math.max(0,delay),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;f.type='highpass';f.frequency.value=hat?6500:1400;g.gain.setValueAtTime(hat?.012:accent?.06:.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+(hat?.045:.12));s.connect(f);f.connect(g);g.connect(this.band);s.start(t);s.stop(t+.16);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
+ voice=true;private dialogue=new StoryPlayer();
  speaking=false;private focusUntil=0;private variation=0;private effectAt=new Map<SoundKind,number>();
  lilyNote(index:number){
   if(!this.enabled||!this.ctx||!this.effects||document.hidden||this.ctx.state!=='running')return;
@@ -53,7 +55,8 @@ export class Sounds {
   for(const event of coalesceSounds(events)){const previous=this.effectAt.get(event.kind)??-Infinity;if(now-previous<.065)continue;this.effectAt.set(event.kind,now);synthesizeEffect(this.ctx,this.effects,this.noise,event,this.variation++);}
  }
 
- tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.lilies.active>=0||['menu','intro','playing','won','building'].includes(g.mode));this.master.gain.setTargetAtTime(active?this.volume:0,now,.1);this.effects!.gain.setTargetAtTime(this.enabled?1.3:0,now,.04);this.band!.gain.setTargetAtTime(this.music?(this.speaking?.20:now<this.focusUntil?.48:g.mode==='building'?.55:.75):0,now,.08);
+ tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.lilies.active>=0||['menu','intro','playing','won','building'].includes(g.mode));this.dialogue.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0);
+ this.master.gain.setTargetAtTime(active?this.volume:0,now,.1);this.effects!.gain.setTargetAtTime(this.enabled?1.3:0,now,.04);this.band!.gain.setTargetAtTime(this.music?(this.speaking||this.dialogue.talking?.20:now<this.focusUntil?.48:g.mode==='building'?.55:.75):0,now,.08);
  this.rain?.gain.setTargetAtTime(atmosphereForWorld(g).rain*.018,now,.8);this.wind?.gain.setTargetAtTime(g.inCave?.012:g.flying?.025:.012,now,.5);
  if(now>=this.waterUpdate&&this.waterPosition&&this.waterFilter){
   this.waterUpdate=now+.10;
@@ -103,5 +106,5 @@ export class Sounds {
  if(!this.enabled||!active||g.mode!=='playing')return;
  if(!g.inCave&&now>this.nextBird){this.nextBird=now+6+Math.random()*8;this.tone(1600,0,.16,.025,'sine',2300);this.tone(2100,.24,.2,.02,'sine',1400);}
  if(!g.inCave&&now>this.nextWing){this.nextWing=now+2.8;this.tone(85,0,.35,.012,'triangle',55);this.tone(95,.45,.35,.01,'triangle',60);}}
- dispose(){void this.ctx?.close();this.ctx=null;this.wasActive=false;}
+ dispose(){this.dialogue.dispose();void this.ctx?.close();this.ctx=null;this.wasActive=false;}
 }

@@ -1,0 +1,16 @@
+Vikoušek a kouzelný svět • České hlasy
+Původní české dialogy hry byly syntetizovány lokálně pomocí Piper 1.9.1.
+Pro různé postavy jsme upravili výšku, rytmus, pauzy a hlasitost.
+V této složce jsou hotové zvukové nahrávky. Modely zůstávají u svých autorů.
+
+Kasandra • Ondřej Šimek
+https://huggingface.co/ondrazarici/Cassandra-Kasandra-piper-cz
+https://huggingface.co/rhasspy/piper-voices/tree/main/cs/cs_CZ/kasandra/medium
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Jirka • OHF Voice
+https://huggingface.co/rhasspy/piper-voices/tree/main/cs/cs_CZ/jirka/medium
+https://github.com/OHF-Voice/voice-datasets
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/

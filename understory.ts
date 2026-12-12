@@ -12,6 +12,23 @@ export function understory(low:boolean){
   m.beam(p,[1.34*x,-.05,1.34*z],.099,'#563829');
   m.piece('stone',[p[0],.115,p[2]],[.44,.15,.41],'#668731');
   for(let j=0;j<(low?6:15);j++)m.leaf(p,a+j*2.39,.26+r()*.49,.14+r()*.43,.065,j%2?'#3d8449':'#99b541',.145);
+  // Three fans of folded sword ferns grow from shaded roots, with
+  // sparse bluebell spikes catching sunlight above them.
+  if(!low){
+   const b:Point3=[x*1.35,.025,z*1.35];
+   for(let j=0;j<8;j++){
+    const angle=a-1.6+j*.43;
+    m.leaf(b,angle,.4+.16*Math.cos(j),.25+.32*Math.sin(j*.42),.095,j%2?'#549e54':'#278265',.21);
+   }
+   if(k%2===0){
+    const top:Point3=[x*1.43,.75,z*1.43];
+    m.beam(b,top,.026,'#499357');
+    for(let n=0;n<3;n++){
+     const flower:Point3=[top[0]+z*(n%2?.07:-.07),top[1]-n*.108,top[2]+x*.07];
+     m.piece('gem',flower,[.084,.13,.087],n?'#9386fd':'#e0c3ff',0,0,n%2?.42:-.42);
+    }
+   }
+  }
   if(k%2===0)continue;
   for(let j=0;j<3;j++){
    const h=.208+j*.091;

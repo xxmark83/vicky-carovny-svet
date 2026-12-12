@@ -1,6 +1,27 @@
-# Vikoušek a kouzelný svět — 3.36.0
+# Vikoušek a kouzelný svět — 3.37.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.37.0 · Hlasy kouzelného světa
+
+U brány můžeš oslovit Míru nebo Cinka. České hlasy mají také shledání u vody s Pírkem a probuzení leknínů. Když přerušíš příběh nebo hru pozastavíš, zastaví se i hlas. V pauze lze vypnout **Hlasovou pomoc** a přesunout **Joystick** vpravo. Nastavení se ukládá na zařízení.
+
+### Fáze 20 · Les, voda a kamera
+
+- Překážky před hrdinou se ořezávají v prostoru mezi ním a kamerou. Odpadá viditelný bodkovaný vzor. Květiny se při detailních záběrech sklánějí. Aktivní znamení u studánky zůstává čitelné i v záhonu.
+- U kořenů rostou kapradiny a zvonky. Šířka polostínu reaguje na výšku slunce, kontaktní stín na došlap a na výšku Míry. U vybraných tůní WebGPU High a vyšší zohledňuje úhel pohledu při deformaci odrazu. Mělčiny mají pohyblivou světelnou kresbu. Jde o výtvarnou aproximaci.
+- Původní tři druhy stromů mají ve vzdálené variantě 140 trojúhelníků místo 254. Model zblízka zůstal stejný. Pro přegenerování použij `npm run assets:build`.
+
+### Fáze 21 · Hlasy a animace
+
+- 22 originálních replik ve čtyřech příběhových sekvencích. Čeština je syntetizovaná lokálně pomocí Piper. Podklady, autorství a licence jsou v [přehledu hlasů](public/voices/CREDITS.txt). Uživatelé neposílají zvuk ani text do externí služby. Starší hlasové rady mimo tyto scény dál používají český hlas v zařízení.
+- Zvuk se dekóduje přes Web Audio. Animace úst čtyř stávajících modelů z Meshy využívá amplitudu uloženou po 40 ms. Při změnách délky audia aktualizuj obálku v `voiceClips.ts`. Pohyb je odvozený od hlasitosti. Nejde o přesné rozlišení hlásek. Vlk při čekání natáčí uši, zvedá čenich a reaguje ocasem.
+
+### Fáze 22 · Ovládání a výkon
+
+- Dotykový ovladač aktualizuje přímo dva posuny, používá původní citlivost a uvolní se i při otočení obrazovky. Nastavení strany nemění směr pohybu. Adaptivní rozlišení reaguje i na pravidelné propady při dobrém průměru. Při krátkém dialogu se nemění. Cinematic Extreme má stále pevný profil.
+- Polní květina má 37 trojúhelníků oproti původním 57. Kontrola všech atributů geometrie je součástí `npm test`. Další kontroly spustíš příkazy `npm run test:assets`, `npm run build`, `node --import tsx qa/dragon.mjs`, `node --import tsx qa/sky-sim.mjs` a `node --import tsx qa/replay.mjs /tmp/ref336`. Poslední příkaz vyžaduje samostatnou kopii verze da99a7b se závislostmi.
+- Použij samostatný lokální server a prázdný profil Chromia pro dotykový test podle verze 3.36.0 níže. Test navíc kontroluje skutečné přehrání audia a obě strany joysticku. Video z `qa/trail.mjs` používá skutečné události a časy dialogů v simulaci. Zvuk se skládá přes OfflineAudioContext. Testovací sestavení s `VICKY_LAB=1` není určeno k publikaci.
 
 ## Verze 3.36.0 · Dračí hvězda
 

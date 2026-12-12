@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {jewels,meetMira,starRoute} from './dragon';
+import {articulation} from './dialogue';
 import {poseDragon} from './dragonMotion';
 import {useParty} from './partyModels';
 import {ease,pulse,shortest} from './wolfSong';
@@ -43,7 +44,7 @@ function Mira({game:g,calm}:Props){
   const orb=aura.current!;
   orb.position.set(0,.01,-.48);
   orb.scale.setScalar(1.74+.34*high);
-  if(actor)poseDragon(actor,t,high,ending?1:s?ease(now/2):.28,calm);
+  if(actor)poseDragon(actor,t,high,ending?1:s?ease(now/2):.28,calm,articulation(g,'Míra'));
  });
  return <group ref={ref} visible={false}>
   <sprite ref={aura}><spriteMaterial map={glow} depthWrite={false} color="#ffcb56" transparent opacity={.49} blending={T.AdditiveBlending}/></sprite>
@@ -79,6 +80,8 @@ function Stones({game:g,calm}:Props){
    base.visible=!tmp;
    const flash=calm||tmp||q.lastStone!==i?0:pulse(g.elapsed-q.lastChime,0,.98,.31);
    const light=glyph.material as T.MeshBasicMaterial;
+   // Keep the requested sign legible over the tall flower beds.
+   light.depthTest=!current||distance(g.player,p)>9||tmp;
    light.color.setScalar(current?1.63:chosen?1.06:.45);
    glyph.position.y=(current?1.52:chosen?.66:.87)+(current?Math.sin(4.3*t)*.144:0)+flash*1.21;
    glyph.quaternion.copy(camera.quaternion);
@@ -91,7 +94,7 @@ function Stones({game:g,calm}:Props){
  });
  return <>{pads.map(({tile,mark},i)=><group visible={false} key={i} ref={r=>{refs.current[i]=r;}}>
   <mesh geometry={tile} receiveShadow><meshStandardMaterial vertexColors metalness={.24} roughness={.37}/></mesh>
-  <mesh geometry={mark}><meshBasicMaterial vertexColors/></mesh>
+  <mesh geometry={mark} renderOrder={4}><meshBasicMaterial vertexColors transparent depthWrite={false}/></mesh>
   <mesh rotation-x={-Math.PI/2} position-y={.135}>
    <torusGeometry args={[1.02,.054,6,40]}/><meshBasicMaterial color={jewels[i]??'#a7ffff'} transparent depthWrite={false}/>
   </mesh>

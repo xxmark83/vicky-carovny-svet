@@ -101,7 +101,7 @@ try{
    qa.chimes.step=4;qa.cameraYaw=0;qa.wolfHeading=Math.PI;
   }
   qa.soundQueue.clear();
-  window.film=[];window.events=[];window.log=[];window.samples=[];
+  window.film=[];window.events=[];window.log=[];window.samples=[];window.dub=[];
   const draw=document.createElement('canvas'),source=document.querySelector('canvas');
   draw.width=960;draw.height=540;
   const ctx=draw.getContext('2d');
@@ -173,6 +173,11 @@ try{
     for(let i=0;i<2;i++)sim(1/32,{x:0,z:cut?-1:0,jump:frame===58&&i===0,
      attack:false,magic:frame===46&&i===0,interact:frame===0&&i===0});
    }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
+   if(${dragon}){
+    const cue=dialogue(qa);
+    if(cue&&dub.at(-1)?.file!==cue.clip.file)
+     dub.push({file:cue.clip.file,url:voiceURL(cue.clip),frame,age:cue.age,line:cue.line});
+   }
    for(const event of qa.soundQueue.drain())events.push({event,frame});
    log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${dragon}?[qa.dragon.stage,!!qa.dragon.shot]:${sky}?[qa.flightRings.size,qa.sky.course]:${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
@@ -189,8 +194,9 @@ try{
   const frames=await run('film.slice('+i+','+end+')');
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
- const report=await run('({events,log,stage:qa.lantern?.stage})');
+ const report=await run('({events,log,dub,stage:qa.lantern?.stage})');
  if(dragon){
+  assert.deepEqual(report.dub.map(v=>v.file),['star3','star4','star6']);
   assert.deepEqual(report.log[0].slice(8),[6,false]);
   assert.ok(report.log.some(x=>x[8]===7&&x[9]));
   assert.deepEqual(report.log.at(-1).slice(8),[7,false]);
@@ -251,6 +257,12 @@ try{
   for(let i=0;i<noise.length;i++){seed=(seed*16807)%2147483647;noise[i]=seed/1073741824-1;}
   events.forEach(({event,frame},i)=>synthesizeEffect(ac,ac.destination,buffer,event,i,frame/${fps}));
   if(${chimes})for(let i=0;i<16;i++)foxPhrase(ac,ac.destination,qa.desert,true,i,1.2+i*phraseStep);
+  for(const cue of dub){
+   const buffer=await ac.decodeAudioData(await (await fetch(cue.url)).arrayBuffer());
+   const source=ac.createBufferSource(),gain=ac.createGain();
+   gain.gain.value=.83;source.buffer=buffer;source.connect(gain);gain.connect(ac.destination);
+   source.start(cue.frame/${fps}-cue.age);
+  }
   return [...(await ac.startRendering()).getChannelData(0)];
  })()`);
  await writeFile(dir+'/sound.raw',Buffer.from(new Float32Array(samples).buffer));
