@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
+    "lint": "tsc --noEmit && node qa/lint-render.mjs",
+    "test:performance": "node --import tsx --test --test-isolation=none performance.test.ts",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --import tsx --test --test-isolation=none game.test.ts remaster.test.ts performance.test.ts",
     "assets:build": "node scripts/build-forest-assets.mjs",
