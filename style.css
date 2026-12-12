@@ -196,7 +196,8 @@
 }
 
 /* The speaker stays with the subtitle on touch screens as well. */
-.app .game-message.gift-line{background:linear-gradient(110deg,#133d36f7,#102b38f7);border:1px solid #ffc97899;box-shadow:0 6px 24px #0f231e44;color:#fff4d8;text-align:center;line-height:1.42}
-.gift-line b{display:block;color:#ffda8b;font-size:.92em;letter-spacing:.12em;text-transform:uppercase}
-@media(min-width:700px){.app .game-message.gift-line{font-size:15px;max-width:min(620px,60vw);padding:10px 24px;bottom:15px}}
+.app .game-message.gift-line{bottom:auto;flex-direction:column;gap:3px;background:linear-gradient(110deg,#133d36f7,#102b38f7);border:1px solid #ffc97899;box-shadow:0 6px 24px #0f231e44;color:#fff4d8;text-align:center;line-height:1.42}
+.app .gift-line span{font-size:inherit;display:block;overflow:visible}
+.app .gift-line b{display:block;color:#ffda8b;font-size:.92em;letter-spacing:.12em;text-transform:uppercase}
+@media(min-width:700px){.app .game-message.gift-line{font-size:15px;max-width:min(620px,60vw);padding:10px 24px;bottom:auto}}
 @media(max-width:699px){.app .game-message.gift-line{font-size:12px;max-width:90%;width:max-content}}
