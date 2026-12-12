@@ -7,7 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {wolfResponse} from '../lantern.ts';
 import {Game} from '../game.ts';
 import {prepareParty,instance} from '../partyModels.ts';
-import {poseVicky,poseWolf,poseGuardian,poseAuri} from '../partyMotion.ts';
+import {poseVicky,poseWolf,scarfPin,poseGuardian,poseAuri} from '../partyMotion.ts';
 
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
@@ -31,6 +31,8 @@ for(const [role,clips] of Object.entries(names)){
  }
  const g=new Game(),tool=new Group(),crown=new Group();
  g.mode='playing';rig.scene.add(tool,crown);
+ const owner=new Group(),pin=new Vector3(),reference=new Vector3();
+ owner.add(rig.scene);
  const bounds=new Box3();
  const foot=new Vector3(),first=new Vector3();
  let motion=0;
@@ -53,6 +55,20 @@ for(const [role,clips] of Object.entries(names)){
    mesh.skeleton?.update();
   }
   pose();
+  if(role==='wolf'){
+   scarfPin(rig,pin);reference.copy(pin);
+   assert.ok(pin.z>.06&&pin.z<.91&&pin.y>.33&&pin.y<1.53,'invalid scarf pin '+pin.toArray());
+   owner.position.set(45,28,-170);owner.rotation.y=f*.321;
+   scarfPin(rig,pin);
+   assert.ok(reference.distanceTo(pin)<.00001,'scarf drifts with world pose');
+   owner.position.set(0,0,0);owner.rotation.y=0;owner.updateMatrixWorld(true);
+  }
+  if(role==='wolf'||role==='vicky'){
+   assert.notEqual(rig.face,duplicate.face);
+   assert.ok(rig.face.close.value>=0&&rig.face.close.value<=1);
+   assert.ok(rig.face.joy.value>=0&&rig.face.joy.value<=1);
+   assert.equal(duplicate.face.close.value,0);
+  }
   if(f%8===0){
    const initial=mesh.getVertexPosition(124,new Vector3());
    pose();

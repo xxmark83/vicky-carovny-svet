@@ -1,13 +1,8 @@
 import {MathUtils} from 'three';
 import {StoryMesh,type Point3} from './storybookMesh';
 
-export const gladeRadius=16.5;
-export const glades=[
- {x:4.08,z:7.54,yaw:-1.07},
- {x:-5.7,z:-26,yaw:1.04},
- {x:56.3,z:-224.7,yaw:.98},
- {x:141,z:-310,yaw:.89}
-];
+import {gladeRadius} from './wolfSong';
+export {gladeRadius,glades} from './wolfSong';
 
 // All body parts are in metres, facing +Z. Split only at moving joints.
 export function hartMeshes(){

@@ -34,11 +34,30 @@ try{
  await run("document.querySelector('.primary.start').click()");
  await wait("!!document.querySelector('.mode-playing')");
  await wait("!!document.querySelector('.joystick')");
+ if(process.env.CHECK_SONG){
+  await wait("!!document.querySelector('.wolf-song')");
+  const song=await run(`(()=>{
+   const el=document.querySelector('.wolf-song'),r=el.getBoundingClientRect();
+   const other=[...document.querySelectorAll('button,.joystick')].filter(o=>o!==el).filter(o=>{
+    const a=o.getBoundingClientRect();
+    return a.width&&a.height&&a.bottom>r.top&&a.top<r.bottom&&a.left<r.right&&a.right>r.left;
+   }).map(o=>o.className);
+   return {x:r.x+r.width/2,y:r.y+r.height/2,other};
+  })()`);
+  assert.deepEqual(song.other,[]);
+  await snap('offer');
+  await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:song.x,y:song.y}]});
+  await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await wait("!!document.querySelector('.wolf-song.singing')&&!!document.querySelector('.gift-line')");
+  await snap('song');
+  console.log('Singing from the touch button, no overlapping controls');
+ }
  const point=await run("(()=>{const r=document.querySelector('.joystick').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
  assert.ok(point.x>0&&point.y<844);
  const touch=(type,touchPoints)=>cdp('Input.dispatchTouchEvent',{type,touchPoints});
  await touch('touchStart',[point]);
  await touch('touchMove',[{...point,y:point.y-40}]);
+ if(process.env.CHECK_SONG)await wait("!document.querySelector('.wolf-song.singing')");
  await snap('touch');
  await touch('touchEnd',[]);
  await run("document.querySelector('button[aria-label=Pauza]').click()");

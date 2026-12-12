@@ -670,3 +670,138 @@ test('workshop mechanisms clear the route and calm motion remains continuous',()
   assert.equal(windAngle(t,i,false),windAngle(t,i,false));
  }
 });
+
+import {listen,songLength} from './wolfSong.ts';
+import {songCamera} from './songCamera.ts';
+const clearings=[[0,12],[0,-22],[60.8,-222],[144,-310]];
+function reachClearing(g:Game,i:number){
+ if(i===1)g.enemies[0].hp=0;
+ const [x,z]=clearings[i];
+ g.mode='playing';g.walking=false;
+ Object.assign(g.player,{x,z,y:0,yaw:Math.PI,vy:0});
+ Object.assign(g.wolf,{x:x-1.6,z:z+.58,yaw:Math.PI});
+ g.wolfHeading=Math.PI;g.wolfMood='follow';g.wolfMoodTime=0;
+ g.guide.until=0;
+ assert.equal(g.song.offer(g),i);
+}
+
+test('wolf song survives the opening guide and gives control back at every clearing',()=>{
+ const g=new Game();
+ for(const i of [1,3,2,0]){
+  reachClearing(g,i);g.guide.opening=true;g.guide.idle=11.6;g.friendIdle=7.85;
+  g.song.toggle(g);
+  const oldX=g.player.x,oldZ=g.player.z,elapsed=g.elapsed;
+  for(let n=0;n<118;n++){
+   g.update(.05,idle());
+   if(n<110)assert.ok(g.song.shot,'cut short at '+i+' '+n);
+   if(n===23){
+    assert.ok(listen(g,g.elapsed).howl>.94);
+    g.mode='paused';g.update(.05,{...idle(),x:1});
+    assert.ok(Math.abs(g.elapsed-elapsed-1.2)<1e-6);
+    assert.ok(g.song.shot);g.mode='playing';
+   }
+  }
+  assert.equal(g.player.x,oldX);assert.equal(g.player.z,oldZ);
+  assert.equal(g.song.shot,null);
+  assert.ok(g.song.notes.has(i));
+  const queue=g.soundQueue.drain();
+  assert.equal(queue.filter(s=>s.kind==='howl').length,1);
+  assert.equal(queue.filter(s=>s.kind===(i===0?'chorus':'chime')).length,1);
+ }
+ assert.equal(g.song.complete,true);
+ const h=new Game(g.save());
+ assert.equal(h.song.shot,null);assert.equal(h.song.complete,true);
+ reachClearing(h,0);h.interact();
+ assert.ok(h.petTime>0&&h.soundQueue.drain().some(s=>s.kind==='chorus'));
+});
+
+test('wolf song is optional, resumable in any order and never grants duplicate notes',()=>{
+ const g=new Game();
+ const order=(ids:number[]):number[][]=>ids.length===0?[[]]:ids.flatMap(i=>order(ids.filter(j=>i!==j)).map(p=>[i,...p]));
+ const orders=order([0,1,2,3]);assert.equal(orders.length,24);
+ for(const path of orders){
+  g.song.notes.clear();
+  for(const [j,i] of path.entries()){
+   reachClearing(g,i);
+   for(let twice=0;twice<2;twice++){
+    g.song.toggle(g);g.elapsed+=2.2;
+    g.song.tick(g,idle());g.song.tick(g,idle());
+    const queue=g.soundQueue.drain();
+    assert.deepEqual(queue.map(s=>s.kind),['howl',j===3?'chorus':'chime']);
+    assert.ok(validateSave(g.save()));
+    assert.equal(g.song.notes.size,j+1);
+    g.song.toggle(g);
+   }
+  }
+  assert.equal(g.song.complete,true);
+ }
+ const save=g.save();
+ for(const notes of [[-1],[4],[0,0],[.5],null,'1',{}])assert.equal(validateSave({...save,notes}),false);
+ delete save.notes;
+ assert.ok(validateSave(save));assert.equal(new Game(save).song.notes.size,0);
+});
+
+test('wolf song interruption preserves controls, the guide, higher priority interactions and progress',()=>{
+ const g=new Game();
+ for(const input of [{x:-.12},{z:1},{turn:-1},{jumpTap:true},{jump:true},{magicTap:true},
+  {attackTap:true},{magic:true},{attack:true},{interact:true}]){
+  reachClearing(g,0);g.song.toggle(g);g.elapsed+=1;g.song.tick(g,{...idle(),...input});
+  assert.equal(g.song.shot,null);
+  assert.equal(g.song.notes.size,0);
+ }
+ g.song.toggle(g);g.cameraYaw+=.05;g.song.tick(g,idle());assert.equal(g.song.shot,null);
+ g.song.toggle(g);g.elapsed+=2.12;g.song.tick(g,idle());g.update(.05,{...idle(),z:-1});
+ assert.equal(g.song.shot,null);assert.deepEqual([...g.song.notes],[0]);assert.ok(g.walking);
+ reachClearing(g,0);g.song.toggle(g);g.toggleFlight();assert.equal(g.song.shot,null);
+ for(const blocked of [{inCave:true},{desert:true},{flying:true},{landing:true},{mode:'building'},{mode:'menu'},
+  {attackTime:.2},{swordHeld:true},{petTime:1},{hurtFlash:.5},{walking:true}]){
+  const h=new Game(undefined,blocked.desert?'desert':'forest');h.mode='playing';
+  if(!blocked.desert)Object.assign(h,blocked);h.song.toggle(h);assert.equal(h.song.shot,null);
+ }
+ const h=new Game();reachClearing(h,0);h.song.toggle(h);
+ Object.assign(h.enemies[0],{x:h.player.x+3,z:h.player.z});h.song.tick(h,idle());assert.equal(h.song.shot,null);
+ h.song.toggle(h);assert.equal(h.song.shot,null);
+});
+
+test('wolf song lenses keep their targets in front, with continuous aiming outside the cut',()=>{
+ const g=new Game();
+ for(let i=0;i<4;i++)for(const portrait of [true,false]){
+  reachClearing(g,i);g.song.toggle(g);
+  const s=g.song.shot!;
+  let prev:ReturnType<typeof songCamera>=null;
+  for(let frame=0;frame<348;frame++){
+   g.elapsed=s.at+frame*songLength/348;
+   const cam=songCamera(g,portrait)!;
+   assert.ok(Number.isFinite(cam.x+cam.y+cam.z+cam.lookY));
+   assert.ok(cam.y>=g.floor(cam)+1.13&&cam.mix>=0&&cam.mix<=1);
+   if(prev&&prev.close===cam.close)assert.ok(Math.hypot(cam.x-prev.x,cam.z-prev.z)<.06);
+   const pose=listen(g,g.elapsed);
+   assert.ok(pose.weight>=0&&pose.weight<=1&&Number.isFinite(pose.target));
+   prev=cam;
+  }
+  g.song.stop();
+ }
+});
+
+test('wolf song has four distinct replies, a bounded cadence and one gamepad edge',()=>{
+ const pad={axes:[0,0,0,0],buttons:Array.from({length:10},(_,i)=>({pressed:i===5}))} as Gamepad;
+ const hit=blendPad(idle(),pad,0);assert.ok(hit.song&&!blendPad(idle(),pad,hit.buttons).song);
+ const notes=glades.map((_,animal)=>soundLayers({kind:'chime',animal})[0].from);
+ assert.equal(new Set(notes).size,4);
+ for(const kind of ['howl','chime','chorus'] as const)for(let animal=0;animal<4;animal++){
+  const layers=soundLayers({kind,animal});
+  assert.ok(layers.every(l=>l.length>0&&l.gain>0&&l.gain<.13&&l.at+l.length<2&&
+    l.from>0&&l.to>0&&(l.attack??.007)<.45*l.length));
+ }
+});
+
+test('wolf song waits for the grove guardian and returns once freed',()=>{
+ const g=new Game();g.mode='playing';
+ Object.assign(g.player,{x:0,z:-22});
+ Object.assign(g.wolf,{x:-1.6,z:-21.42});
+ assert.equal(g.song.offer(g),-1);
+ g.song.toggle(g);assert.equal(g.song.shot,null);
+ g.enemies[0].hp=0;
+ assert.equal(g.song.offer(g),1);
+ g.song.toggle(g);assert.ok(g.song.shot);
+});

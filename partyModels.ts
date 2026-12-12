@@ -1,3 +1,4 @@
+import {partyFace} from './partyFace';
 import {createContext,useContext,useEffect,useState} from 'react';
 import {AnimationMixer,BufferAttribute,MathUtils,Mesh,SkinnedMesh} from 'three';
 import type {AnimationAction,Bone,MeshStandardMaterial} from 'three';
@@ -12,7 +13,17 @@ const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
 // relative deltas once, then animate only the few weights on each instance.
+// Lift the mouth corners without scaling the head, nose or teeth.
+function smile(cx:number,cy:number,front:number,width:number,amount:number):Shape{
+ return (x,y,z)=>{
+  const u=(x-cx)/width;
+  const cheek=ramp(z,front-.05,front)*ramp(Math.abs(u),.16,.88)*(1-ramp(Math.abs(u),1,1.68))
+   *(1-ramp(Math.abs(y-cy),.015,.084));
+  return [u*cheek*.006,cheek*amount,.005*cheek];
+ };
+}
 const shapes:Partial<Record<Role,Shape[]>>={
+ wolf:[smile(-.109,.659,.515,.122,.028)],
  vicky:[
   (x,y,z)=>{
    const hair=ramp(-z,.19,.33)*ramp(y,1.12,1.33)*(1-ramp(y,1.43,1.94));
@@ -21,7 +32,8 @@ const shapes:Partial<Record<Role,Shape[]>>={
   (x,y,z)=>{
    const hem=ramp(y,.50,.61)*(1-ramp(y,.65,.84))*(1-ramp(Math.abs(x),.29,.34));
    return [x*hem*.12,hem*z*.09,-hem*.044];
-  }
+  },
+  smile(-.002,1.295,.31,.06,.021)
  ],
  auri:[
   (x,y,z)=>{
@@ -95,11 +107,13 @@ export function instance(asset:GLTF,role:Role){
  }
  const separate=role==='sprig'||role==='panda';
  if(separate)surface.material=(surface.material as MeshStandardMaterial).clone();
+ const face=role==='wolf'||role==='vicky'?partyFace(surface.material as MeshStandardMaterial,role==='wolf'):null;
+ if(face)surface.material=face.material;
  const material=surface.material as MeshStandardMaterial;
- return {role,scene,mixer,bones,actions,material,shape:surface.morphTargetInfluences??[],dispose(){
+ return {role,scene,mixer,bones,actions,material,face,surface,shape:surface.morphTargetInfluences??[],dispose(){
   mixer.stopAllAction();mixer.uncacheRoot(scene);
   if(surface instanceof SkinnedMesh)surface.skeleton.dispose();
-  if(separate)material.dispose();
+  if(separate||face)material.dispose();
  }};
 }
 export type PartyModel=ReturnType<typeof instance>;

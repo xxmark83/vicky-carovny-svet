@@ -1,6 +1,23 @@
-# Vikoušek a kouzelný svět — 3.27.0
+# Vikoušek a kouzelný svět — 3.28.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.28.0 · Čtyři tóny pro vlka
+
+U brány se zastav poblíž jelena se zlatým parožím a vyber **Zpívat s vlkem**, stiskni **V** nebo pravé horní tlačítko **RB** na gamepadu. Počkej, až jelen odpoví. Na vlkově šátku se rozzáří kamínek. Další tóny najdeš v háji, u mostu a u vodopádu. Polohy i zbývající tóny najdeš na mapě (**M**). Až bude píseň celá, můžeš si ji poslechnout znovu při pohlazení vlka.
+
+- Zpěv je dobrovolný. Pokud je blízko strážce, nejprve mu pomoz. Písnička funguje i v libovolném pořadí a opakování nepřidává další kamínek. Ovládání cesty, soubojů, letu a pohlazení zůstává stejné.
+- Vlk nastraží uši, otočí hlavu a odpoví jelenovi. Oba společníci dostali mrkání a úsměv. Výraz využívá původní kostru, lokální deformaci a barevnou vrstvu na stávajícím povrchu obličeje. Tóny a jejich ozvěna vznikají ve Web Audio.
+- Záběr zruší pohyb, otočení kamery, skok, akce nebo opětovná volba zpěvu. Pauza zastaví herní hodiny. Při omezení efektů zůstává běžná kamera. Ukládají se pouze tóny, které už dostaly odpověď. Starší pozice jsou kompatibilní.
+- Při úpravě modelu vlka zkontroluj polohu očí a vrcholy 10172 a 1459 ve švu šátku. Test póz kontroluje také uchycení ozdoby při změně polohy a natočení celého modelu.
+
+Kontrola v lokálním testovacím sestavení s `VICKY_LAB=1` používá verzi stránky bez HUD. Ukázka finále začíná s dalšími třemi tóny v uloženém stavu. Mobilní kontrola běží nad běžným produkčním sestavením v čistém profilu prohlížeče.
+
+```sh
+CHORUS=1 POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/pisen 3082 webgpu ultra gate hart bank bridge fern pair pet
+CDP_PORT=9361 node qa/trail.mjs /tmp/duet 3082 entrance webgpu 72 duet
+CHECK_CAST=1 CHECK_SONG=1 OUT=/tmp/dotyk CDP_PORT=9365 node qa/mobile.mjs 3083
+```
 
 ## Verze 3.27.0 · Živé údolí
 

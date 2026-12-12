@@ -201,3 +201,14 @@
 .app .gift-line b{display:block;color:#ffda8b;font-size:.92em;letter-spacing:.12em;text-transform:uppercase}
 @media(min-width:700px){.app .game-message.gift-line{font-size:15px;max-width:min(620px,60vw);padding:10px 24px;bottom:auto}}
 @media(max-width:699px){.app .game-message.gift-line{font-size:12px;max-width:90%;width:max-content}}
+
+/* The optional song sits above the familiar heart button. */
+.wolf-song{position:absolute;z-index:6;left:50%;bottom:max(94px,calc(env(safe-area-inset-bottom) + 72px));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:8px 15px;border-radius:26px;border:1.5px solid #f9d890;background:linear-gradient(115deg,#113e38f7,#183646f5);box-shadow:0 3px 14px #1830264d,inset 0 0 12px #fff3af12;color:#fff4d6;font-weight:750;font-size:14px;white-space:nowrap;touch-action:manipulation}
+.wolf-song.singing{background:#123332dc;border-color:#ffffff69}
+.wolf-song svg{color:#ffdc95}.wolf-song kbd{border:1px solid #ffdfa766;border-radius:6px;padding:2px 6px;font:inherit;font-size:12px}
+.wolf-song:hover,.wolf-song:focus-visible{outline:2px solid #fff3bb;outline-offset:3px}
+.song-notes{display:flex;gap:4px;padding:0 2px}
+.song-notes i{width:8px;height:8px;border:1px solid #ffe6afaf;border-radius:2px;transform:rotate(45deg);background:#ffffff0b}
+@media(pointer:coarse),(max-width:760px){.wolf-song kbd{display:none}}
+@media(max-width:600px) and (orientation:portrait){.wolf-song{bottom:max(164px,calc(env(safe-area-inset-bottom) + 150px));font-size:13px}}
+@media(max-height:500px) and (orientation:landscape){.wolf-song{bottom:68px;font-size:12px;min-height:39px;padding:6px 12px}}

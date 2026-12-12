@@ -7,7 +7,7 @@ export function updatePersonality(g:Game,dt:number){
   return;
  }
  const safe=!g.enemies.some(e=>e.hp>0&&distance(e,g.player)<13)&&!g.crowd.some(e=>e.hp>0&&!e.air&&distance(e,g.player)<6);
- const idle=!g.walking&&!g.flying&&!g.landing&&g.player.y===0&&g.attackTime===0&&!g.swordHeld&&!g.petTime&&g.guide.until<=g.elapsed;
+ const idle=!g.song.shot&&!g.walking&&!g.flying&&!g.landing&&g.player.y===0&&g.attackTime===0&&!g.swordHeld&&!g.petTime&&g.guide.until<=g.elapsed;
  g.friendIdle=idle&&safe?g.friendIdle+dt:0;
 
  if(g.friendIdle>8&&g.friendIdle<11&&g.wolfMoodTime===0){g.wolfMood='roll';g.wolfMoodTime=.1;}

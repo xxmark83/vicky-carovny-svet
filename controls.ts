@@ -16,7 +16,7 @@ export function blendPad(input:Input,pad:Gamepad,previous:number){
   attack:input.attack||!!(buttons&4),jumpTap:input.jumpTap||!!(edge&1),
   magicTap:input.magicTap||!!(edge&8),interact:input.interact||!!(edge&2),
  };
- return {buttons,merged,flight:!!(edge&16),pause:!!(edge&512)};
+ return {buttons,merged,song:!!(edge&32),flight:!!(edge&16),pause:!!(edge&512)};
 }
 
 // Keep the original <=50 ms simulation step, including touch taps that are consumed once.

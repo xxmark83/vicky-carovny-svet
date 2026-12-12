@@ -1,5 +1,6 @@
+import {glades,listen,shortest} from './wolfSong';
 import {useParty} from './partyModels';
-import {poseWolf} from './partyMotion';
+import {poseWolf,scarfPin} from './partyMotion';
 import {wolfResponse,hosts} from './lantern';
 import {atmosphereForWorld} from './weather';
 import {forestPoint} from './valleyLayout';
@@ -16,7 +17,7 @@ const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
 export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
  const actor=useParty('wolf');
- const badge=useRef<THREE.Group>(null);
+ const badge=useRef<THREE.Group>(null),brooch=useRef<THREE.Group>(null);
  const legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),paws=useRef<(THREE.Group|null)[]>([]),ears=useRef<(THREE.Group|null)[]>([]),eyes=useRef<(THREE.Group|null)[]>([]);
  const previous=useRef({x:game.wolf.x,z:game.wolf.z}),gait=useRef(0),pace=useRef(0);
 
@@ -34,6 +35,7 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   pace.current=THREE.MathUtils.damp(pace.current,Math.min(1,travelled/Math.max(dt,.001)/4),8,dt);
   gait.current+=travelled*4.8;
   previous.current={x:game.wolf.x,z:game.wolf.z};
+  const song=listen(game,t);
   const mood=game.wolfMood,happy=mood==='happy',resting=game.mode==='building'&&game.meadowWolf.resting;
   const roll=mood==='roll'?Math.PI*1.7+Math.sin(t*5)*.4:0;
   let support:ReturnType<typeof groundPose>|null=null;
@@ -53,7 +55,8 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   }else{
    model.scale.y=THREE.MathUtils.damp(model.scale.y,resting?.65:1,7,dt);
    model.scale.x=model.scale.z=THREE.MathUtils.damp(model.scale.z,resting?.86:1,7,dt);
-   const turn=game.wolf.yaw-model.rotation.y;
+   const songTurn=shortest(song.target-game.wolf.yaw)*song.response*.84;
+   const turn=game.wolf.yaw+songTurn-model.rotation.y;
    model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*12));
    if(game.mode==='playing'&&mood!=='roll'&&mood!=='play'){
     support=groundPose(game,low,'wolf',game.wolf,model.rotation.y,game.wolfGait,Math.min(1,game.wolfSpeed/1.35));
@@ -72,27 +75,38 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
    const goal=game.player.z>-9?{x:0,z:-12}:hosts.knot;
    attention.set(goal.x-model.position.x,0,goal.z-model.position.z);
   }
+  const flower=brooch.current!;
+  flower.visible=game.song.notes.size>0;
+  flower.position.set(0,.84,.511);
+  if(flower.visible)flower.children.forEach((stone,i)=>{stone.visible=game.song.notes.has(i);});
   badge.current!.visible=game.lantern.stage===2;
+  badge.current!.position.set(0,.91,.26);
   badge.current!.rotation.y=Math.sin(t*3)*.14;
   const localTurn=Math.atan2(attention.x,attention.z)-model.rotation.y;
   const watching=seeking||resting||mood==='sniff'||mood==='pet'||mood==='wait'||mood==='protect'||mood==='happy';
+  const facing=watching&&!hero?THREE.MathUtils.clamp(shortest(localTurn),-.6,.6):Math.sin(t*1.1)*.07;
+  const turn=THREE.MathUtils.lerp(facing,THREE.MathUtils.clamp(shortest(song.target-model.rotation.y),-.88,.88),song.weight);
   if(actor){
-   const turn=watching&&!hero?THREE.MathUtils.clamp(Math.atan2(Math.sin(localTurn),Math.cos(localTurn)),-.6,.6):Math.sin(t*1.1)*.07;
    if(mood==='pet'&&behavior.rub&&!game.walking){
     const d=Math.hypot(attention.x,attention.z);
     const approach=THREE.MathUtils.clamp(d-.88,0,1.5)*behavior.rub/Math.max(.01,d);
     model.position.x+=attention.x*approach;model.position.z+=attention.z*approach;
    }
-   poseWolf(actor,game,t,turn,resting,behavior);
+   poseWolf(actor,game,t,turn,resting,behavior,song);
+   if(flower.visible||badge.current!.visible){
+    scarfPin(actor,flower.position);
+    badge.current!.position.copy(flower.position);
+    badge.current!.position.z-=.463;
+   }
    return;
   }
   head.current!.rotation.y=THREE.MathUtils.damp(head.current!.rotation.y,
-   watching&&!hero?THREE.MathUtils.clamp(Math.atan2(Math.sin(localTurn),Math.cos(localTurn)),-.6,.6):Math.sin(t*1.1)*.07,8,dt);
+   turn,8,dt);
   tail.current!.rotation.x=THREE.MathUtils.damp(tail.current!.rotation.x,resting?-.46:.24+behavior.rub*.28,8,dt);
-  tail.current!.rotation.y=Math.sin(t*(happy||behavior.rub>.1?11:5))*(resting?.035:happy?.68:.24+.46*behavior.rub);
+  tail.current!.rotation.y=Math.sin(t*(happy||behavior.rub>.1?11:5))*(resting?.035:happy?.68:.24+.46*behavior.rub+.28*song.answer);
   const nod=resting?.55:mood==='protect'?-.22:mood==='sniff'?.32:mood==='wait'?-.35:mood==='pet'?-.15:mood==='play'?-.25:mood==='alert'?-.12:Math.sin(t*2)*.035;
-  head.current!.rotation.x=THREE.MathUtils.damp(head.current!.rotation.x,nod,10,dt);
-  head.current!.rotation.z=THREE.MathUtils.damp(head.current!.rotation.z,happy?Math.sin(t*5)*.1:behavior.tilt,15,dt);
+  head.current!.rotation.x=THREE.MathUtils.damp(head.current!.rotation.x,nod-.67*song.howl-.16*song.answer,10,dt);
+  head.current!.rotation.z=THREE.MathUtils.damp(head.current!.rotation.z,happy?Math.sin(t*5)*.1:behavior.tilt+song.tip,15,dt);
   for(let i=0;i<4;i++){
    const leg=legs.current[i]!,knee=knees.current[i]!,paw=paws.current[i]!;
    const foot=support?.legs[i];
@@ -111,12 +125,12 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
    paw.rotation.x=resting?0:-leg.rotation.x-knee.rotation.x;
   }
   const listening=mood==='sniff'||mood==='alert'||mood==='protect';
-  const lid=blink(t,4.7,1.3)*(1-behavior.rub*.92);
+  const lid=blink(t,4.7,1.3)*(1-behavior.rub*.92)*(1-song.howl*.95);
   for(let i=0;i<2;i++){
    const side=i===0?-1:1,ear=ears.current[i],eye=eyes.current[i];
    if(ear){
     const tilt=side*((listening||seeking?.07:.23)+behavior.rub*.54+behavior.shake*.2)+(resting?side*.25:0)+(i===Math.floor(t/3)%2?behavior.twitch:0);
-    ear.rotation.z=THREE.MathUtils.damp(ear.rotation.z,-tilt,9,dt);
+    ear.rotation.z=THREE.MathUtils.damp(ear.rotation.z,-tilt+side*song.ears*.45,9,dt);
     ear.rotation.x=Math.sin(t*2.7+i*2)*.045+(resting?-.32:listening?.14:0);
    }
    if(eye)eye.scale.y=THREE.MathUtils.damp(eye.scale.y,resting?.09:lid,32,dt);
@@ -129,6 +143,14 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   {game.wolfMood==='pet'&&<mesh position={[0,1.9,0]} rotation={[0,0,Math.PI/4]}>
    <boxGeometry args={[.2,.2,.07]}/><meshBasicMaterial color="#ffb4d5"/>
   </mesh>}
+  <group ref={brooch} visible={false}>
+   {glades.map((p,i)=>{
+    const a=i*Math.PI/2+Math.PI*.25;
+    return <mesh key={i} position={[Math.sin(a)*.062,Math.cos(a)*.062,0]} rotation-z={-a} scale={[.041,.062,.032]}>
+     <octahedronGeometry/><meshStandardMaterial color={p.color} emissive={p.color} emissiveIntensity={.61} roughness={.3}/>
+    </mesh>;
+   })}
+  </group>
   <group ref={badge} position={[0,.91,.26]} visible={false}>
    <mesh position-z={.463} rotation-z={Math.PI/4} scale={[.112,.112,.057]}>
     <octahedronGeometry/><meshStandardMaterial color="#ffcc47" emissive="#ffbd39" emissiveIntensity={1.35}/>

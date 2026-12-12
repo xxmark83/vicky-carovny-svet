@@ -51,6 +51,8 @@ try{
   await run(`
    window.postcards={};
    const scenes=${JSON.stringify(route)};
+   const songs=${process.env.CHORUS?'true':'false'};
+   const firstGuardian=qa.enemies[0].hp;
    const src=document.querySelector('canvas'),out=document.createElement('canvas');
    out.width=960;out.height=540;
    const ctx=out.getContext('2d');
@@ -62,6 +64,9 @@ try{
     if(step===0){
      position=place(coords);
      qa.auriLanding=null;
+     if(qa.song){
+      qa.song.stop();qa.song.notes.clear();qa.friendIdle=0;
+     }
      if(name==='festival')qa.lantern.stage=2;
      if(name==='pet'){qa.petTime=1.3;qa.wolfMood='pet';}
      if(name==='joy'){qa.react('joy',1.2);qa.heroGesture='gem';qa.heroGestureTime=1.2;qa.wolfMood='happy';}
@@ -74,6 +79,14 @@ try{
     }
     if(step===1){
      qa.mode='playing';
+     if(songs&&['gate','hart','bridge','bank','fern'].includes(name)){
+      qa.enemies[0].hp=name==='fern'?0:firstGuardian;
+      if(name==='bridge')qa.song.notes=new Set([0,1,3]);
+      qa.song.toggle(qa);
+      if(!qa.song.shot)throw Error('Missing song at '+name);
+      const age={gate:1.19,hart:3.98,bank:2.55,bridge:4.28,fern:1.14}[name];
+      qa.elapsed+=age;qa.song.tick(qa,{x:0,z:0});
+     }
      if(['lipa','knot','delivered'].includes(name)){
       qa.lantern.stage=name==='lipa'?0:1;qa.interact();qa.elapsed+=name==='delivered'?7:2.1;
      }

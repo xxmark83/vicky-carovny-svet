@@ -1,3 +1,4 @@
+import {pulse} from './wolfSong';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -31,7 +32,10 @@ export function GladeSpirit({game,calm,low}:{game:Game;calm:boolean;low:boolean}
   m.position.set(p.x,groundHeight(p)+.01,p.z);m.rotation.y=p.yaw;
   rig.mat.opacity=rig.gleam.opacity=a;
   rig.gleam.color.setRGB(1.95,1.56,1.05).multiplyScalar(1.6-.42*weatherForWorld(game).daylight);
-  head.current!.rotation.set(pose.tilt,pose.turn,Math.sin(t*1.32)*.055,'YXZ');
+  const age=game.song.shot?t-game.song.shot.at:0;
+  const nod=pulse(age,1.68,3.54,.8);
+  rig.gleam.color.multiplyScalar(1+nod*(calm?.22:.78));
+  head.current!.rotation.set(pose.tilt+.32*nod,pose.turn,Math.sin(t*1.32)*.055,'YXZ');
   ears.current!.rotation.x=(calm?.08:.29)*Math.max(0,Math.sin(t*2.4))**14;
   tail.current!.rotation.y=Math.sin(t*5.2)*.24;
   const mesh=flies.current!,n=low||calm?12:37,o=rig.o;
