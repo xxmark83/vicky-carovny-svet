@@ -34,7 +34,7 @@ function mount(renderer:WebGPURenderer,scene:Parameters<typeof viewsFor>[0],clos
  observer?.observe({entryTypes:['longtask']});
  ui.close.onclick=close;
  ui.select.onchange=()=>{
-  mode=ui.select.value as View;previous=0;lastPaint=-Infinity;history.length=0;
+  mode=ui.select.value as View;cap.resetTiming();previous=0;lastPaint=-Infinity;history.length=0;
  };
  ui.save.onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify({sample,frameMs:history},null,2)],{type:'application/json'}));
@@ -68,7 +68,9 @@ function mount(renderer:WebGPURenderer,scene:Parameters<typeof viewsFor>[0],clos
   const memory=renderer.info.memory;
   const heap=(performance as Performance&{memory?:{usedJSHeapSize:number}}).memory?.usedJSHeapSize;
   const data=renderer.domElement.dataset;
-  const gpu=timing?.total??null;
+  const architecture=(renderer.backend as any).device?.adapterInfo?.architecture as string|undefined;
+  const software=/swiftshader|llvmpipe|software/i.test(architecture??'');
+  const gpu=software?null:timing?.total??null;
   const counts=(kind:string)=>stats.passes.filter(p=>p.kind===kind).length;
   const particles=game.particles.length;
   const device=native?(renderer.backend as any).device as GPUDevice:undefined;
@@ -78,7 +80,7 @@ function mount(renderer:WebGPURenderer,scene:Parameters<typeof viewsFor>[0],clos
    resolution:[renderer.domElement.width,renderer.domElement.height],compileMs:Number(data.compileMs)||null,firstFrameMs:Number(data.firstFrameMs)||null};
   ui.head.textContent=fixed(1000/history.at(-1)!)+' FPS · Ø '+fixed(summary.fps);
   ui.note.textContent=hints[mode];
-  ui.foot.textContent=engine+' / '+profile+' · '+data.renderer+' · '+history.length+' sn.';
+  ui.foot.textContent=(software?'SW '+architecture+' · ':'')+engine+' / '+profile+' · '+data.renderer+' · '+history.length+' sn.';
   const plot=['Shadow casters','Culling','Material complexity','Work heatmap'].includes(mode);
   ui.canvas.hidden=false;ui.canvas.height=plot?162:55;
   if(plot)diag.paint(ctx,camera);
@@ -95,11 +97,12 @@ function mount(renderer:WebGPURenderer,scene:Parameters<typeof viewsFor>[0],clos
   const lines=[
    '1% low '+fixed(summary.onePercent)+'  ·  0.1% '+fixed(summary.pointOnePercent),
    'P50/95/99 '+[summary.p50,summary.p95,summary.p99].map(v=>fixed(v)).join(' / ')+' ms',
-   'CPU '+fixed(cpu,2)+'  ·  GPU '+fixed(gpu,2)+' ms',
+   'CPU '+fixed(cpu,2)+'  ·  '+(software?'SW dotaz '+fixed(timing?.total,2):'GPU Σ '+fixed(gpu,2))+' ms',
    'Draws '+stats.draws+'  ·  Objekty '+stats.objects,
    'Trojúhelníky '+Math.round(stats.triangles).toLocaleString('cs'),
    'Pass '+stats.passes.length+'  ·  Stíny '+counts('shadow')+'  ·  Post '+counts('post'),
    'Odrazy '+counts('reflection')+'  ·  Compute '+stats.compute,
+   ...(native?['GPU pass R/C '+stats.renderEncoders+'/'+stats.computeEncoders+' · Alpha '+stats.transparent]:[]),
    'Částice událostí '+particles+'  ·  Sprites '+stats.instanceSprites,
    'Materiály Δ '+stats.materials+'  ·  Pipeline Δ '+(native?stats.pipelines:'—'),
    'Geometrie '+memory.geometries+'  ·  Textury '+memory.textures,
@@ -111,7 +114,7 @@ function mount(renderer:WebGPURenderer,scene:Parameters<typeof viewsFor>[0],clos
   if(mode==='Pass inspection'){
    lines.splice(3,lines.length-3,'CPU ms  Draws   Rozměry · Průchod',
     ...stats.passes.map(p=>fixed(p.submissionMs,2)+'  '+p.draws+'  '+p.width+'×'+p.height+' '+p.name.replace('UnrealBloomPass.','')),
-    'GPU ms · poslední vzorek',...(timing?.passes.map(p=>fixed(p.ms,3)+' '+p.label)??['Nedostupné']));
+    (software?'SW dotazy':'GPU ms')+' · poslední vzorek',...(timing?.passes.map(p=>fixed(p.ms,3)+' '+p.label)??['Nedostupné']));
   }
   ui.rows.textContent=lines.join('\n');
  }

@@ -5,7 +5,7 @@ import type {Timings} from './gpuTimer';
 type Pass={name:string;kind:string;width:number;height:number;draws:number;triangles:number;submissionMs:number};
 function fresh(){
  return {passes:[] as Pass[],draws:0,materials:0,objects:0,empty:0,triangles:0,transparent:0,
-  pipelines:0,compute:0,uploads:0,uploadBytes:0,textureWrites:0,buffers:0,bufferBytes:0,
+  pipelines:0,renderEncoders:0,computeEncoders:0,compute:0,uploads:0,uploadBytes:0,textureWrites:0,buffers:0,bufferBytes:0,
   textures:0,pipelineBuilds:0,pipelineSubmitMs:0,particles:0,instanceSprites:0};
 }
 export type FrameCapture=ReturnType<typeof fresh>;
@@ -17,8 +17,8 @@ export function capture(renderer:WebGPURenderer,visit:(object:any,pass:string,ca
  const backend=renderer.backend as any;
  const device=backend.device as GPUDevice|undefined;
  const undo:Array<()=>void>=[];
- let enabled=false,reading:Timings|null=null,tick=0;
- const timer=backend.trackTimestamp?undefined:gpuTimer(device,s=>{reading=s;onTiming?.(s);});
+ let enabled=false,reading:Timings|null=null,tick=0,epoch=0,sampledEpoch=0;
+ const timer=backend.trackTimestamp?undefined:gpuTimer(device,s=>{if(sampledEpoch===epoch)reading=s;onTiming?.(s);});
  let stats=fresh(),pass:Pass|undefined,camera:any,lastMat=-1;
  const objects=new Set<number>();
  function tap(target:any,key:string,wrap:(method:Method)=>Method){
@@ -90,6 +90,7 @@ export function capture(renderer:WebGPURenderer,visit:(object:any,pass:string,ca
     const begin=encoder[key].bind(encoder);
     try{
      encoder[key]=(descriptor:any={})=>{
+      if(key==='beginComputePass')stats.computeEncoders++;else stats.renderEncoders++;
       const label=key==='beginComputePass'?'compute':pass?.name??'auxiliary';
       const timestampWrites=timer?.writes(label,!!descriptor.timestampWrites);
       const current=begin(timestampWrites?{...descriptor,timestampWrites}:descriptor);
@@ -107,7 +108,11 @@ export function capture(renderer:WebGPURenderer,visit:(object:any,pass:string,ca
   });
  }
  return {
-  start(){stats=fresh();objects.clear();enabled=true;if(tick++%20===0)timer?.begin();},
+  resetTiming(){reading=null;epoch++;tick=0;},
+  start(){
+   stats=fresh();objects.clear();enabled=true;
+   if(tick++%20===0&&timer?.begin())sampledEpoch=epoch;
+  },
   stop(){
    enabled=false;timer?.end();stats.objects=objects.size;
    return {stats,timing:reading as Timings|null,native:!!device};

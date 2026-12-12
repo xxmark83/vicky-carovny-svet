@@ -16,6 +16,7 @@ export function gpuTimer(device:GPUDevice|undefined,onSample:(result:Timings)=>v
  function begin(){
   active=!closed&&!failed&&!busy;
   if(active){labels.length=0;overflow=false;}
+  return active;
  }
  function writes(label:string,occupied:boolean){
   if(!active)return;
