@@ -72,3 +72,23 @@ test('weather snapshots are world-local and cannot outlive transitions',()=>{
   const t=snapshot(g);g.portalTime++;assert.notEqual(t,snapshot(g));
  }
 });
+
+import {performanceSummary,evidence} from './perfStats.ts';
+import {gpuTimer} from './gpuTimer.ts';
+
+test('frame pacing uses wall intervals and refuses unobserved percentiles and GPU times',()=>{
+ assert.equal(performanceSummary([NaN,0,-1]),null);
+ const s=performanceSummary([10,10,10,100],120)!;
+ assert.equal(s.budget,1000/120);
+ assert.equal(s.spikes,1);
+ assert.equal(s.p95,100);assert.equal(s.onePercent,null);
+ const ms=Array(999).fill(10);ms[0]=100;
+ assert.equal(performanceSummary(ms)?.pointOnePercent,null);
+ ms.push(10);
+ const summary=performanceSummary(ms)!;
+ assert.equal(summary.pointOnePercent,10);
+ assert.equal(summary.onePercent,1000/19);
+ assert.match(evidence(60,null,16),/GPU unknown/);
+ assert.equal(gpuTimer(undefined,()=>assert.fail()),undefined);
+ assert.equal(gpuTimer({features:new Set()} as any,()=>assert.fail()),undefined);
+});

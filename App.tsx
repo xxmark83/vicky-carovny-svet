@@ -202,6 +202,7 @@ export default function App(){
  }}>
  {(['original','optimized','adaptive'] as const).map(key=><option key={key} value={key}>{engines[key]}</option>)}
  </select></label>
+ <button type="button" className="perf-action" onClick={()=>window.dispatchEvent(new Event('vicky-profiler'))}>Panel výkonu · F8</button>
  <label>Obtížnost<select value={difficulty} onChange={event=>{
   const next=event.target.value==='story'?'story':'adventure';
   setDifficulty(next);localStorage.setItem('vicky-difficulty',next);

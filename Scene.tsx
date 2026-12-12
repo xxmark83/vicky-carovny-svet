@@ -73,7 +73,7 @@ import {Scenery,Cave,FlightDetails,LivingNature} from './Scenery';
 import {EnemySignals,CombatVisuals} from './CombatVisuals';
 import {Hero as Vicky} from './Hero';
 import {creatureBlocks,happyCreatureBlocks} from './creatures';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Game, attackRadius, distance, cameraFraction } from './game';
@@ -290,9 +290,19 @@ function GameScene({game,input,profile,reduced}:{game:Game;input:React.RefObject
  const low=!profiles[profile].detail;
  return <><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/><Simulation game={game} input={input}/><CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><WeatherView game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><LandscapeView low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><VillageView game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><WeatherView game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><ArchView game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/><SkyVoyage game={game} low={low} calm={reduced}/>{game.layout.gems.map((p,i)=><Diamond key={i} p={p} collected={game.gems.has(i)} game={game}/>)}{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}{game.layout.heals.map((p,i)=>!game.heals.has(i)&&<group key={i} position={[p.x,game.floor(p)+.3,p.z]}><Box s={[.45,.45,.45]} c="#e69caa"/><Box p={[0,.3,0]} s={[.3,.15,.3]} c="#5c8753"/></group>)}<Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><Vicky game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><BellKeeper game={game} calm={reduced}/></MirrorSource>{!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&<><DragonGarden game={game} low={low} calm={reduced}/><ButterflyGardens game={game} low={low} calm={reduced}/></>}<Effects game={game}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></>;}
 function RendererHealth({onError}:{onError:()=>void}){const {gl}=useThree();useEffect(()=>{const lost=(e:Event)=>{e.preventDefault();onError();};gl.domElement.addEventListener('webglcontextlost',lost);return ()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;}
+const PerformancePanel=lazy(()=>import('./PerformancePanel'));
 let webGPUDeviceFailed=false;
 
 export default function Scene({game,input,profile,engine='optimized',reduced=calm,detailedCast=true,onReady,onError,onSlow}:{game:Game;input:React.RefObject<Input>;profile:Profile;reduced?:boolean;detailedCast?:boolean;engine?:Engine;onReady:(backend:string)=>void;onError:()=>void;onSlow:()=>void}){
+ const [profiler,setProfiler]=useState(()=>new URLSearchParams(location.search).get('perf')==='1');
+ const closePanel=useCallback(()=>setProfiler(false),[]);
+ useEffect(()=>{
+  const toggle=()=>setProfiler(value=>!value);
+  const hotkey=(event:KeyboardEvent)=>{if(event.code==='F8'&&!event.repeat){event.preventDefault();toggle();}};
+  window.addEventListener('keydown',hotkey);
+  window.addEventListener('vicky-profiler',toggle);
+  return ()=>{window.removeEventListener('keydown',hotkey);window.removeEventListener('vicky-profiler',toggle);};
+ },[]);
  const [fallback,setFallback]=useState(()=>webGPUDeviceFailed||new URLSearchParams(location.search).get('backend')==='webgl');
  const rendererFactory=useCallback(async({canvas}:{canvas:EventTarget})=>{
   const renderer=new WebGPURenderer({canvas:canvas as HTMLCanvasElement,antialias:false,trackTimestamp:metricsEnabled&&!fallback,powerPreference:'high-performance',forceWebGL:fallback});
@@ -322,6 +332,7 @@ export default function Scene({game,input,profile,engine='optimized',reduced=cal
  },[fallback]);
  return <Canvas key={String(fallback)} shadows="percentage" dpr={Math.min(window.devicePixelRatio,profiles[profile].dpr)} camera={{position:[8,6.2,18],fov:55,near:.1,far:150}} gl={rendererFactory} fallback={<div className="webgl-error">{game.info.title} — interaktivní 3D scéna.</div>}>
   <RendererHealth onError={onError}/>
+  {profiler&&<Suspense fallback={null}><PerformancePanel game={game} profile={profile} engine={engine} close={closePanel}/></Suspense>}
   {metricsEnabled&&<RenderMetrics game={game}/>}
   <AdaptiveQuality engine={engine} game={game} profile={profile} onSlow={onSlow}/>
   <PartyEnabled.Provider value={detailedCast}><GameScene game={game} input={input} profile={profile} reduced={reduced}/></PartyEnabled.Provider>
