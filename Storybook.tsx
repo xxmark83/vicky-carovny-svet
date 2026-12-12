@@ -1,3 +1,5 @@
+import {attribute,positionLocal,sin,smoothstep,uniform,vec3} from 'three/tsl';
+import {breezeAt,lightWeather} from './mist';
 import {basins,riverBank} from './riverbank';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -9,11 +11,24 @@ import {useHeroFadeMaterial} from './OcclusionMaterial';
 import {welcomeGrove,woodlandFloor,trailLamps} from './groves';
 import {cottageCraft,castleCraft,bridgeCraft} from './valleyCraft';
 
-export function Storybook({game,low}:{game:Game;low:boolean}){
+export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
  const trees=game.layout.obstacles;
  const matte=useHeroFadeMaterial(game);
  matte.vertexColors=true;
  matte.side=T.DoubleSide;
+ const flowers=useHeroFadeMaterial(game);
+ const motion=useMemo(()=>{
+  const t=uniform(0),wind=uniform(0),dusk=uniform(0);
+  const a=attribute('sway','float'),ink=attribute('color','vec3');
+  const gust=sin(positionLocal.z.mul(.37).add(positionLocal.x.mul(.12)).add(t.mul(1.7)));
+  const sway=gust.mul(a).mul(wind);
+  flowers.side=T.DoubleSide;flowers.vertexColors=true;
+  flowers.positionNode=positionLocal.add(vec3(sway.mul(.216),sway.mul(sway).mul(.023),sway.mul(.073)));
+  const bell=smoothstep(.71,.95,ink.r).mul(a);
+  flowers.colorNode=vec3(1,.99,.96).add(vec3(.44,.35,.13).mul(gust.add(1)).mul(a));
+  flowers.emissiveNode=ink.mul(bell).mul(dusk);
+  return {t,wind,dusk};
+ },[flowers]);
  const glass=useMemo(()=>new T.MeshBasicMaterial({vertexColors:true}),[]);
  const windows=useMemo(()=>new T.MeshBasicMaterial({vertexColors:true}),[]);
  const groups=useRef<Array<T.Group|null>>([]);
@@ -31,6 +46,10 @@ export function Storybook({game,low}:{game:Game;low:boolean}){
  },[trees,low]);
  useFrame(({camera})=>{
   const night=1-weatherForWorld(game).daylight;
+  const t=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;
+  const w=lightWeather(game);
+  motion.t.value=calm?0:t;motion.wind.value=calm?0:breezeAt(t)+w.rain*.43;
+  motion.dusk.value=.23+night*1.52;
   glass.color.setRGB(1.38+night*.6,1.14+night*.33,.94+night*.12);
   const home=game.lantern.stage===2;
   const glow=home?1.14+.09*Math.sin(game.elapsed*3.4):.46;
@@ -44,7 +63,7 @@ export function Storybook({game,low}:{game:Game;low:boolean}){
  useEffect(()=>()=>{glass.dispose();windows.dispose();},[glass,windows]);
  return <group dispose={null}>{parts.map(({body,light,shadow},i)=>
   <group key={i} ref={ref=>{groups.current[i]=ref;}}>
-   <mesh geometry={body} material={matte} castShadow={shadow&&!low} receiveShadow/>
+   <mesh geometry={body} material={body.hasAttribute('sway')?flowers:matte} castShadow={shadow&&!low} receiveShadow/>
    {light&&<mesh geometry={light} material={i>=parts.length-FOREST_COTTAGES.length?windows:glass}/>}
   </group>)}</group>;
 }

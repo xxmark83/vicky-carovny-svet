@@ -57,19 +57,19 @@ function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;
   <instancedMesh ref={far} args={[asset.far,material,blocks.length]} frustumCulled={false} receiveShadow/>
  </>;
 }
-export const AuthoredForest=memo(function AuthoredForest({game,material,low}:{game:Game;material:MeshStandardNodeMaterial;low:boolean}){
+export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm}:{game:Game;calm:boolean;material:MeshStandardNodeMaterial;low:boolean}){
  const [assets,setAssets]=useState<Asset[]>(),fallback=useMemo(fallbackAsset,[]),strata=useMemo(layeredRock,[]);
  useEffect(()=>{let mounted=true;loadAssets().then(a=>{if(mounted)setAssets(a);}).catch(()=>{/* Original local geometry remains playable if a model fails to load. */});return()=>{mounted=false;};},[]);
  useEffect(()=>()=>{fallback.near.dispose();strata.near.dispose();},[fallback,strata]);
  const wind=useMemo(()=>uniform(0),[]),force=useMemo(()=>uniform(1),[]);
- useFrame(()=>{wind.value=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;force.value=breezeAt(wind.value)+atmosphereForWorld(game).rain*.73;});
+ useFrame(()=>{wind.value=calm?0:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;force.value=calm?0:breezeAt(wind.value)+atmosphereForWorld(game).rain*.73;});
  const treeMaterial=useMemo(()=>{
   const m=material.clone();m.map=null;m.vertexColors=true;m.roughness=.91;m.side=THREE.DoubleSide;
   // positionGeometry is in model space. positionLocal already includes the instance transform.
   const exposure=smoothstep(2.8,9,positionGeometry.y);
   const gust=sin(positionLocal.x.mul(.27).add(positionLocal.z.mul(.19)).add(wind.mul(1.22)));
   const flutter=sin(positionLocal.z.mul(2.3).add(wind.mul(2.65)));
-  m.positionNode=positionLocal.add(vec3(gust.mul(.13),flutter.mul(.038),gust.mul(.07)).mul(exposure).mul(force));
+  m.positionNode=positionLocal.add(vec3(gust.mul(.19),flutter.mul(.051),gust.mul(.105)).mul(exposure).mul(force));
   return m;
  },[material,wind,force]);
  useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);

@@ -17,6 +17,7 @@ type Shape=keyof typeof shapes;
 // The source primitives never enter the scene or allocate per-piece GPU resources.
 export class StoryMesh {
  private xyz:number[]=[];
+ get vertexCount(){return this.xyz.length/3;}
  private rgb:number[]=[];
  private indices:number[]=[];
  private readonly color=new T.Color();

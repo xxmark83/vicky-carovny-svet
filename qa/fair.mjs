@@ -49,7 +49,10 @@ try{
  await key('KeyE');await wait("!!document.querySelector('.fair-dialog[open]')");
  console.log('Closed and reopened by keyboard');
  await tap('.fair-choices button:nth-child(2)');
+ await wait("document.querySelector('.interact')?.textContent.includes('Přeskočit příběh')");
+ await snap('rybka');await tap('.interact');
  await wait("document.querySelector('.interact')?.textContent.includes('Vypustit')");
+ console.log('Skipped the koi visit on touch');
  await wait("JSON.parse(localStorage.getItem('"+local+"')).stalls?.length===1");
  assert.deepEqual(await run("JSON.parse(localStorage.getItem('"+local+"')).stalls"),[0]);
  console.log('Saved one lantern');await snap('odmena');

@@ -5,6 +5,8 @@ import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const shots={
+ courier:[24.61,-9.54,208],kiss:[24.61,-9.54,208],soar:[24.61,-9.54,208],
+ ripple:[20.55,-39.5,8.64],school:[144,-310,6.94],
  hollow:[19.8,-13.1,14], trail:[22,-26.2,32], stream:[21.4,-38.9,10], moon:[21.4,-38.9,213], drops:[21.55,-41.3,112], family:[21.55,-41.3,18], willow:[137,-320,206,3.14,-1.25],
  bread:[24.61,-9.54,24], otter:[27.42,-201.39,211], daisy:[90.26,-203.04,21], bow:[110.72,-273.54,209],
  baker:[26.9,-8.4,18], pier:[29.3,-200.8,218], garden:[92,-201.5,43], rose:[112.2,-272.4,210],
@@ -92,7 +94,14 @@ try{
       }
      }
      if(qa.fair){
-      qa.fair.stars.clear();qa.fair.release=null;
+      qa.fair.stars.clear();qa.fair.release=null;qa.fair.visit=null;
+      if(name==='ripple'||name==='school')qa.fair.stars=new Set([0,1,2,3]);
+      if(['courier','kiss','soar'].includes(name)){
+       qa.interact();qa.fair.choose(qa,1);
+       const age={courier:1.14,kiss:2.72,soar:3.98}[name];
+       qa.elapsed+=age;
+       if(qa.fair.visit)qa.fair.visit.at=qa.elapsed-age;
+      }
       if(name==='lamps'||name==='bow'||name==='rose'){
        const index=name==='lamps'?0:3;
        qa.fair.stars=new Set(index?[0,1,2,3]:[0]);

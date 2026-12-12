@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import type {Game} from './game';
+import {signArch,offering} from './marketCraft';
 import {stalls} from './lanternFair';
 import {barrow,hedgehog,skyLantern,villager} from './fairArt';
 import {distance} from './map';
@@ -24,6 +25,8 @@ function Workshop({game,low,calm,index,fade}:Props&{index:number;fade:T.Material
  const eyes=useRef<T.Mesh>(null),animal=useRef<T.Mesh>(null),shade=useRef<T.Mesh>(null);
  const hands=useRef<Array<T.Mesh|null>>([]),boots=useRef<Array<T.Mesh|null>>([]);
  const pos=useMemo(()=>new T.Vector3(p.x,groundHeight(p),p.z),[p]);
+ const arch=useMemo(()=>signArch(index,low),[index,low]);
+ const item=useMemo(()=>offering(index),[index]);
  const stand=useMemo(()=>barrow(index,low),[index,low]);
  const person=useMemo(()=>villager(index),[index]);
  const [glow,critter,paint,paper]=useMemo(()=>[halo(),hedgehog(),
@@ -31,6 +34,8 @@ function Workshop({game,low,calm,index,fade}:Props&{index:number;fade:T.Material
  const lanterns=useRef<T.InstancedMesh>(null);
  const [normal,temp]=useMemo(()=>[new T.Vector3(),new T.Object3D()],[]);
  const stride=useRef(0),flee=useRef(0);
+ useEffect(()=>()=>arch.forEach(g=>g.dispose()),[arch]);
+ useEffect(()=>()=>item.dispose(),[item]);
  useEffect(()=>()=>{stand.wood.dispose();stand.paper.dispose();},[stand]);
  useEffect(()=>()=>{Object.values(person).forEach(g=>g.dispose());},[person]);
  useEffect(()=>()=>{glow.dispose();critter.dispose();paint.dispose();paper.dispose();},[glow,critter,paint,paper]);
@@ -65,10 +70,15 @@ function Workshop({game,low,calm,index,fade}:Props&{index:number;fade:T.Material
   head.current!.rotation.set(-.092+.048*Math.sin(t*2.42),near*.164*Math.sin(local),.09*Math.sin(local*1.9));
   eyes.current!.scale.y=1-.96*pulse(local%4.17,2,2.18,.082);
   const wave=Math.max(near*pulse(local%6,.4,3.54,.59),smile)*(calm?.46:1);
+  const welcome=near*(.53+.47*Math.sin(local*2.7+index))*(calm?.14:1);
+  const nod=smile*(calm?.08:.31);
+  head.current!.rotation.x+=nod*Math.cos(t*6)-welcome*.1;
+  actor.rotation.z=near*.049*Math.sin(local*1.83);
+  actor.scale.y=1+.016*Math.sin(local*3)+nod*.141*Math.abs(Math.sin(t*7));
   sides.forEach((s,j)=>{
    const arm=hands.current[j]!;
-   arm.rotation.x=.1+step*.52*s;
-   arm.rotation.z=s*(.24+(s===-p.side?wave*(2.06+.39*Math.sin(10*local)):smile*1.24));
+   arm.rotation.x=s===p.side?-.67-.6*near-.28*welcome+.17*step:.1+step*.52*s;
+   arm.rotation.z=s*(.24+(s===-p.side?wave*(2.06+.39*Math.sin(10*local)):.13*welcome+smile*.55));
    boots.current[j]!.rotation.x=-s*step*.71;
   });
   // Each wild visitor sniffs around the other side of the door. It runs
@@ -94,6 +104,8 @@ function Workshop({game,low,calm,index,fade}:Props&{index:number;fade:T.Material
   }
  });
  return <group position={pos} ref={root}>
+  <mesh geometry={arch[0]} material={fade} castShadow={!low} receiveShadow dispose={null}/>
+  <mesh geometry={arch[1]} material={paper} dispose={null}/>
   <mesh geometry={stand.wood} material={fade} castShadow={!low} receiveShadow dispose={null}/>
   <mesh geometry={stand.paper} material={paper} dispose={null}/>
   {!low&&<instancedMesh ref={lanterns} args={[undefined,undefined,stand.lamps.length]} frustumCulled={false}>
@@ -110,7 +122,9 @@ function Workshop({game,low,calm,index,fade}:Props&{index:number;fade:T.Material
     <mesh geometry={person.eyes} material={paint} position={[0,.036,0]} ref={eyes}/>
    </group>
    {sides.map((s,j)=><group key={j}>
-    <mesh ref={o=>{hands.current[j]=o;}} position={[s*.352,.794,0]} geometry={person.arm} material={paint}/>
+    <mesh ref={o=>{hands.current[j]=o;}} position={[s*.352,.794,0]} geometry={person.arm} material={paint}>
+     {s===p.side&&<mesh geometry={item} material={paint} position={[0,-.55,.147]} rotation={[1.16,0,0]}/>}
+    </mesh>
     <mesh ref={o=>{boots.current[j]=o;}} position={[s*.18,.29,0]} geometry={person.foot} material={paint}/>
    </group>)}
   </group>
@@ -128,7 +142,7 @@ function Flight({game,low,calm}:Props){
   const t=game.elapsed,release=game.fair.release;
   const sky=lamps.current!,glows=lights.current!,friend=queen.current!;
   const playing=game.mode==='playing'||game.mode==='paused';
-  friend.visible=playing&&game.fair.complete&&!game.flying&&!game.landing;
+  friend.visible=playing&&!game.fair.visit&&!game.trail.shot&&game.fair.complete&&!game.flying&&!game.landing;
   if(friend.visible){
    const a=game.cameraYaw+(calm?0:.26*Math.sin(t*1.5));
    const x=game.player.x+1.23*Math.cos(a),z=game.player.z-1.23*Math.sin(a);

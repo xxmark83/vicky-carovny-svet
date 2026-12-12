@@ -854,7 +854,9 @@ test('Lantern fair • each of 24 visit orders, hints, freeze, replay and reload
    assert.equal(g.fair.stars.size,n+1);
    assert.equal(g.fair.complete,n===3);
    assert.equal(g.gems.size+g.shrines.size+g.defeated,0);
-   g.interact();g.fair.choose(g,stalls[i].answer);
+   assert.ok(g.fair.visit);
+   g.interact();assert.equal(g.fair.visit,null);
+   g.interact();assert.equal(g.fair.active,i);g.fair.choose(g,stalls[i].answer);
    assert.equal(g.soundEvent,'chime');assert.equal(g.fair.stars.size,n+1);
    const save=JSON.parse(JSON.stringify(g.save()));
    assert.ok(validateSave(save));g=new Game(save);
@@ -1087,4 +1089,105 @@ test('forest instance compaction follows the camera without stale matrices or du
  camera.rotation.y=0;camera.position.z=-180;camera.updateMatrixWorld();draw(camera,near,far,true,false);
  assert.equal(near.visible,false);assert.equal(near.count,0);
  assert.deepEqual(values(far),[-300]);
+});
+
+import {visitor,visitCamera,visitLength,visitLine} from './koiStory.ts';
+import {koi,shoal} from './koiArt.ts';
+import {signArch,offering} from './marketCraft.ts';
+import {riverTile,riverRidges} from './riverLight.ts';
+
+test('Koi • each answer reaches the wolf, saves once and restores without a camera',()=>{
+ for(let i=0;i<4;i++){
+  const g=new Game();atFair(g,i);g.elapsed=203;
+  g.interact();g.fair.choose(g,(stalls[i].answer+1)%3);assert.equal(g.fair.visit,null);
+  g.fair.choose(g,stalls[i].answer);assert.equal(g.fair.visit?.index,i);
+  assert.match(g.nearbyAction,/Přeskočit/);
+  const old=g.enemies.map(e=>[e.x,e.z,e.hp]),player={...g.player},wolf={...g.wolf};
+  g.soundQueue.clear();
+  for(let f=0;f<105;f++){
+   g.update(.05,idle());
+   const fish=visitor(g)!;
+   assert.ok(fish&&Number.isFinite(fish.y)&&fish.size>=0&&fish.size<=1);
+   if(f===52){
+    assert.ok(Math.hypot(wolf.x-fish.x,wolf.z-fish.z)<1.17);
+    assert.match(visitLine(g),/čumáčku/);
+    const saved=JSON.parse(JSON.stringify(g.save()));
+    assert.ok(validateSave(saved));assert.deepEqual(saved.stalls,[i]);
+    const loaded=new Game(saved);
+    assert.equal(loaded.fair.visit,null);assert.ok(loaded.fair.stars.has(i));
+   }
+   for(const portrait of [true,false]){
+    const shot=visitCamera(g,portrait)!;
+    assert.ok(shot.y>g.floor(shot)&&shot.mix>=0&&shot.mix<=1);
+    assert.ok([shot.x,shot.y,shot.z,shot.lookX,shot.lookY,shot.lookZ].every(Number.isFinite));
+   }
+  }
+  assert.deepEqual(g.enemies.map(e=>[e.x,e.z,e.hp]),old);
+  assert.deepEqual(g.wolf,wolf);assert.deepEqual(g.player,player);
+  assert.deepEqual(g.soundQueue.drain().map(e=>e.kind),['peep','chime']);
+  assert.ok(g.elapsed<203+visitLength);
+  stepGame(g,.15,idle());assert.equal(g.fair.visit,null);
+  assert.equal(visitCamera(g,false),null);
+ }
+});
+
+test('Koi • pause and all skip routes preserve the reward and release control',()=>{
+ for(const control of [{interact:true},{x:.3},{z:-1},{turn:.29},{attackTap:true},{jumpTap:true},{magicTap:true},{yaw:.13}]){
+  const g=new Game();atFair(g,0);g.elapsed=14;
+  g.interact();g.fair.choose(g,1);
+  assert.ok(g.fair.visit);
+  g.mode='paused';stepGame(g,.11,idle());assert.equal(g.elapsed,14);
+  g.mode='playing';if(control.yaw)g.cameraYaw+=control.yaw;
+  stepGame(g,.05,{...idle(),...control});
+  assert.equal(g.fair.visit,null);
+  assert.equal(g.mode,'playing');assert.equal(g.fair.active,-1);
+  assert.equal(g.fair.stars.size,1);
+  if(control.attackTap)assert.ok(g.attackTime>0);
+  if(control.jumpTap)assert.ok(g.player.y>0);
+ }
+ const far=new Game();atFair(far,0);far.wolf.x+=16;
+ far.interact();far.fair.choose(far,1);
+ assert.equal(far.fair.visit,null);assert.ok(far.fair.stars.has(0));
+});
+
+test('Koi • fish follow their own basin, quiet mode prevents leaps and impact rings',()=>{
+ for(const [b,p] of basins.entries())for(let i=0;i<4;i++){
+  let jumped=false,wave=false;
+  for(let f=0;f<480;f++){
+   const t=f/30,pos=shoal(i,b,t,false),quiet=shoal(i,b,t,true);
+   assert.ok(pos.z>p.z&&pos.z<p.z+p.length&&Math.abs(pos.x-p.x)<p.width*.5);
+   assert.ok(quiet.y<p.y&&quiet.ripple===0&&quiet.pitch===0);
+   if(pos.y>p.y+.6)jumped=true;
+   if(pos.ripple>.4)wave=true;
+  }
+  assert.ok(jumped&&wave);
+ }
+});
+
+test('Koi • finite indexed ornaments, tail morphs, root weights and periodic water tile',()=>{
+ const tile=riverTile(),field=riverRidges();
+ assert.deepEqual(tile.image.data,field);assert.equal(field.length,65536);
+ assert.ok(field.some(x=>x===255)&&field.some(x=>x<5));tile.dispose();
+ for(const low of [false,true]){
+  const gate=welcomeGrove(new Game().layout.obstacles,low);
+  const sway=gate.attributes.sway.array;
+  assert.ok(sway.some(x=>x===0)&&sway.some(x=>x===1)&&sway.every(x=>x>=0&&x<=1));gate.dispose();
+  for(let i=0;i<4;i++){
+   const g=koi(i,low),pieces=[g,...signArch(i,low),offering(i)];
+   assert.equal(g.morphAttributes.position.length,2);
+   for(const a of g.morphAttributes.position){
+    assert.ok(a.count===g.attributes.position.count&&a.array.every(Number.isFinite));
+    assert.ok(a.array.some(n=>Math.abs(n)>.08));
+   }
+   let triangles=0;
+   for(const part of pieces){
+    const n=part.attributes.position.count;
+    assert.ok(part.boundingSphere&&part.boundingSphere.radius>0);
+    assert.ok(part.index!.array.every(v=>v<n));
+    for(const a of Object.values(part.attributes))assert.ok(a.count===n&&a.array.every(Number.isFinite));
+    triangles+=part.index!.count/3;part.dispose();
+   }
+   assert.ok(triangles<(low?6500:9500),String(triangles));
+  }
+ }
 });

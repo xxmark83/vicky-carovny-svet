@@ -1,3 +1,4 @@
+import {Float32BufferAttribute} from 'three';
 import {StoryMesh,type Point3} from './storybookMesh';
 import {groundHeight} from './terrain';
 import {random,PATH,distance} from './map';
@@ -30,6 +31,9 @@ export function entranceTrees(trees:TreeAnchor[]){
 // on an existing tree. Hanging flowers stop high above the walking surface.
 export function welcomeGrove(trees:TreeAnchor[],low:boolean){
  const m=new StoryMesh(),r=random(8041);
+ const weights:number[]=[];
+ // Bend each cluster about its own attachment, never the trunk or roots.
+ const weight=(amount:number)=>{while(weights.length<m.vertexCount)weights.push(amount);};
  for(const tree of entranceTrees(trees)){
   const {x,z}=tree,y=groundHeight(tree),side=Math.sign(x);
   const point=(u:number,h:number,d:number):Point3=>[x-side*u,y+h,z+d];
@@ -62,33 +66,48 @@ export function welcomeGrove(trees:TreeAnchor[],low:boolean){
     m.piece('stone',point(Math.sin(a)*1.46,.298,Math.cos(a)*1.46),[.47,.24,.45],leaves[1+i%3]);
    }
   }
+  weight(0);
   for(const dir of [-1,1]){
    const len=Math.abs(x)-2.5-r()*1.7;
    const joints=[point(.6,3.8,0),point(2.8,6+dir*.6,dir*1.8),point(len*.69,6.65,dir*2.7),point(len,7.88,dir*3.8)];
    for(let j=1;j<joints.length;j++)m.beam(joints[j-1],joints[j],.78-j*.14,bark);
+   weight(0);
    for(let j=0;j<13;j++){
     const u=2.2+r()*(len-1),h=7.1+r()*2.2,v=dir*(2+r()*3);
     const p=point(u,h,v);
     m.piece('stone',p,[1.6+r(),.87+r()*.65,1.8+r()],leaves[j%5],r()*.3,r(),0);
+    weight(.15);
     for(let k=0;k<(low?3:12);k++){
      const a=r()*6.28;
      m.leaf([p[0]+Math.cos(a)*1.25,p[1]-.7,p[2]+Math.sin(a)*1.45],a,.68+r()*.6,-.28-r()*.58,.22+r()*.26,leaves[k%5],.14);
     }
    }
+   weight(.34);
    for(let j=0;j<(low?9:17);j++){
     const u=1.5+r()*(len-1.6),d=dir*(1.9+r()*2.6),h=6.9+r()*.65;
     const length=.68+r()*2.32,tip=point(u,h-length,d);
     m.beam(point(u,h+.45,d),tip,.036,'#477441');
+    weight(.11);
     const flowers=j%3!==0;
     for(let k=0;k<8;k++){
      const s=1-k/10,p=point(u+Math.cos(k*2)*s*.09,h-length*k/7,d+Math.sin(k*2)*s*.11);
-     if(flowers)m.piece('stone',p,[s*.3,s*.39,s*.28],blossom[Math.floor(k*.6)],0,j+k);
+     if(flowers)m.piece(k%2?'gem':'stone',p,[s*.3,s*.39,s*.28],blossom[Math.floor(k*.6)],0,j+k);
      else m.leaf(p,k*2,.4*s,-.3*s,.17*s,leaves[k%5],.02);
+     weight(.12+.88*(k/7)**2);
+    }
+    if(j%4===0){
+     // Folded petals opening around a pearl on the tip of a hanging bough.
+     for(let i=0;i<6;i++)m.leaf(tip,i*Math.PI/3,.25,-.28,.134,i%2?'#ff8b67':'#ffce61',.04);
+     m.piece('gem',[tip[0],tip[1]-.224,tip[2]],[.129,.176,.129],'#fff4af');
+     weight(1);
     }
    }
   }
  }
- return m.finish();
+ weight(0);
+ const geometry=m.finish();
+ geometry.setAttribute('sway',new Float32BufferAttribute(weights,1));
+ return geometry;
 }
 
 export function vergeSites(){

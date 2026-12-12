@@ -12,7 +12,8 @@ const valley=effect==='valley';
 const duet=effect==='duet';
 const fair=effect==='fair';
 const rescue=effect==='rescue';
-if(fair||rescue)assert.ok(place==='entrance'&&count===60);
+if(fair)assert.ok(place==='entrance'&&[60,72].includes(count));
+if(rescue)assert.ok(place==='entrance'&&count===60);
 if(duet)assert.ok(place==='entrance'&&count===72);
 if(valley)assert.ok(place==='entrance'&&count===84);
 const fps=rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
@@ -148,6 +149,8 @@ try{
   assert.deepEqual(report.log[12].slice(8),[3,0]);
   assert.deepEqual(report.log.at(-1).slice(8),[4,-1]);
   assert.ok(report.events.some(({event})=>event.kind==='secret'));
+  assert.ok(report.events.some(({event})=>event.kind==='peep'));
+  assert.ok(report.events.some(({event})=>event.kind==='chime'));
  }
  if(duet){
   assert.equal(report.log[0][8],3);

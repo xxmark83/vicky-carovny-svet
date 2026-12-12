@@ -94,7 +94,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  scene.worldToLocal(b.LeftHand.getWorldPosition(tool.position));
  tool.position.x+=.052;tool.position.y+=.045;tool.position.z+=.045;
  tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:0,-.34-.18*pace-.3*ready,'YXZ');
- tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot;
+ tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot&&!game.fair.visit;
  crown.visible=game.secretFound;
  if(crown.visible){
   scene.worldToLocal(b.Head.getWorldPosition(crown.position));

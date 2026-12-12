@@ -1,9 +1,10 @@
+import {riverTile} from './riverLight';
 import {pondWake} from './pondWake';
 import {rainRipples} from './rainSurface';
 import {weatherForWorld,atmosphereForWorld} from './weather';
 import type {Game} from './game';
 import {MeshStandardNodeMaterial} from 'three/webgpu';
-import {attribute,uv,dot,mix,normalView,normalize,positionViewDirection,positionWorld,sin,smoothstep,uniform,vec3} from 'three/tsl';
+import {attribute,uv,dot,mix,normalView,normalize,positionViewDirection,positionWorld,sin,smoothstep,texture,uniform,vec2,vec3} from 'three/tsl';
 import {useEffect,useMemo} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -13,6 +14,8 @@ export type {WaterPatch} from './waterGeometry';
 export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?:boolean;patches:WaterPatch[];storybook?:boolean;game?:Game;low?:boolean}){
  const rain=useMemo(()=>uniform(0),[]),skyLight=useMemo(()=>uniform(1),[]);
  const time=useMemo(()=>uniform(0),[]),geometry=useMemo(()=>waterGeometry(patches),[patches]);
+ const tile=useMemo(()=>storybook&&game?riverTile():null,[storybook,game]);
+ useEffect(()=>()=>tile?.dispose(),[tile]);
  const wake=useMemo(()=>cove?pondWake(time):null,[cove,time]);
  const material=useMemo(()=>{
   const m=new MeshStandardNodeMaterial({metalness:storybook?.12:.22,roughness:storybook?.19:.25,transparent:true,side:THREE.DoubleSide,depthWrite:false});
@@ -57,13 +60,29 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
    const curtain=mix(vec3(.016,.16,.29),vec3(.76,.98,1),foam);
    const crest=wake?wake.value.max(0).pow(4).min(1):null;
    const tint=mix(pool,vec3(.089,.49,.59),lace.mul(.137));
-   m.colorNode=mix(crest?mix(tint,vec3(.62,.95,.93),crest.mul(.61)):tint,curtain,falling);
-   m.opacityNode=mix(.96,foam.mul(.23).add(.77),falling);
+   const base=crest?mix(tint,vec3(.62,.95,.93),crest.mul(.61)):tint;
+   const cell=tile?texture(tile,vec2(x.mul(.156).add(current.mul(.021)).add(time.mul(.012)),
+     mix(z.mul(.174).sub(time.mul(.032)),y.mul(.061).add(time.mul(.27)),falling).add(fleck.mul(.014)))).r:null;
+   const glimmer=cell&&tile&&!low?cell.mul(texture(tile,positionWorld.zx.mul(.128)
+     .add(vec2(time.mul(.018),wave.mul(.019)))).r.mul(.68).add(.56)):cell;
+   const sunlight=skyLight.mul(rain.mul(.82).oneMinus());
+   const jewelled=mix(vec3(.002,.059,.189),vec3(.008,.44,.47),
+     current.mul(.11).add(drift.mul(.17)).add(.44).add(shallows.mul(.37)));
+   const clear=surf.max(margin).oneMinus().clamp();
+   const body=mix(base,jewelled,clear.mul(.69));
+   const whitewater=glimmer?mix(curtain,vec3(.73,.97,.99),
+     glimmer.mul(foot.mul(.5).add(.29)).mul(stream)):curtain;
+   const shallow=glimmer?body.add(vec3(.15,.43,.32).mul(glimmer).mul(clear)
+     .mul(shallows.add(.62)).mul(sunlight)):base;
+   m.colorNode=mix(shallow,whitewater,falling);
+   m.opacityNode=mix(flow.y.mul(clear).mul(-.28).add(.965),foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
    // A low-cost broken sky reflection also runs on the two lighter profiles.
    const sky=mix(vec3(.045,.16,.19),vec3(.34,.55,.72),current.mul(.17).add(drift.mul(.16)).add(.52));
    const light=vec3(.96,.96,.82).mul(glint.mul(.96).add(surf.mul(.2)).add(ripple.mul(.74))).add(sky.mul(fresnel.mul(.69)));
-   m.emissiveNode=mix(crest?light.add(vec3(.26,.64,.59).mul(crest)):light,vec3(.18,.37,.44).mul(foam.add(.09)),falling).mul(skyLight);
+   const bounce=glimmer?light.add(vec3(.13,.33,.31).mul(glimmer).mul(clear).mul(sunlight)):light;
+   m.emissiveNode=mix(crest?bounce.add(vec3(.26,.64,.59).mul(crest)):bounce,
+    vec3(.14,.31,.38).mul(foam.add(.09)),falling).mul(skyLight);
   }else{
    const ripple=sin(x.mul(2.1).add(z.mul(1.6)).add(time.mul(1.4))).mul(sin(z.mul(3.2).sub(time.mul(1.8))));
    const foam=sin(x.mul(5).add(y.mul(1.5)).add(z.mul(2.5)).sub(time.mul(3))).max(0).pow(18).mul(.33);
@@ -71,7 +90,7 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
    m.opacity=.9;
   }
   return m;
- },[time,storybook,game,low,rain,skyLight,wake]);
+ },[time,storybook,game,low,rain,skyLight,wake,tile]);
  useFrame(({clock})=>{
   if(!game){time.value=clock.elapsedTime;return;}
   time.value=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;

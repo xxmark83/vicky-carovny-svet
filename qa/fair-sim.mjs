@@ -6,7 +6,7 @@ import {stalls} from '../lanternFair.ts';
 import {stepGame} from '../controls.ts';
 
 const idle={x:0,z:0,magic:false,attack:false,jump:false,interact:false};
-const report={attempts:0,blockedStarts:0,approaches:0,restored:0,hints:0,finales:0,byStall:[0,0,0,0]};
+const report={attempts:0,blockedStarts:0,approaches:0,restored:0,hints:0,finales:0,visits:0,skips:0,byStall:[0,0,0,0]};
 const initial=Math.random;
 let seed=329;
 Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -36,7 +36,17 @@ try{
   const saved=JSON.parse(JSON.stringify(g.save()));
   assert.ok(validateSave(saved));
   const loaded=new Game(saved);
-  assert.ok(loaded.fair.stars.has(i));assert.equal(loaded.fair.complete,mask===7);
+  assert.ok(loaded.fair.stars.has(i));
+  assert.equal(loaded.fair.visit,null);
+  assert.equal(g.fair.visit?.index,i);
+  report.visits++;
+  // Alternate a touch, gamepad/keyboard interaction, a movement and turning.
+  if(mask%4===0)g.interact();
+  else stepGame(g,1/fps,{...idle,interact:mask%4===1,x:mask%4===2?1:0,turn:mask%4===3?.2:0});
+  assert.equal(g.fair.visit,null);
+  assert.equal(g.mode,'playing');assert.equal(g.fair.active,-1);
+  assert.deepEqual([...g.fair.stars],[...loaded.fair.stars]);
+  report.skips++;assert.equal(loaded.fair.complete,mask===7);
   assert.equal(loaded.fair.stars.size,g.fair.stars.size);
   assert.equal(loaded.fair.active,-1);assert.equal(loaded.fair.release,null);
   report.restored++;report.byStall[i]++;

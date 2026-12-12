@@ -16,7 +16,7 @@ export function shortest(a:number){return Math.atan2(Math.sin(a),Math.cos(a));}
 export const bearing=(p:Vec,q:Vec)=>Math.atan2(q.x-p.x,q.z-p.z);
 
 function available(g:Game){
- return g.mode==='playing'&&!g.inCave&&!g.desert&&!g.flying&&!g.landing&&!g.lantern.shot&&
+ return g.mode==='playing'&&!g.inCave&&!g.desert&&!g.flying&&!g.landing&&!g.lantern.shot&&!g.fair.visit&&
   g.player.y===0&&!g.walking&&g.petTime<=0&&!g.auriLanding&&!g.attackTime&&!g.hurtFlash&&!g.swordHeld&&
   g.guide.until<=g.elapsed&&g.wolfMood!=='roll'&&g.wolfMood!=='play'&&
   distance(g.player,g.wolf)<3.6&&!g.enemies.some(e=>e.hp>0&&distance(g.player,e)<12)&&

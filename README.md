@@ -1,6 +1,18 @@
-# Vikoušek a kouzelný svět — 3.31.0
+# Vikoušek a kouzelný svět — 3.32.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.32.0 · Hvězdní kapříci
+
+Za první bránou se dej doprava k pekárně. U stánku s červenou stříškou a kapříkem vyber **Pekárna · Hádanka**. Až se Ouško zeptá na křupavý měsíček, ukaž na rohlíček. Když je vlk s tebou, rybka přiletí až k jeho čumáčku. Najdeš ji také v tůňce u vodopádu. V dalších třech stáncích získáš tři další barvy.
+
+- Každá správná odpověď odemkne jednoho kapříka. Mapa **M** ukazuje počet lampionů a zbývající stánky. Uložení nadále využívá pole `stalls`. Splněné hádanky ze starších verzí se počítají automaticky. Vypuštěním lampionů u stejného stánku můžeš setkání zopakovat. Zvířátka ani předměty nepřibydou duplicitně.
+- Návštěva trvá 5,3 s a dá se přeskočit pohybem, otočením, akcí nebo tlačítkem **Přeskočit příběh**. Během záběru stojí protivníci. Při omezení efektů zůstává kamera u hráče, kapříci nevyskakují a kvetoucí větve se nehoupou. Se vzdáleným vlkem dostaneš odměnu bez přesunu kamery. Chůze, ovládání a pravidla boje zůstávají stejné.
+- Všech pět tůní sdílí čtyři původní modely s animovaným ocasem a ploutvemi. Hra zobrazuje hejno u nejbližší vody. Kruhy po dopadu vznikají v místě kontaktu. Vodní materiál v TSL vrství světlo podle proudění, počasí a výšky nad hladinou. Jemné světelné vzory jsou stylizované. Úsporná varianta využívá jeden vzorek textury místo dvou.
+- Stánky mají vlastní malované oblouky, lampiony, směrovky ve tvaru ryb a výrobky v rukou prodavačů. Květy u vstupní brány se ohýbají podle větru s největší výchylkou na koncích trsů.
+- `npm test`, `npm run test:assets`, `npm run build` a `node --import tsx qa/fair-sim.mjs` ověří modely, simulaci hry a 1 280 návštěv. Kontrola vstupů proti minulé verzi používá `node --import tsx qa/replay.mjs /cesta/k/verzi-3.31`. Obě verze potřebují nainstalované závislosti.
+- V samostatném testovacím profilu Chromium spusť `CDP_PORT=9361 node --import tsx qa/fair.mjs 3113 /tmp/trh` proti místnímu serveru s produkčním obsahem dist. Přepíše místní testovací pozici na tomto portu. Ověří dotyk, klávesnici i virtuální ovladač.
+- Pro obrazovou kontrolu použij `VICKY_LAB=1 npx vite build` a místní server na portu 3112. Příkazy `POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/detail 3112 webgpu ultra kiss gate school bread ripple family stream bank moon fern pier rose festival bridge courier soar` a `CDP_PORT=9361 node qa/trail.mjs /tmp/film 3112 entrance webgpu 72 fair` zaznamenají scény a události. Pro nasazení používej běžné sestavení bez laboratoře.
 
 ## Verze 3.31.0 · Hvězdný plášť
 

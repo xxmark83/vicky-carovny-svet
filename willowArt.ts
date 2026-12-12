@@ -143,10 +143,11 @@ export function riparianArt(index:number,low:boolean){
 export function ivyDoor(side:number){
  const m=new StoryMesh(),r=random(752+side);
  for(let col=0;col<6;col++){
-  const axis=side*(.14+col*.334),length=2.32+r()*.98;
+  // The ivy opens around the waterfall instead of hiding the entire curtain.
+  const axis=side*(.21+col*.331),length=.58+col*.43+r()*.53;
   for(let k=0;k<12;k++){
    const y=3.3-k/12*length+r()*.109,z=.19*Math.sin(k*.65+col)+r()*.087;
-   const x=axis+side*.086*Math.sin(col*.78+k*1.12);
+   const x=axis+side*(.41*k/12+.086*Math.sin(col*.78+k*1.12));
    m.piece('round',[x,y,z],[.264,.311,.183],greens[(k+col)%3+1]);
    for(const d of sides)m.leaf([x,y+.08,z+.13],(d===1?.83:2.04)+(r()-.5)*.81,.27+r()*.23,-.25-r()*.27,.133,greens[1+Math.floor(r()*5)],.062);
    if((col*19+k)%5===0){

@@ -1,3 +1,4 @@
+import {visitor} from './koiStory';
 import {usePartyWear} from './partyWear';
 import {goldenFeather} from './DuckFamily';
 import {glades,listen,shortest} from './wolfSong';
@@ -41,6 +42,14 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   gait.current+=travelled*4.8;
   previous.current={x:game.wolf.x,z:game.wolf.z};
   const song=listen(game,t);
+  const fish=visitor(game);
+  if(fish){
+   song.target=Math.atan2(fish.x-game.wolf.x,fish.z-game.wolf.z);
+   song.response=song.weight=1;
+   song.tip=.21*Math.sin((fish.age-1.42)*2.22);
+   song.ears=.7;
+   song.answer=.62;
+  }
   const mood=game.wolfMood,happy=mood==='happy',resting=game.mode==='building'&&game.meadowWolf.resting;
   const roll=mood==='roll'?Math.PI*1.7+Math.sin(t*5)*.4:0;
   let support:ReturnType<typeof groundPose>|null=null;
@@ -60,7 +69,7 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   }else{
    model.scale.y=THREE.MathUtils.damp(model.scale.y,resting?.65:1,7,dt);
    model.scale.x=model.scale.z=THREE.MathUtils.damp(model.scale.z,resting?.86:1,7,dt);
-   const songTurn=shortest(song.target-game.wolf.yaw)*song.response*.84;
+   const songTurn=shortest(song.target-game.wolf.yaw)*song.response*(fish?1:.84);
    const turn=game.wolf.yaw+songTurn-model.rotation.y;
    model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*12));
    if(game.mode==='playing'&&mood!=='roll'&&mood!=='play'){

@@ -1,3 +1,4 @@
+import {beginVisit,type Visit} from './koiStory';
 import type {Game} from './game';
 import {FOREST_COTTAGES} from './forestPlaces';
 import {distance} from './map';
@@ -21,6 +22,7 @@ export const stalls=crafts.map((craft,i)=>{
 // are transient so loading an older checkpoint always returns to normal play.
 export class LanternFair{
  stars=new Set<number>();
+ visit:Visit|null=null;
  active=-1;
  missed=-1;
  release:{index:number;at:number}|null=null;
@@ -64,6 +66,7 @@ export class LanternFair{
   const first=this.stars.size===stalls.length-1&&!this.stars.has(i);
   this.stars.add(i);
   this.release={index:i,at:g.elapsed};
+  this.visit=beginVisit(g,i,p);
   g.heroGesture='shrine';g.heroGestureTime=1.6;g.react('joy',2);
   g.wolfMood='happy';g.wolfMoodTime=2;
   g.burst(p,p.color,18);
