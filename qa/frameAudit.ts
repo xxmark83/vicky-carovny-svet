@@ -26,6 +26,25 @@ export function trackFrames(){
  function prepare(target:any){
   renderer=target;
   const backend=renderer.backend;
+  // Actual queue writes in the disposable tab. TypedArray offsets/counts
+  // are in elements. DataView and ArrayBuffer sizes are in bytes.
+  const queue=backend.device?.queue;
+  if(queue){
+   const write=queue.writeBuffer;
+   queue.writeBuffer=function(buffer:any,offset:number,data:any,from=0,count?:number){
+    if(frame){
+     const unit=data.BYTES_PER_ELEMENT??1;
+     const bytes=count===undefined?data.byteLength-from*unit:count*unit;
+     frame.uploads++;frame.bytes+=bytes;
+     if(detail&&bytes>=2048)detail.large.push([bytes,buffer.size,buffer.label]);
+    }
+    return write.apply(this,arguments);
+   };
+   for(const method of ['writeTexture','copyExternalImageToTexture']){
+    const send=queue[method];
+    queue[method]=function(...args:any[]){if(frame)frame.textureWrites++;return send.apply(this,args);};
+   }
+  }
   const scene=renderer._renderScene;
   renderer._renderScene=function(root:any,camera:any,...rest:any[]){
    const previous=pass;
@@ -38,7 +57,10 @@ export function trackFrames(){
      sameTransform:0,twoSided:0,unique:new Set(),seen:new Set(),sides:new Set(),buckets:{}};
     detail.passes.push(pass);
    }
-   try{return scene.call(this,root,camera,...rest);}finally{pass=previous;}
+   const empty=current?.name==='empty'&&root.isScene;
+   const visible=root.visible;
+   if(empty)root.visible=false;
+   try{return scene.call(this,root,camera,...rest);}finally{if(empty)root.visible=visible;pass=previous;}
   };
   const submit=backend.draw;
   backend.draw=function(ro:any,...args:any[]){
@@ -78,7 +100,7 @@ export function trackFrames(){
  const world=Object3D.prototype.updateMatrixWorld;
  // Install the expensive CPU counters for one frame only.
  function startDetail(){
-  detail={passes:[],localMatrices:0,worldVisits:0};
+  detail={large:[],passes:[],localMatrices:0,worldVisits:0};
   Object3D.prototype.updateMatrix=function(){detail.localMatrices++;return local.call(this);};
   Object3D.prototype.updateMatrixWorld=function(force){detail.worldVisits++;return world.call(this,force);};
  }
@@ -99,6 +121,9 @@ export function trackFrames(){
   g.guide.opening=false;
   g.velocity.x=g.velocity.z=0;
   seed=339;
+  g.particles.length=0;
+  if(name==='crowd')g.enemies.forEach((e,i)=>Object.assign(e,{x:(i%5-2)*2,z:z-4-3*Math.floor(i/5)}));
+  if(name==='flight')g.toggleFlight();
   current={...request,index:0,frames:[],name};
   last=0;
  }
@@ -108,7 +133,7 @@ export function trackFrames(){
   lab.auditFrames.ready=true;
   const g=lab.qa as Game;
   if(!pending){
-   const simulate=g.update.bind(g);
+   const simulate=lab.simulate??g.update.bind(g);
    pending=true;
    // Simulation and rendering have separate clocks. Pin the player for
    // static views and deliver identical inputs for the moving sample.
@@ -119,9 +144,20 @@ export function trackFrames(){
   if(!current)return;
   if(current.index===current.warm)startDetail();
   const info=renderer.info.render;
-  frame={ms:last?stamp-last:0,compute:0,stamp,token:info.calls};
+  frame={uploads:0,bytes:0,textureWrites:0,ms:last?stamp-last:0,compute:0,stamp,token:info.calls};
   last=stamp;start=performance.now();
-  if(current.walk)lab.simulate(1/60,{x:0,z:-1,jump:false,attack:false,magic:false,interact:false});
+  if(current.walk||current.name==='combat'||current.name==='burst'){
+   const action=current.name==='combat';
+   lab.simulate(1/60,{x:0,z:current.walk?-1:0,jump:false,attack:action,attackTap:action&&current.index===0,magic:action&&current.index===2,interact:false});
+  }
+  if(current.name==='burst'&&current.index%5===0){
+   for(let j=0;j<5;j++)g.burst({x:g.player.x-2+j,z:g.player.z-2-(j%2)},j%2?'#ffc270':'#70ddff',32);
+  }
+  if(current.name==='flight'){
+   const u=current.index/(current.warm+current.count);
+   g.player.z=12-290*u;g.player.y=g.flightPlane-g.floor(g.player);
+  }
+  frame.particles=g.particles.length;
  });
  addAfterEffect(()=>{
   if(!frame||!current)return;
@@ -141,6 +177,7 @@ export function trackFrames(){
    const device=renderer.backend.device;
    current.adapter=device?.adapterInfo?.description||device?.adapterInfo?.architecture||null;
    current.timestamp=canvas.dataset.timestamp??'no';
+   current.startup={firstFrameMs:Number(canvas.dataset.firstFrameMs),warmupMs:Number(canvas.dataset.compileMs)||null};
    current.width=canvas.width;current.height=canvas.height;
    current.geometries=renderer.info.memory.geometries;
    current.textures=renderer.info.memory.textures;

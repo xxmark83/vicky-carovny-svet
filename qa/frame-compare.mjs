@@ -17,6 +17,8 @@ function stats(shot){
  return {
   ...(shot.mode==='playing'?frameStats(frames.map(f=>f.ms)):{frames:frames.length}),
   frameMs:shot.mode==='playing'?average('ms'):null,cpuMedianMs:median,
+  writes:average('uploads'),writeBytes:average('bytes'),textureWrites:average('textureWrites'),
+  geometries:shot.geometries,textures:shot.textures,startup:shot.startup,
   draws:average('draws'),triangles:average('triangles'),compute:average('compute'),
   detail:{worldVisits:audit.worldVisits,localMatrices:audit.localMatrices,empty:total('empty'),
    draws:total('draws'),repeat:total('repeated'),coincident:total('sameTransform'),doubleSided:total('twoSided')}

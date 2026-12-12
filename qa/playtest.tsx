@@ -18,7 +18,7 @@ if(new URLSearchParams(location.search).has('geometry'))trackGeometry();
 function Review(){
  const [g,setGame]=useState(()=>{
   const g=new Game(undefined,audit==='desert'?'desert':'forest');
-  if(audit){g.mode='playing';g.invulnerable=100000;}
+  if(audit){Object.assign(window,{simulate:g.update.bind(g)});g.update=()=>{};g.mode='playing';g.invulnerable=100000;}
   return g;
  }),[low,setLow]=useState(false),[,refresh]=useState(0),[error,setError]=useState('');const input=useRef<Input>({x:0,z:0,attack:false,jump:false,magic:false,interact:false});
  useEffect(()=>{const t=setInterval(()=>refresh(n=>n+1),500);return()=>clearInterval(t);},[]);
