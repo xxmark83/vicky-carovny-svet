@@ -1,6 +1,10 @@
-# Vikoušek a kouzelný svět — 3.22.0
+# Vikoušek a kouzelný svět — 3.22.1
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.22.1
+
+Při změně grafického profilu se mapa stínů vytvoří znovu. Tím se na WebGL2 odstraní pokus o kreslení s uvolněnou texturou. Otisky nadále používají jednu společnou texturu i při změně hustoty terénu.
 
 ## Verze 3.22.0
 

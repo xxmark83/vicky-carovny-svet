@@ -35,6 +35,12 @@ Toto je kontrola geometrického výpočtu jedné opěrné nohy. Při změně sm�
 - Stopy a měkké kontaktní stíny sdílejí jednu geometrii a jednu procedurální texturu 512 × 128. Kapacita je 72 otisků a dva stíny, tedy nejvýše 148 trojúhelníků. Performance a Balanced zobrazují nejvýše 32 otisků. Klidné efekty zkracují jejich trvání.
 - Na skutečném mobilu zbývá změřit delší běh se zahříváním, otočky na šikmé hraně mostu a čitelnost postav při rychlém otáčení kamery. Vite stále upozorňuje na části JavaScriptu větší než 500 kB.
 
+## Oprava přepínání grafiky ve verzi 3.22.1
+
+Test původní verze 3.22.0 v jeskyni zachytil po přechodu z Balanced na Performance pokus o navázání uvolněné barevné a hloubkové textury 1024 × 1024. Při změně rozlišení stínů React nově nahradí směrové světlo. Textura stop zůstává stejná, jen se použijí vrcholy odpovídající hustotě terénu. Oprava nemění herní krok ani průchod z videa ve verzi 3.22.0.
+
+Test `qa/switch.mjs` přepne profil při hře na Performance a poté vrátí původní profil. Kontroluje zachování instance hry, aktivní vykreslovací backend, chyby konzole a ve WebGL2 také opakované použití odstraněných textur. V každém bodě ukládá snímek.
+
 ## Reprodukce
 
 Z kořene projektu spusť testy a sestavení. Testovací stránka se přidá jen při výslovném použití proměnné `VICKY_LAB`.
@@ -54,6 +60,9 @@ V dalším terminálu použij místní testovací Chromium s povoleným CDP na p
 CDP_PORT=9361 node qa/trail.mjs /tmp/pred 3031 desert webgpu 38
 CDP_PORT=9361 node qa/trail.mjs /tmp/po 3036 desert webgpu 116
 node --import tsx qa/footing.mjs /tmp/pred/run.json /tmp/po/run.json
+CDP_PORT=9361 node qa/switch.mjs /tmp/jeskyne 3036 webgl balanced cave
+CDP_PORT=9361 node qa/switch.mjs /tmp/most-gl 3036 webgl ultra bridge
+CDP_PORT=9361 node qa/switch.mjs /tmp/most-gpu 3036 webgpu ultra bridge
 CDP_PORT=9361 OUT=/tmp/mobil node qa/mobile.mjs 3038
 ffmpeg -framerate 20 -i /tmp/po/%03d.jpg -f f32le -ar 24000 -ac 1 -i /tmp/po/sound.raw -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a aac -af volume=14dB -shortest -movflags +faststart /tmp/kroky.mp4
 ```

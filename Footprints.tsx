@@ -59,7 +59,7 @@ function createBatch(){
  geometry.setIndex(indices);geometry.setAttribute('position',position);geometry.setAttribute('uv',uv);geometry.setAttribute('color',color);
  geometry.setDrawRange(0,0);
  const texture=tracksTexture();
- const vertices=new WeakMap<Contact,Float32Array>();
+ const vertices=[new WeakMap<Contact,Float32Array>(),new WeakMap<Contact,Float32Array>()];
  let count=0;
  function quad(corners:Float32Array,tile:number,tint:THREE.Color,alpha:number){
   position.array.set(corners,count*12);
@@ -89,16 +89,17 @@ function createBatch(){
    return out;
   };
   if(game.mode!=='building'){
+   const cache=vertices[low?1:0];
    const limit=low?32:trackLimit;
    for(let i=game.tracks.length-1;i>=Math.max(0,game.tracks.length-limit);i--){
     const mark=game.tracks[i],age=game.elapsed+game.portalTime-mark.time;
     const sandy=mark.surface==='sand',life=(sandy?4.7:2.7)*(calm?.65:1);
     if(age<0||age>=life)continue;
-    let points=vertices.get(mark);
+    let points=cache.get(mark);
     if(!points){
      const [w,h]=sizes[mark.walker];
      points=corners(mark,mark.yaw,w,h,new Float32Array(12));
-     vertices.set(mark,points);
+     cache.set(mark,points);
     }
     const fade=1-THREE.MathUtils.smoothstep(age,life*.36,life);
     quad(points,tiles[mark.walker],sandy?sand:grass,(sandy?.54:.38)*fade);
@@ -115,7 +116,7 @@ function createBatch(){
 }
 
 export function Footprints({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
- const batch=useMemo(createBatch,[low]);
+ const batch=useMemo(createBatch,[]);
  const mesh=useRef<THREE.Mesh>(null);
  useEffect(()=>()=>{batch.geometry.dispose();batch.texture.dispose();},[batch]);
  useFrame(()=>{

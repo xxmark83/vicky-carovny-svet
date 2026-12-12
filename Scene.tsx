@@ -145,7 +145,10 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   hemi.current.groundColor.set(game.desert?'#e59e61':game.inCave?'#967cac':'#89936e');
  }
  if(sun.current){sun.current.intensity=(game.inCave?.2:weather.intensity)*(1-night*.32);sun.current.color.set(weather.sun).lerp(new THREE.Color('#ffcd98'),.35).lerp(new THREE.Color('#b9c8ff'),night*.65);const p=game.mode==='intro'?{x:desiredLook.x,z:desiredLook.z}:game.player,h=game.mode==='intro'?game.floor(p):game.floor(game.player);sun.current.position.set(p.x+weather.sunX,h+weather.sunY,p.z+weather.sunZ);sun.current.target.position.set(p.x,h,p.z-10);const shadow=sun.current.shadow.camera;const span=game.flying?70:game.mode==='intro'?65:32;shadow.left=-span;shadow.right=span;shadow.top=span;shadow.bottom=-span;shadow.updateProjectionMatrix();sun.current.target.updateMatrixWorld();}
- },-3);return <><ambientLight ref={ambient} intensity={.24}/><hemisphereLight ref={hemi} args={['#c9eaff','#526d37',.85]}/><directionalLight ref={sun} position={[14,25,12]} intensity={2.8} color="#ffe2ab" castShadow shadow-mapSize={[shadowSize,shadowSize]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} shadow-camera-near={1} shadow-camera-far={400} shadow-bias={-.00015} shadow-normalBias={.045} shadow-radius={3}/></>;
+ },-3);
+ // Replace the shadow owner when its resolution changes. On r180 the WebGL2
+ // backend can retain bindings to a disposed depth texture after an in-place resize.
+ return <><ambientLight ref={ambient} intensity={.24}/><hemisphereLight ref={hemi} args={['#c9eaff','#526d37',.85]}/><directionalLight key={shadowSize} ref={sun} position={[14,25,12]} intensity={2.8} color="#ffe2ab" castShadow shadow-mapSize={[shadowSize,shadowSize]} shadow-camera-left={-24} shadow-camera-right={24} shadow-camera-top={24} shadow-camera-bottom={-24} shadow-camera-near={1} shadow-camera-far={400} shadow-bias={-.00015} shadow-normalBias={.045} shadow-radius={3}/></>;
 }
 
 function GameScene({game,input,profile,reduced}:{game:Game;input:React.RefObject<Input>;profile:Profile;reduced:boolean}){
