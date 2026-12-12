@@ -1,3 +1,4 @@
+import {meetMira} from './dragon';
 import {den} from './chimes';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -48,7 +49,7 @@ function tracksTexture(){
 // All tracks and both soft contact shadows share one dynamic mesh. Cache each
 // static print's four vertices until that contact leaves the bounded history.
 function createBatch(){
- const capacity=trackLimit+9;
+ const capacity=trackLimit+10;
  const position=new THREE.BufferAttribute(new Float32Array(capacity*12),3).setUsage(THREE.DynamicDrawUsage);
  const uv=new THREE.BufferAttribute(new Float32Array(capacity*8),2).setUsage(THREE.DynamicDrawUsage);
  const color=new THREE.BufferAttribute(new Float32Array(capacity*16),4).setUsage(THREE.DynamicDrawUsage);
@@ -107,6 +108,8 @@ function createBatch(){
    }
   }
   if(!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&Math.hypot(game.player.x-den.x,game.player.z-den.z)<42){
+   if(!game.dragon.stage||game.dragon.shot&&!game.dragon.solved)
+    quad(corners(meetMira,0,1.68,1.45,scratch),tiles.shade,shade,.44);
    const t=game.chimes.shot?game.elapsed-game.chimes.shot.at:0;
    const hop=!calm&&game.chimes.shot?.returning&&t>2.1&&t<2.85;
    quad(corners(den,0,1.08,1.28,scratch),tiles.shade,shade,hop?.23:.5);

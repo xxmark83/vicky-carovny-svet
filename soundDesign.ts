@@ -9,6 +9,10 @@ const sparkle=(notes:number[],gain=.085,step=.065)=>notes.map((f,i)=>tone(f,f*1.
 export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
  const pitch=1+(variation%3-1)*.025;
  // Sky calls use their own motif, separate from the fox and bridge cues.
+ if(event.kind==='peep'&&event.animal===23)return [
+  tone(428,817,0,.19,.072),tone(845,746,.168,.16,.052),tone(738,1245,.33,.31,.05),
+  tone(1476,2490,.33,.25,.012,'triangle'),air(450,1360,.04,.55,.023)
+ ];
  if(event.kind==='peep'&&event.animal===21)return [
   tone(465,608,0,.24,.086),tone(555,487,.24,.42,.071),tone(1108,975,.24,.3,.016),
   air(1400,450,.08,.54,.026)

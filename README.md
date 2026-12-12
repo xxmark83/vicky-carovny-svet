@@ -1,6 +1,16 @@
-# Vikoušek a kouzelný svět — 3.35.0
+# Vikoušek a kouzelný svět — 3.36.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.36.0 · Dračí hvězda
+
+U vstupu do lesa i pouště jdi pár kroků vpravo k tyrkysové dračici a vyber **Pomoci Míře** (E, tlačítko na obrazovce nebo B na ovladači). Následuj vlka a projdi třemi stopami. U studánky šlápni na zářící znamení. V každém světě je pořadí jiné a vlk ti při chybném kroku napoví. Za souhvězdí získá vlk hvězdu na obojek. U studánky si můžeš přehrát závěr znovu.
+
+- Fáze 17 přidává stíny ve spárách z hloubky obrazu na WebGPU Ultra a Cinematic, místní přízemní mlhu, kresbu kmenů a světelné odlesky na vodě. Jde o aproximace. Počet průchodů scénou kvůli nim neroste.
+- Fáze 18 přináší nový původní model z Meshy v `public/cast/mira-v1.glb` (12 408 trojúhelníků). Oči, úsměv, křídla, hlavu a ocas animuje hra. Vlk pomáhá na volné trase a počká, když zůstaneš pozadu. Ovládání chůze a boje se nemění.
+- Fáze 19 přidává dvě varianty malé hvězdárny a volitelnou výpravu. Postup patří k uložené hře daného světa. Staré pozice bez pole `dragon` začínají krokem 0. Uložený krok 7 zachová odměnu. Načtení nikdy nevynutí filmovou scénu. Květiny mají společnou geometrii pro okvětní lístky, střed i stonek. Tráva používá méně trojúhelníků.
+- Testuj pomocí `npm test`, `npm run test:assets`, `npm run build` a `node --import tsx qa/dragon.mjs`. Poslední příkaz ověřuje 128 tras na dvou obtížnostech při 15, 30, 60 a 120 krocích za sekundu.
+- Pro dotykový test na samostatném lokálním serveru s produkčním sestavením spusť `CDP_PORT=9369 BACKEND=webgl node --import tsx qa/dragon-touch.mjs 3153 /tmp/touch`. Používej vyhrazený testovací profil Chromia i lokální port, protože se nastavuje uložená pozice. Pro film na lokálním testovacím sestavení s `VICKY_LAB=1` použij `CDP_PORT=9361 node qa/trail.mjs /tmp/film 3152 desert webgpu 80 dragon`. Rychlost snímání neurčuje skutečnou snímkovou frekvenci zařízení.
 
 ## Verze 3.35.0 · Nebeská stezka
 

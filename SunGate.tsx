@@ -3,6 +3,7 @@ import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type {Game} from './game';
+import {useHeroFadeMaterial} from './OcclusionMaterial';
 import {Cubes} from './Voxel';
 import {random} from './map';
 import type {Block} from './world';
@@ -69,11 +70,11 @@ function masonry(desert:boolean){
 }
 
 export function SunGate({game}:{game:Game}){
+ const wall=useHeroFadeMaterial(game),metal=useHeroFadeMaterial(game),lit=useHeroFadeMaterial(game);
+ metal.roughness=.36;metal.metalness=.42;lit.emissive.set('#ffbc4c');lit.emissiveIntensity=1.8;
  const {body,trim,flowers,lights}=useMemo(()=>masonry(game.desert),[game.desert]);
  const assets=useMemo(()=>({
   stone:new RoundedBoxGeometry(1,1,1,1,.047),
-  brass:new T.MeshStandardMaterial({roughness:.36,metalness:.42}),
-  warm:new T.MeshStandardMaterial({emissive:'#ffbc4c',emissiveIntensity:1.8}),
   leaves:new T.IcosahedronGeometry(.69,0),
  }),[]);
  useEffect(()=>()=>Object.values(assets).forEach(item=>item.dispose()),[assets]);
@@ -86,10 +87,10 @@ export function SunGate({game}:{game:Game}){
   jewel.current!.position.y=5.44+Math.sin(time*1.6)*.09;
  });
  return <group ref={root} position={[origin.x,game.floor(origin),origin.z]} rotation-y={game.desert?.398:0}>
-  <Cubes blocks={body} geometry={assets.stone}/>
-  <Cubes blocks={trim} material={assets.brass}/>
-  <Cubes blocks={flowers} geometry={game.desert?undefined:assets.leaves} castShadow={false}/>
-  <Cubes blocks={lights} material={assets.warm} castShadow={false}/>
+  <Cubes blocks={body} material={wall} geometry={assets.stone}/>
+  <Cubes blocks={trim} material={metal}/>
+  <Cubes blocks={flowers} material={wall} geometry={game.desert?undefined:assets.leaves} castShadow={false}/>
+  <Cubes blocks={lights} material={lit} castShadow={false}/>
   <mesh position={[0,5.44,0]}><torusGeometry args={[.89,.116,6,16]}/><meshStandardMaterial color="#ffc260" roughness={.34} metalness={.38}/></mesh>
   <mesh ref={jewel} scale={[.52,.72,.52]}><octahedronGeometry/><meshStandardMaterial color="#affff7" emissive="#22d6bc" emissiveIntensity={1.45} roughness={.18}/></mesh>
   {[-1,0,1].map((x,i)=><mesh key={i} position={[x*.61,6.6-Math.abs(x)*.27,.66]} rotation-z={Math.PI/4}>

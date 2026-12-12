@@ -74,14 +74,23 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
      glimmer.mul(foot.mul(.5).add(.29)).mul(stream)):curtain;
    const shallow=glimmer?body.add(vec3(.15,.43,.32).mul(glimmer).mul(clear)
      .mul(shallows.add(.62)).mul(sunlight)):base;
-   m.colorNode=mix(shallow,whitewater,falling);
+   // Fine threads falling at different speeds break up the large
+   // sheets. The same ripples refract a narrow band of reflected sky.
+   const filament=sin(sweep.mul(29).add(sin(y.mul(1.51).add(time.mul(6.7))).mul(.63)))
+    .mul(.5).add(.5).pow(6).mul(stream);
+   const falls=low?whitewater:mix(whitewater.mul(vec3(.62,.88,1.04)),vec3(.91,1,1),
+    filament.mul(.55).add(foot.mul(.29)).add(line.mul(.14)));
+   m.colorNode=mix(shallow,falls,falling);
    m.opacityNode=mix(flow.y.mul(clear).mul(-.28).add(.965),foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
    // A low-cost broken sky reflection also runs on the two lighter profiles.
    const sky=mix(vec3(.045,.16,.19),vec3(.34,.55,.72),current.mul(.17).add(drift.mul(.16)).add(.52));
    const light=vec3(.96,.96,.82).mul(glint.mul(.96).add(surf.mul(.2)).add(ripple.mul(.74))).add(sky.mul(fresnel.mul(.69)));
    const bounce=glimmer?light.add(vec3(.13,.33,.31).mul(glimmer).mul(clear).mul(sunlight)):light;
-   m.emissiveNode=mix(crest?bounce.add(vec3(.26,.64,.59).mul(crest)):bounce,
+   const streaks=smoothstep(.58,.93,fleck.add(wave.mul(.17)).add(surface.mul(.6)))
+    .mul(fresnel.mul(.73).add(.22)).mul(sunlight);
+   const reflected=low?bounce:bounce.add(vec3(.94,.89,.67).mul(streaks));
+   m.emissiveNode=mix(crest?reflected.add(vec3(.26,.64,.59).mul(crest)):reflected,
     vec3(.14,.31,.38).mul(foam.add(.09)),falling).mul(skyLight);
   }else{
    const ripple=sin(x.mul(2.1).add(z.mul(1.6)).add(time.mul(1.4))).mul(sin(z.mul(3.2).sub(time.mul(1.8))));

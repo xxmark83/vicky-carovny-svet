@@ -1,7 +1,7 @@
 import {breezeAt} from './mist';
 import {atmosphereForWorld} from './weather';
 import {MirrorSource} from './MirrorSource';
-import {positionGeometry,positionLocal,normalView,positionViewDirection,materialColor,sin,smoothstep,uniform,vec3} from 'three/tsl';
+import {positionGeometry,positionLocal,normalView,positionViewDirection,materialColor,mix,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {BRIDGE,forestPoint} from './valleyLayout';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -119,11 +119,26 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
   // Backlit leaf edges scatter sunlight. The same wind field moves their shadows.
   if(!low){
    const rim=normalView.dot(positionViewDirection).abs().oneMinus().clamp().pow(2);
-   m.emissiveNode=materialColor.rgb.mul(vec3(.18,.24,.079)).mul(exposure).mul(rim);
+   // Striations stay attached to the trunk in local space. The
+   // crown grades from cool inner foliage to translucent spring tips.
+   const p=positionGeometry;
+   const veins=sin(p.x.add(p.z.mul(.69)).mul(32).add(sin(p.y.mul(2.6)).mul(1.24))
+    .add(sin(p.z.mul(21).add(p.y.mul(5))).mul(2.36)));
+   const bark=mix(vec3(.59,.53,.52),vec3(1.12,1.05,.94),smoothstep(-.96,.28,veins));
+   const speckle=sin(p.x.mul(12).add(p.z.mul(8))).mul(sin(p.y.mul(8).sub(p.z.mul(10))));
+   const leaf=mix(vec3(.41,.69,.83),vec3(1.15,1.21,.82),smoothstep(3.1,8.8,p.y.add(speckle.mul(.47))));
+   m.colorNode=materialColor.rgb.mul(mix(bark,leaf.mul(speckle.mul(.11).add(1)),smoothstep(1.7,3.8,p.y)));
+   m.emissiveNode=materialColor.rgb.mul(vec3(.22,.26,.071)).mul(exposure).mul(rim);
   }
   m.positionNode=positionLocal.add(vec3(gust.mul(.19),flutter.mul(.051),gust.mul(.105)).mul(exposure).mul(force));
   return m;
  },[material,wind,force,low]);
+ const stoneMaterial=useMemo(()=>{
+  const m=material.clone();m.map=null;m.vertexColors=true;m.side=THREE.DoubleSide;
+  m.positionNode=null;
+  return m;
+ },[material]);
+ useEffect(()=>()=>stoneMaterial.dispose(),[stoneMaterial]);
  useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
  const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [i,o] of OBSTACLES.entries()){
  if(o.kind==='rock'&&distance(o,forestPoint({x:17,z:-52}))<.01)continue;const theme=SCENES.findIndex(p=>distance(p,o)<p.r+9),kind=o.kind==='rock'?(o.z>=BRIDGE.z&&pathDistance(o)<23?4:3):theme===7||CHERRY_TREES.some(p=>distance(p,o)<.1)?2:theme===1||theme===4?1:0;
@@ -131,5 +146,5 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
  if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide,h/8.4,wide],c:i%3?'#ffffff':'#e6edc9',r:i*2.399});
  }return [...cells.entries()];},[]);
  // game is an explicit lifecycle boundary; saved coordinates/colliders remain authoritative.
- return <group visible={!game.desert}><RootBeds low={low}/>{chunks.map(([key,c])=><TreeBatch game={game} key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={treeMaterial} low={low}/>)}</group>;
+ return <group visible={!game.desert}><RootBeds low={low}/>{chunks.map(([key,c])=><TreeBatch game={game} key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={c.kind>=3?stoneMaterial:treeMaterial} low={low}/>)}</group>;
 });

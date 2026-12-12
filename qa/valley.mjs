@@ -6,6 +6,8 @@ const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2)
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const desert=process.env.DESERT==='1';
 const shots={
+ mira:[1.65,11.86,14],dragon:[1.65,11.86,22],spark:[4.38,8.52,13],runic:desert?[-11,-2.62,207]:[14.8,-6.65,210],
+ dragons:desert?[-11,-4.95,210]:[17.25,-11.9,211],prize:[2.64,11.72,12,0,0,-1.12],
  scout:[0,12,12],ascent:[0,12,12],cloud:[0,0,38],skyI:[0,0,12],skyII:[0,0,55],skyIII:[0,0,209],corona:[0,0,28],guide:[0,0,28],
  fox:[0,9.3,17],trio:[0,9.3,17],bell:[0,9.3,17],keeperDusk:[0,9.3,210],
  crown:[0,-443,32],sunheart:[0,-301,22],necklace:[22.2,-38.9,18],
@@ -43,6 +45,7 @@ try{
  window.place=([x,z,t=6,yaw=Math.PI,look=0,side=-1.6])=>{
   qa.mode="paused";
   qa.flying=qa.landing=false;qa.flightRings.clear();qa.sky?.reset();
+  if(qa.dragon){qa.dragon.stage=0;qa.dragon.stop();}
   if(qa.chimes){qa.chimes.shot=null;qa.chimes.step=0;}
   Object.assign(qa.player,{x,z,yaw,y:0,vy:0});
   Object.assign(qa.wolf,{x:x+side,z:z+(side===-1.6?1.05:.23),yaw});
@@ -100,6 +103,9 @@ try{
      if(qa.song){
       qa.song.stop();qa.song.notes.clear();qa.friendIdle=0;
      }
+     if(name==='runic')qa.dragon.stage=4;
+     if(name==='spark')qa.dragon.stage=1;
+     if(name==='prize')qa.dragon.stage=7;
      if(name==='festival')qa.lantern.stage=2;
      if(name==='pet'){qa.petTime=1.3;qa.wolfMood='pet';}
      if(name==='joy'){qa.react('joy',1.2);qa.heroGesture='gem';qa.heroGestureTime=1.2;qa.wolfMood='happy';}
@@ -143,6 +149,11 @@ try{
       if(['lilies','jewel','gold','reveal','bloom','necklace'].includes(name))qa.lilies.solved.add(0);
       if(name==='reveal'||name==='bloom'||name==='necklace')qa.lilies.shot={index:0,at:qa.elapsed-(name==='necklace'?4.21:3.23),yaw:qa.cameraYaw};
      }
+      if(name==='dragon'||name==='dragons'){
+       if(name==='dragons'){qa.dragon.stage=6;qa.dragon.advance(qa);}else qa.interact();
+       if(!qa.dragon.shot)throw Error('Missing dragon scene '+qa.nearbyAction);
+       qa.dragon.shot.at-=name==='dragon'?1.82:3.42;
+      }
      if(qa.chimes&&['fox','trio','bell','keeperDusk'].includes(name)){
       qa.chimes.step=name==='trio'||name==='keeperDusk'?4:0;
       qa.interact();

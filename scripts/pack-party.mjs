@@ -61,8 +61,8 @@ function append({doc,chunks},src,names) {
 }
 const roles=process.argv[3]?[process.argv[3]]:['vicky','wolf','auri','sprig','panda'];
 for(const actor of roles){
- assert.ok(['owl','sunbird','fenek','vicky','wolf','auri','sprig','panda'].includes(actor));
- const pack=read(['auri','fenek','owl','sunbird'].includes(actor)?actor:actor+'-walk'),{doc,chunks}=pack;
+ assert.ok(['mira','owl','sunbird','fenek','vicky','wolf','auri','sprig','panda'].includes(actor));
+ const pack=read(['auri','fenek','owl','sunbird','mira'].includes(actor)?actor:actor+'-walk'),{doc,chunks}=pack;
  if(actor==='panda'){
   // The retargeted humanoid hips are above the shoulders on this squat
   // character. Export its original rest surface for the paw deformation rig.

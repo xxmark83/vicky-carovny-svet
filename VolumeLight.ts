@@ -32,8 +32,12 @@ export function volumeLight(samples:number){
    const bank=noise.sample(p.xz.add(p.y.mul(.35)).mul(.028).add(breeze)).r;
    const roof=p.xz.add(sun.xz.mul(float(11).sub(p.y).div(sun.y.max(.26))));
    const gap=smoothstep(.50,.659,noise.sample(roof.mul(.071).add(breeze.mul(.46))).r);
-   const density=smoothstep(-1,7, p.y.sub(bank.mul(3))).oneMinus()
-    .mul(bank.mul(1.4).add(.08)).mul(smoothstep(3,14,range));
+   // A low layer of valley haze drifts through the trunks. Reuse
+   // the bank noise for a thinner upper layer and a denser floor.
+   const altitude=p.y.sub(bank.mul(2.6));
+   const skirt=smoothstep(-1.3,1.1,altitude).oneMinus().mul(.66);
+   const density=smoothstep(-1,8,altitude).oneMinus().add(skirt)
+    .mul(bank.mul(1.43).add(.066)).mul(smoothstep(4,16,range));
    const attenuation=exp(density.mul(length).mul(extinction).negate());
    glow=glow.add(trans.mul(attenuation.oneMinus()).mul(gap));
    trans=trans.mul(attenuation);
@@ -47,7 +51,7 @@ export function volumeLight(samples:number){
   const gap=smoothstep(.485,.665,field.add(leaves.mul(.4)));
   const weight=sunPatch.mul(smoothstep(4,10,limit))
    .mul(smoothstep(35,59,limit).oneMinus()).mul(smoothstep(3,10,at.y).oneMinus());
-  const patch=mix(vec3(.62,.75,.93),vec3(1.37,1.22,1.045),gap);
+  const patch=mix(vec3(.51,.68,.94),vec3(1.49,1.26,1.065),gap);
   const shaded=vec3(color).mul(mix(vec3(1),patch,weight));
   return mix(tint,shaded,trans).add(beam.mul(glow).mul(lit).mul(forwardScatter));
  }
@@ -69,7 +73,7 @@ export function volumeLight(samples:number){
   const dusty=game.desert&&!game.flying&&(game.mode==='playing'||game.mode==='paused'||game.mode==='won');
   const sand=sandForWorld(game);
   extinction.value=MathUtils.damp(extinction.value,dusty?.0028+sand*.013:air.falloff,3,Math.min(dt,.1));
-  lit.value=air.sunlight*2.06;
+  lit.value=air.sunlight*2.28;
   sunPatch.value=air.open&&!game.flying?air.sunlight*(1-air.rain):0;
   tint.value.setRGB(.115+w.daylight*.29,.16+w.daylight*.425,.31+w.daylight*.38);
   tint.value.multiplyScalar(1-.17*air.rain);

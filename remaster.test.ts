@@ -1435,3 +1435,56 @@ test('sky gateways keep the low profile under 4700 triangles and distinct bird a
  assert.ok(scores[0].length<scores[2].length);
  assert.equal(new Set(scores.map(l=>l[1].from)).size,3);
 });
+
+import {starRoute,meetMira} from './dragon.ts';
+import {springGarden,marker,moonPad,constellation} from './starGarden.ts';
+
+test('dragon progress is optional, bounded and never restores a locked camera',()=>{
+ const g=new Game();
+ const old=g.save();assert.ok(!('dragon' in old)&&validateSave(old));
+ for(const dragon of [-1,.3,8,NaN,null,'6'])assert.equal(validateSave({...old,dragon}),false);
+ for(let dragon=0;dragon<=7;dragon++){
+  const saved={...old,dragon};assert.ok(validateSave(saved));
+  const loaded=new Game(saved);
+  assert.equal(loaded.dragon.stage,dragon);assert.ok(!loaded.dragon.shot);
+  assert.equal(loaded.dragon.solved,dragon===7);
+ }
+});
+test('Míra waits during danger and cancels the scene on takeoff',()=>{
+ const g=new Game();g.mode='playing';Object.assign(g.player,meetMira);
+ g.hurtFlash=.1;assert.equal(g.dragon.offer(g),'');
+ g.hurtFlash=0;assert.equal(g.dragon.offer(g),'Pomoci Míře');
+ g.interact();assert.ok(g.dragon.shot);
+ g.toggleFlight();assert.ok(!g.dragon.shot&&g.flying);
+ assert.equal(g.dragon.stage,1);assert.equal(g.dragon.lead(g),undefined);
+});
+test('wrong stone hints once without resetting progress, final scene waits for safe release',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.mode='playing';const q=g.dragon;
+  q.stage=5;const r=starRoute(g);
+  Object.assign(g.player,r.stones[r.order[2]]);q.advance(g);
+  assert.match(g.message,/Haf/);g.message='';q.advance(g);
+  assert.equal(g.message,'');assert.equal(q.stage,5);
+  Object.assign(g.player,q.target(g));q.advance(g);assert.equal(q.stage,6);
+  Object.assign(g.player,q.target(g));g.hurtFlash=.2;q.advance(g);assert.equal(q.stage,6);
+  g.hurtFlash=0;q.advance(g);assert.equal(q.stage,7);assert.ok(q.shot);
+  g.elapsed+=.1;q.tick(g,{...idle(),x:1});assert.ok(q.shot);
+  q.tick(g,idle());q.tick(g,{...idle(),x:1});assert.ok(!q.shot);
+  Object.assign(g.player,r.spring);assert.ok(q.open(g)&&q.shot);
+  g.elapsed+=7;q.tick(g,idle());assert.ok(!q.shot&&q.solved);
+ }
+});
+test('observatories and lights have valid, bounded geometry on both budgets',()=>{
+ for(const desert of [false,true]){
+  const high=springGarden(desert,false),low=springGarden(desert,true);
+  assert.ok(low.index!.count<=high.index!.count);
+  for(const geo of [low,high,constellation(),...[0,1,2].flatMap(i=>[marker(i),moonPad(i)])]){
+   assert.ok(geo.index!.count>0&&geo.index!.count<120000);
+   const p=geo.getAttribute('position');
+   assert.ok(geo.index!.array.every(i=>i<p.count));
+   assert.ok(p.array.every(Number.isFinite));
+   assert.equal(geo.getAttribute('color').count,p.count);
+   geo.dispose();
+  }
+ }
+});

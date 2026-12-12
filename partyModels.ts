@@ -1,3 +1,4 @@
+import {starDragonRig} from './dragonMotion';
 import {flightRig} from './skyArt';
 import {partyFace} from './partyFace';
 import {createContext,useContext,useEffect,useState} from 'react';
@@ -9,7 +10,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
-export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird';
+export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
@@ -24,7 +25,7 @@ function smile(cx:number,cy:number,front:number,width:number,amount:number):Shap
  };
 }
 const shapes:Partial<Record<Role,Shape[]>>={
- owl:flightRig(true),sunbird:flightRig(false),
+ mira:starDragonRig(),owl:flightRig(true),sunbird:flightRig(false),
  fenek:[
   // Left and right pinnae hinge independently above the skull.
   ...[-1,1].map(side=>(x:number,y:number,z:number):[number,number,number]=>{
@@ -128,7 +129,7 @@ export function instance(asset:GLTF,role:Role){
  }
  const separate=role==='sprig'||role==='panda';
  if(separate)surface.material=(surface.material as MeshStandardMaterial).clone();
- const face=role==='wolf'||role==='vicky'||role==='fenek'?partyFace(surface.material as MeshStandardMaterial,role==='wolf',role==='fenek'):null;
+ const face=role==='wolf'||role==='vicky'||role==='fenek'||role==='mira'?partyFace(surface.material as MeshStandardMaterial,role==='wolf',role==='fenek',role==='mira'):null;
  if(face)surface.material=face.material;
  const material=surface.material as MeshStandardMaterial;
  return {role,scene,mixer,bones,actions,material,face,surface,shape:surface.morphTargetInfluences??[],dispose(){

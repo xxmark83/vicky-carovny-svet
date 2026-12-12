@@ -7,7 +7,7 @@ import {Color,MathUtils} from 'three';
 import {PostProcessing} from 'three/webgpu';
 import type {WebGPURenderer} from 'three/webgpu';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {dot,mix,pass,screenUV,smoothstep,uniform,vec3,vec4} from 'three/tsl';
+import {dot,mix,pass,perspectiveDepthToViewZ,screenUV,smoothstep,uniform,vec2,vec3,vec4} from 'three/tsl';
 import type {Game} from './game';
 
 // r180 calls its render pipeline PostProcessing. Reuse the scene depth texture for aerial perspective.
@@ -30,7 +30,29 @@ export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profi
   const haze=depth.mul(density).negate().exp().oneMinus().mul(.37)
    .mul(smoothstep(3,18,depth)).mul(smoothstep(420,670,depth).oneMinus());
   const mist=steps?volumeLight(steps):null;
-  const base=mix(sceneColor.rgb,air,haze);
+  // Pair opposing taps to remove the slope of a flat receiver. Nearby
+  // discontinuities darken creases, distant silhouettes get no outline.
+  let surface=sceneColor.rgb;
+  if(native&&(profile==='ultra'||profile==='cinematic')){
+   const z=scenePass.getTextureNode('depth');
+   const near=uniform(.1),far=uniform(1050);
+   near.onRenderUpdate(()=>('near' in camera?Number(camera.near):.1));
+   far.onRenderUpdate(()=>('far' in camera?Number(camera.far):1050));
+   const aspect=uniform(1);
+   aspect.onRenderUpdate(()=>camera.projectionMatrix.elements[0]/camera.projectionMatrix.elements[5]);
+   const radius=depth.max(2).reciprocal().mul(.058).clamp(.0016,.016);
+   const delta=(x:number,y:number)=>{
+    const at=screenUV.add(vec2(aspect.mul(x),y).mul(radius));
+    const gap=depth.add(perspectiveDepthToViewZ(z.sample(at).r,near,far));
+    return gap.mul(smoothstep(.15,.55,gap.abs()).oneMinus());
+   };
+   const occlusion=(x:number,y:number)=>smoothstep(.012,.153,delta(x,y).add(delta(-x,-y)));
+   const crease=occlusion(1,0).add(occlusion(0,1))
+    .add(occlusion(.37,.37)).add(occlusion(.37,-.37))
+    .mul(smoothstep(8,27,depth).oneMinus());
+   surface=surface.mul(vec3(1).sub(vec3(.096,.081,.064).mul(crease)));
+  }
+  const base=mix(surface,air,haze);
   const color=(mist?mist.composite(base,depth):base).add(halo.rgb);
   const luma=dot(color,vec3(.2126,.7152,.0722));
   const edge=screenUV.sub(.5);
@@ -40,7 +62,7 @@ export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profi
    .add(vec3(.006,.013,.024).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
   return {scenePass,halo,output,air,density,mist};
- },[renderer,scene,camera,enabled,steps]);
+ },[renderer,scene,camera,enabled,steps,native,profile]);
  useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();chain?.halo.dispose();chain?.scenePass.dispose();},[chain]);
  useEffect(()=>{
   const autoReset=renderer.info.autoReset;

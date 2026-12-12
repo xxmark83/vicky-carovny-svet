@@ -28,7 +28,8 @@ export async function connect(){
   return out.result.value;
  }
  async function wait(expression){
-  for(let attempt=0;attempt<300;attempt++){
+  const attempts=Number(process.env.QA_WAIT_ATTEMPTS??300);
+  for(let attempt=0;attempt<attempts;attempt++){
    if(await run(expression))return;
    await new Promise(resolve=>setTimeout(resolve,300));
   }

@@ -5,7 +5,7 @@ import {materialColor,mix,normalView,positionViewDirection,sin,positionGeometry,
 // The eyelids are drawn on the existing skin in bind coordinates. They move
 // with the head, even when the clip, scale and orientation all change at once.
 // Measurements below are specific to the local v1 meshes (the wolf is offset).
-export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false){
+export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false,dragon=false){
  const close=uniform(0),joy=uniform(0);
  const material=new MeshStandardNodeMaterial({
   map:original.map,roughness:original.roughness,metalness:original.metalness,
@@ -13,27 +13,27 @@ export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false){
  });
  const p=positionGeometry;
  const side=smoothstep(wolf?-.13:-.02,wolf?-.09:.02,p.x);
- const cx=fox?side.mul(.121).sub(.072):wolf?side.mul(.3425).sub(.29):side.mul(.26).sub(.14);
- const cy=fox?side.mul(.012).add(.157):wolf?side.mul(.004).add(.858):side.mul(.014).add(1.422);
- const x=p.x.sub(cx).div(fox?.034:wolf?.098:.072),y=p.y.sub(cy).div(fox?.031:wolf?.088:.066);
- const front=fox?smoothstep(.243,.269,p.z).mul(smoothstep(.31,.336,p.z).oneMinus()):wolf?smoothstep(.34,.376,p.z).mul(smoothstep(.442,.481,p.z).oneMinus()):smoothstep(.216,.255,p.z);
+ const cx=dragon?side.mul(.186).sub(.099):fox?side.mul(.121).sub(.072):wolf?side.mul(.3425).sub(.29):side.mul(.26).sub(.14);
+ const cy=dragon?side.mul(.005).add(.265):fox?side.mul(.012).add(.157):wolf?side.mul(.004).add(.858):side.mul(.014).add(1.422);
+ const x=p.x.sub(cx).div(dragon?.049:fox?.034:wolf?.098:.072),y=p.y.sub(cy).div(dragon?.053:fox?.031:wolf?.088:.066);
+ const front=dragon?smoothstep(.25,.292,p.z).mul(smoothstep(.384,.411,p.z).oneMinus()):fox?smoothstep(.243,.269,p.z).mul(smoothstep(.31,.336,p.z).oneMinus()):wolf?smoothstep(.34,.376,p.z).mul(smoothstep(.442,.481,p.z).oneMinus()):smoothstep(.216,.255,p.z);
  const oval=x.mul(x).add(y.mul(y));
  const mask=smoothstep(.92,1.43,oval).oneMinus().mul(front);
  const arc=x.mul(x).mul(joy.mul(-.19).add(.13)).add(joy.mul(.17)).sub(.16);
  const lid=arc.add(close.oneMinus().mul(1.39));
  const cover=smoothstep(-.075,.075,y.sub(lid)).max(smoothstep(.56,.96,close));
  const lining=smoothstep(.042,.116,y.sub(lid).abs()).oneMinus().mul(smoothstep(.72,1.01,x.abs()).oneMinus());
- const shade=fox?mix(vec3(.99,.74,.38),vec3(.87,.41,.13),smoothstep(-.86,.97,y)):wolf?mix(vec3(.74,.67,.54),vec3(.22,.27,.325),smoothstep(-.84,.85,y)):
+ const shade=dragon?mix(vec3(.33,.86,.92),vec3(.039,.49,.59),smoothstep(-.8,1,y)):fox?mix(vec3(.99,.74,.38),vec3(.87,.41,.13),smoothstep(-.86,.97,y)):wolf?mix(vec3(.74,.67,.54),vec3(.22,.27,.325),smoothstep(-.84,.85,y)):
   mix(vec3(1,.606,.44),vec3(.91,.423,.305),smoothstep(-.55,1,y));
  const lidColor=mix(shade,vec3(.039,.015,.022),lining);
  const glint=vec2(x.add(.27),y.sub(.21)).length();
- const light=smoothstep(.07,.16,glint).oneMinus().mul(mask).mul(close.oneMinus()).mul(fox?1.82:wolf?1.13:.35);
+ const light=smoothstep(.07,.16,glint).oneMinus().mul(mask).mul(close.oneMinus()).mul(dragon?1.28:fox?1.82:wolf?1.13:.35);
  // An iris reflection plus the soft light scattered through skin and fur.
  const rim=uniform(.14);
  const fresnel=normalView.dot(positionViewDirection).abs().oneMinus().clamp().pow(3);
  const speck=smoothstep(.03,.094,vec2(x.sub(.19),y.add(.23)).length()).oneMinus().mul(mask).mul(close.oneMinus());
  const lustre=vec3(.84,.95,1).mul(light.mul(1.38).add(speck.mul(.7)));
- const cheek=wolf||fox?null:smoothstep(.5,1.08,vec2(x.abs().sub(.59),y.add(1.26)).length()).oneMinus().mul(front);
+ const cheek=wolf||fox||dragon?null:smoothstep(.5,1.08,vec2(x.abs().sub(.59),y.add(1.26)).length()).oneMinus().mul(front);
  const skin=cheek?mix(materialColor.rgb,vec3(1,.25,.16),cheek.mul(.19)):materialColor.rgb;
  // A scalloped thread and tiny two-tone diamonds follow the moving
  // hem in bind coordinates, including when the dress flares on landing.
@@ -41,7 +41,7 @@ export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false){
  if(fox){
   const iris=smoothstep(.014,.081,skin.r.sub(skin.g)).mul(mask);
   base=mix(skin,vec3(skin.r.mul(.56),skin.r.mul(.29),skin.r.mul(.064)),iris);
- }else if(!wolf){
+ }else if(!wolf&&!dragon){
   const fabric=smoothstep(.49,.54,p.y).mul(smoothstep(.68,.76,p.y).oneMinus())
    .mul(smoothstep(.08,.26,materialColor.r.sub(materialColor.g)));
   const thread=sin(p.x.mul(41).add(p.z.mul(18)));

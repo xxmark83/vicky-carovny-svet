@@ -7,6 +7,8 @@ const count=Number(length);
 const spellAt=effect==='spell'?16:-1;
 // 'keepers' records two short excerpts of the playable handoffs with a cut between them.
 const sky=effect==='sky';
+const dragon=effect==='dragon';
+if(dragon)assert.ok(place==='desert'&&count===80);
 const chapter=effect==='keepers';
 const party=effect==='party';
 const valley=effect==='valley';
@@ -21,7 +23,7 @@ if(fair)assert.ok(place==='entrance'&&[60,72].includes(count));
 if(rescue)assert.ok(place==='entrance'&&count===60);
 if(duet)assert.ok(place==='entrance'&&count===72);
 if(valley)assert.ok(place==='entrance'&&count===84);
-const fps=sky||chimes||lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
+const fps=dragon||sky||chimes||lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
 if(party)assert.ok(place==='entrance'&&count>=76);
 if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
@@ -31,7 +33,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chimes||lilies?'balanced':sky||chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chimes||lilies?'balanced':dragon||sky||chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -78,6 +80,12 @@ try{
    Object.assign(qa.player,{x:22.2,z:-36.1});
    Object.assign(qa.wolf,{x:20,z:-34.75,yaw:Math.PI});
   }
+  if(${dragon}){
+   qa.elapsed=211;qa.guide.opening=false;
+   Object.assign(qa.player,{x:-11,z:-.6,yaw:Math.PI});
+   Object.assign(qa.wolf,{x:-12.25,z:.4,yaw:Math.PI});
+   qa.chimes.step=0;qa.dragon.stage=6;qa.cameraYaw=0;qa.wolfHeading=Math.PI;
+  }
   if(${sky}){
    const r=qa.layout.rings[2],p=qa.layout.rings[1];
    const a=Math.atan2(p.x-r.x,p.z-r.z);
@@ -93,7 +101,7 @@ try{
    qa.chimes.step=4;qa.cameraYaw=0;qa.wolfHeading=Math.PI;
   }
   qa.soundQueue.clear();
-  window.film=[];window.events=[];window.log=[];
+  window.film=[];window.events=[];window.log=[];window.samples=[];
   const draw=document.createElement('canvas'),source=document.querySelector('canvas');
   draw.width=960;draw.height=540;
   const ctx=draw.getContext('2d');
@@ -102,9 +110,14 @@ try{
    const stamp=document.timeline.currentTime;
    if(stamp===last||frame>=${count})return;
    last=stamp;
+   // Wall-clock intervals include software rendering, JPEG and capture overhead.
+   // Keep them separate from the deterministic simulation step used for playback.
+   if(${dragon})samples.push({stamp,...JSON.parse(document.querySelector('output').textContent||'{}')});
    const move=frame<80;
    const turn=frame>=80&&frame<112?-1:0;
-   if(${sky}){
+   if(${dragon}){
+    for(let i=0;i<2;i++)sim(.05,{x:0,z:frame<10?-1:0,jump:false,attack:false,magic:false,interact:false});
+   }else if(${sky}){
     for(let i=0;i<2;i++)sim(.05,{x:0,z:0,jump:false,attack:false,magic:false,interact:i===0&&frame===7});
    }else if(${chimes}){
     for(let i=0;i<2;i++)sim(.05,{x:0,z:frame<5?-1:0,jump:false,attack:false,magic:false,interact:i===0&&frame===12});
@@ -161,7 +174,7 @@ try{
      attack:false,magic:frame===46&&i===0,interact:frame===0&&i===0});
    }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
-   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${sky}?[qa.flightRings.size,qa.sky.course]:${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
+   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${dragon}?[qa.dragon.stage,!!qa.dragon.shot]:${sky}?[qa.flightRings.size,qa.sky.course]:${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
    frame++;
   };
@@ -177,6 +190,12 @@ try{
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
  const report=await run('({events,log,stage:qa.lantern?.stage})');
+ if(dragon){
+  assert.deepEqual(report.log[0].slice(8),[6,false]);
+  assert.ok(report.log.some(x=>x[8]===7&&x[9]));
+  assert.deepEqual(report.log.at(-1).slice(8),[7,false]);
+  for(const key of ['peep','chime','secret','chorus'])assert.ok(report.events.some(({event})=>event.kind===key));
+ }
  if(sky){
   assert.deepEqual(report.log[10].slice(8),[2,2]);
   assert.deepEqual(report.log.at(-1).slice(8),[3,-1]);
@@ -220,6 +239,11 @@ try{
  if(spellAt>=0||valley)assert.ok(report.events.some(({event})=>event.kind==='magic'),'Spell must actually fire');
  assert.deepEqual(errors,[]);
  await writeFile(dir+'/run.json',JSON.stringify({renderer,fps,...report},null,2));
+ if(dragon){
+  const frames=await run('window.samples');
+  assert.equal(frames.length,count);
+  await writeFile(dir+'/capture.json',JSON.stringify(frames,null,2));
+ }
  const samples=await run(`(async()=>{
   const ac=new OfflineAudioContext(1,(film.length+10)*${24000/fps},24000);
   const buffer=ac.createBuffer(1,48000,24000);

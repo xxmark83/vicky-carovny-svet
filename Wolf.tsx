@@ -1,5 +1,7 @@
 import {brook,springs} from './lilies';
 import {ribbonJewel} from './gardenArt';
+import {meetMira,starRoute} from './dragon';
+import {marker} from './starGarden';
 import {den} from './chimes';
 import {visitor} from './koiStory';
 import {usePartyWear} from './partyWear';
@@ -22,6 +24,8 @@ import {wolfBody,wolfEar,wolfEye,wolfHead,wolfUpperLeg,wolfLowerLeg,wolfPaw,wolf
 const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
 export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
+ const star=useRef<THREE.Mesh>(null),starShape=useMemo(()=>marker(2),[]);
+ useEffect(()=>()=>starShape.dispose(),[starShape]);
  const jewel=useRef<THREE.Mesh>(null);
  const count=game.lilies.solved.size;
  const pendant=useMemo(()=>ribbonJewel(game.desert,count),[game.desert,count]);
@@ -50,6 +54,13 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   previous.current={x:game.wolf.x,z:game.wolf.z};
   const song=listen(game,t);
   const fish=visitor(game);
+  if(game.dragon.shot){
+   const p=game.dragon.solved?starRoute(game).spring:meetMira;
+   song.target=Math.atan2(p.x-game.wolf.x,p.z-game.wolf.z);
+   song.response=song.weight=1;
+   song.tip=.33*Math.sin((t-game.dragon.shot.at)*2.65);
+   song.ears=.95;song.answer=.94;
+  }
   if(game.chimes.shot){
    song.target=Math.atan2(den.x-game.wolf.x,den.z-game.wolf.z);
    song.response=song.weight=1;
@@ -123,6 +134,10 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   const watching=seeking||resting||mood==='sniff'||mood==='pet'||mood==='wait'||mood==='protect'||mood==='happy';
   const facing=watching&&!hero?THREE.MathUtils.clamp(shortest(localTurn),-.6,.6):Math.sin(t*1.1)*.07;
   const turn=THREE.MathUtils.lerp(facing,THREE.MathUtils.clamp(shortest(song.target-model.rotation.y),-.88,.88),song.weight);
+  const award=star.current!;
+  award.visible=game.dragon.solved&&(!game.dragon.shot||t-game.dragon.shot.at>=4.37);
+  award.rotation.z=.12*Math.sin(t*2.9)+.24*Math.sin(game.wolfGait)*Math.min(1,game.wolfSpeed/3);
+  award.position.set(-.247,.82,.59);
   const pin=jewel.current!;
   pin.visible=game.lilies.solved.size>0&&(!game.lilies.shot||t-game.lilies.shot.at>=2.5);
   pin.rotation.z=.12*Math.sin(t*3)+.29*Math.sin(game.wolfGait)*Math.min(1,game.wolfSpeed/3);
@@ -134,8 +149,9 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
     model.position.x+=attention.x*approach;model.position.z+=attention.z*approach;
    }
    poseWolf(actor,game,t,turn,resting,behavior,song);
-   if(flower.visible||badge.current!.visible||gift.visible||pin.visible){
+   if(flower.visible||badge.current!.visible||gift.visible||pin.visible||award.visible){
     scarfPin(actor,flower.position);
+    award.position.copy(flower.position);award.position.x-=.167;award.position.z+=.046;award.position.y-=.036;
     pin.position.copy(flower.position);pin.position.z+=.047;pin.position.y-=.051;
     gift.position.copy(flower.position);
     badge.current!.position.copy(flower.position);
@@ -186,6 +202,9 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   {game.wolfMood==='pet'&&<mesh position={[0,1.9,0]} rotation={[0,0,Math.PI/4]}>
    <boxGeometry args={[.2,.2,.07]}/><meshBasicMaterial color="#ffb4d5"/>
   </mesh>}
+  <mesh ref={star} scale={.29} visible={false} geometry={starShape}>
+   <meshStandardMaterial color="#ffd560" emissive="#ffc137" emissiveIntensity={.71} roughness={.24} metalness={.3}/>
+  </mesh>
   <mesh ref={jewel} visible={false} geometry={pendant}>
    <meshStandardMaterial vertexColors emissive={game.desert?'#ff9b23':'#44e8ea'} emissiveIntensity={.42} metalness={.24} roughness={.21}/>
   </mesh>

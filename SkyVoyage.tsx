@@ -209,7 +209,7 @@ function FlightHerald({game:g,calm}:Props){
   const air=g.flying||g.landing;
   const t=g.elapsed,age=t-g.sky.at;
   const present=!g.inCave&&(g.mode==='playing'||g.mode==='paused')&&
-   (air||g.flightRings.size===3&&!g.lantern.shot&&!g.chimes.shot&&!g.fair.visit&&!g.trail.shot&&!g.lilies.shot&&!g.song.shot);
+   (air||g.flightRings.size===3&&!g.lantern.shot&&!g.dragon.shot&&!g.chimes.shot&&!g.fair.visit&&!g.trail.shot&&!g.lilies.shot&&!g.song.shot);
   if(!present){body.visible=false;s.active=false;return;}
   if(g.mode==='paused')return;
   const bold=size.width/size.height>.86;
