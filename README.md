@@ -1,6 +1,10 @@
-# Vikoušek a kouzelný svět — 3.20.0
+# Vikoušek a kouzelný svět — 3.21.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.21.0
+
+Vikoušek má novou geometrii vlasů, plynulé mrkání a dvoukloubový došlap. Vlk při chůzi ohýbá tlapky a při čekání, hlídání nebo mazlení sleduje hráčku. Auri má tvarované blány křídel, článkovaný ocas a odlišnou animaci letu, přistání a odletu. Jeho náprsní srdce sílí s každou probuzenou svatyní či oázou. Choreografie setkání a animace běží přímo v herní scéně.
 
 ## Verze 3.20.0
 

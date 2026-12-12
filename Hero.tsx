@@ -1,5 +1,6 @@
 import {ChickenHero} from './ChickenHero';
 import {introHeroAt,introCastIndex} from './cinematic';
+import {blink,footArc,legAngles} from './characterMotion';
 import {heroPose} from './heroMotion';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -7,26 +8,51 @@ import * as THREE from 'three';
 import type {Game} from './game';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 // 3.10.0: limbs and torso are rounded almost to capsules, and the head is a little larger, for a softer storybook figure.
-const tailoredGeometry=new RoundedBoxGeometry(1,1,1,5,.44);
+const tailoredGeometry=new RoundedBoxGeometry(1,1,1,3,.40);
 function Box({p=[0,0,0],s=[1,1,1],c}:{p?:[number,number,number];s?:[number,number,number];c:string}){return <mesh position={p} scale={s} geometry={tailoredGeometry} castShadow receiveShadow><meshStandardMaterial color={c} roughness={.78}/></mesh>;}
 import {HairLocks} from './Hair';
 import {Sword} from './Sword';
-function shirtTexture(){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d')!;x.fillStyle='#fff8ef';x.fillRect(0,0,256,160);x.textAlign='center';x.fillStyle='#2f3442';x.font='900 35px sans-serif';x.fillText('VIKOUŠEK',128,67);x.font='58px sans-serif';x.fillStyle='#f087b7';x.fillText('♥',128,132);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function shirtTexture(){
+ const canvas=document.createElement('canvas');
+ canvas.width=256;
+ canvas.height=192;
+ const paint=canvas.getContext('2d')!;
+ paint.textAlign='center';
+ paint.font='900 38px sans-serif';
+ paint.fillStyle='#41435b';
+ paint.fillText('VIKOUŠEK',128,70);
+ paint.font='72px sans-serif';
+ paint.fillStyle='#e872a6';
+ paint.fillText('♥',128,145);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ return texture;
+}
 function VickyHero({game,hero=false}:{game:Game;hero?:boolean}){
- const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),left=useRef<THREE.Group>(null),right=useRef<THREE.Group>(null),elbows=useRef<(THREE.Group|null)[]>([]),legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),eyes=useRef<THREE.Group>(null),hair=useRef<THREE.Group>(null),tip=useRef<THREE.Group>(null),middle=useRef<THREE.Group>(null),smile=useRef<THREE.Group>(null),surprised=useRef<THREE.Mesh>(null),brows=useRef<(THREE.Group|null)[]>([]),pupils=useRef<(THREE.Group|null)[]>([]),motion=useRef({speed:0,turn:0});const texture=useMemo(shirtTexture,[]);
+ const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),left=useRef<THREE.Group>(null),right=useRef<THREE.Group>(null),elbows=useRef<(THREE.Group|null)[]>([]),legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),feet=useRef<(THREE.Group|null)[]>([]),eyes=useRef<THREE.Group>(null),hair=useRef<THREE.Group>(null),tip=useRef<THREE.Group>(null),middle=useRef<THREE.Group>(null),smile=useRef<THREE.Group>(null),surprised=useRef<THREE.Mesh>(null),brows=useRef<(THREE.Group|null)[]>([]),pupils=useRef<(THREE.Group|null)[]>([]),motion=useRef({speed:0,turn:0});const texture=useMemo(shirtTexture,[]);
  useEffect(()=>()=>texture.dispose(),[texture]);
  useFrame(({clock},dt)=>{const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime,joy=game.mode==='won'||game.mode==='intro'&&t>=57||game.heroReaction==='joy',faceJoy=joy||hero,surprise=game.heroReaction==='surprise',determined=game.swordCharge>.25||game.heroReaction==='determined',air=game.flying||game.mode==='intro'&&introHeroAt(t,false,game.level).flying,pet=game.petTime>0&&!game.walking;const pose=heroPose(game),speed=pose.speed,phase=game.heroGait,step=pose.run,compression=Math.sin(Math.min(1,game.landingTime/.45)*Math.PI)*.16;
-  if(game.mode==='intro'){const shot=introHeroAt(t,window.innerWidth/window.innerHeight<.9,game.level);root.current!.visible=introCastIndex(t)<0;root.current!.position.set(...shot.position);root.current!.scale.setScalar(.8);root.current!.rotation.set(air?.1:0,shot.yaw,Math.sin(t*1.5)*.03);}else if(hero){root.current!.visible=true;root.current!.position.set(window.innerWidth/window.innerHeight<.9?-1.3:3.7,.05,9.5);root.current!.scale.setScalar(1.65);root.current!.rotation.set(0,-.28,0);}else{root.current!.scale.set(.8*(1+compression*.32),.8*(1-compression),.8*(1+compression*.32));root.current!.position.set(game.player.x,(game.inCave?0:game.flying||game.landing?game.floor(game.player):game.standing(game.player))+game.player.y-(pet?.12:0)+(joy?Math.abs(Math.sin(t*5))*.2:air?Math.sin(t*2)*.08:Math.abs(Math.sin(phase))*.045*speed),game.player.z);const yaw=game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
+  if(game.mode==='intro'){const shot=introHeroAt(t,window.innerWidth/window.innerHeight<.9,game.level);root.current!.visible=introCastIndex(t)<0;root.current!.position.set(...shot.position);root.current!.scale.setScalar(.8);root.current!.rotation.set(air?.1:0,shot.yaw,Math.sin(t*1.5)*.03);}else if(hero){root.current!.visible=true;root.current!.position.set(window.innerWidth/window.innerHeight<.9?-1.3:3.7,.05,9.5);root.current!.scale.setScalar(1.65);root.current!.rotation.set(0,-.28,0);}else{root.current!.scale.set(.8*(1+compression*.32),.8*(1-compression),.8*(1+compression*.32));root.current!.position.set(game.player.x,(game.inCave?0:game.flying||game.landing?game.floor(game.player):game.standing(game.player))+game.player.y-(pet?.12:0)+(joy?Math.abs(Math.sin(t*5))*.2:air?Math.sin(t*2)*.08:Math.abs(Math.sin(phase))*.024*speed),game.player.z);const yaw=game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
   if(game.mode==='paused')return;
-  legs.current.forEach((leg,i)=>{leg!.rotation.x=air?.6:pet?-.5:game.player.y>.1?-.36:step*(i?1:-1)*.87;});knees.current.forEach((k,i)=>{k!.rotation.x=air?-.7:pet?1.1:game.player.y>.1?.8:Math.max(0,Math.sin(phase+(i?0:Math.PI)))*.65*speed;});
+  const airborne=air||game.landing||game.player.y>.1;
+  for(let i=0;i<2;i++){
+   const leg=legs.current[i]!,knee=knees.current[i]!,shoe=feet.current[i]!;
+   const arc=footArc(phase+i*Math.PI,speed,.22,.14);
+   const grounded=legAngles(arc.z,.66-arc.lift,.34,.33);
+   const hip=air?.6:pet?-.65:airborne?-.36:grounded.hip;
+   const bend=air?-.7:pet?1.1:airborne?.82:grounded.bend;
+   leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,hip,21,dt);
+   knee.rotation.x=THREE.MathUtils.damp(knee.rotation.x,bend,23,dt);
+   shoe.rotation.x=airborne||pet?0:-leg.rotation.x-knee.rotation.x;
+  }
   const recoil=game.attackTime>0?Math.sin((1-game.attackTime/game.attackDuration)*Math.PI*2)*(game.attackPower>1?.15:.07):0;
   body.current!.rotation.y=game.attackTime>0?Math.sin((1-game.attackTime/game.attackDuration)*Math.PI)*.28:step*.07;body.current!.rotation.x=THREE.MathUtils.damp(body.current!.rotation.x,(pet?.18:air?-.08:game.swordCharge>.25?-.06:-speed*.065)+recoil,18,dt);head.current!.rotation.x=air?-.12:joy?Math.sin(t*3)*.08:game.health<2?.1+Math.sin(t*2)*.03:0;head.current!.rotation.z=pet?.15:surprise?-.12:joy?Math.sin(t*2.5)*.06:0;head.current!.rotation.y=THREE.MathUtils.damp(head.current!.rotation.y,hero?-.08+Math.sin(t*.65)*.1:pose.look,5,dt);
   left.current!.rotation.set(game.mode==='won'?-1.8+Math.sin(t*5)*.2:game.mode==='intro'&&t>=57?-1.5+Math.sin(t*5)*.25:pose.salute?-1.9*pose.salute:pose.wave?-1.4*pose.wave:pet?-1.1:-step*.7,0,air?-1.15:pet?-.35:-.07-pose.salute*.3);right.current!.rotation.set(game.mode==='won'?-1.7:step*.5-.12,0,air?1.1:.1);
   elbows.current.forEach((arm,i)=>{if(arm)arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,game.attackTime>0&&i===1?-.15:air?-.5:pet?-.7:-(.25+speed*.38+(i===1?.15:0)),14,dt);});
   if(game.swordCharge>.25){right.current!.rotation.set(-1.4-game.swordCharge*.5,0,-.28);left.current!.rotation.z=-.35;}
   if(game.attackTime>0){const swing=Math.sin((1-game.attackTime/game.attackDuration)*Math.PI),combo=game.swingId%3;right.current!.rotation.set(combo===0?-1.5*swing:combo===1?-.6:-2*swing,combo===1?swing*1.2:0,combo===0?-1.7*swing:combo===1?-.9*swing:-.4);}
-  const blink=t%4.7>4.54;eyes.current!.scale.y=blink?.09:surprise?1.18:determined?.87:1;
-  smile.current!.visible=!surprise;smile.current!.scale.set(faceJoy?1.2:determined?.75:.9,faceJoy?1:determined?.35:.65,1);surprised.current!.visible=surprise;
+  eyes.current!.scale.y=blink(t,4.7)*(surprise?1.12:determined?.87:1);
+  smile.current!.visible=!surprise;smile.current!.scale.set(faceJoy?1.13:determined?.75:.95,faceJoy?1:determined?.35:.73,1);surprised.current!.visible=surprise;
   brows.current.forEach((b,i)=>{b!.position.y=surprise?.225:determined?.155:.19;b!.rotation.z=determined?(i?-.22:.22):faceJoy?(i?.08:-.08):0;});
   pupils.current.forEach(p=>{p!.position.x=hero?Math.sin(t*.65)*.012:Math.sin(t*.5)*.007;p!.position.y=surprise?.012:0;});
   const acceleration=(speed-motion.current.speed)/Math.max(dt,.01);motion.current.speed=THREE.MathUtils.damp(motion.current.speed,speed,7,dt);
@@ -38,13 +64,13 @@ function VickyHero({game,hero=false}:{game:Game;hero?:boolean}){
 
  },-2);
  return <group ref={root}><mesh visible={!game.flying} position={[0,.025,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.6,16]}/><meshBasicMaterial color="#183426" transparent opacity={.18} depthWrite={false}/></mesh>
- {[-1,1].map((side,i)=><group key={side} ref={el=>{legs.current[i]=el;}} position={[side*.19,.74,0]}><Box p={[0,-.17,0]} s={[.32,.36,.34]} c="#bd86d7"/><group position={[0,-.34,0]} ref={el=>{knees.current[i]=el;}}><Box p={[0,-.15,0]} s={[.28,.33,.29]} c="#a96ac4"/><Box p={[0,-.29,.07]} s={[.35,.19,.5]} c="#f49ccd"/><Box p={[0,-.37,.08]} s={[.36,.055,.48]} c="#fff6ed"/>{[.03,.1,.17].map(z=><Box key={z} p={[0,-.2,z]} s={[.2,.025,.035]} c="#fff8f0"/>)}</group></group>)}
- <group ref={body}><Box p={[0,.8,.229]} s={[.65,.025,.015]} c="#f2d6e5"/><Box p={[0,1.55,0]} s={[.24,.19,.24]} c="#f3c2a0"/><Box p={[0,1.12,0]} s={[.71,.74,.46]} c="#fff8ef"/><Box p={[0,.76,0]} s={[.74,.12,.45]} c="#efdeed"/>{[-1,1].map(side=><Box key={side} p={[side*.23,.7,.17]} s={[.14,.09,.035]} c="#d7a0dd"/>)}{[1,-1].map(side=><mesh key={side} position={[0,1.12,side*.226]} rotation={[0,side<0?Math.PI:0,0]}><planeGeometry args={[.63,.48]}/><meshStandardMaterial map={texture} roughness={.9}/></mesh>)}
+ {[-1,1].map((side,i)=><group key={side} ref={el=>{legs.current[i]=el;}} position={[side*.19,.74,0]}><Box p={[0,-.17,0]} s={[.32,.36,.34]} c="#bd86d7"/><group position={[0,-.34,0]} ref={el=>{knees.current[i]=el;}}><Box p={[0,-.15,0]} s={[.28,.33,.29]} c="#a96ac4"/><group ref={el=>{feet.current[i]=el;}} position-y={-.33}><Box p={[0,.04,.07]} s={[.35,.19,.5]} c="#f49ccd"/><Box p={[0,-.04,.08]} s={[.36,.055,.48]} c="#fff6ed"/>{[.03,.1,.17].map(z=><Box key={z} p={[0,.13,z]} s={[.2,.025,.035]} c="#fff8f0"/>)}</group></group></group>)}
+ <group ref={body}><Box p={[0,.8,.229]} s={[.65,.025,.015]} c="#f2d6e5"/><Box p={[0,1.55,0]} s={[.24,.19,.24]} c="#f3c2a0"/><Box p={[0,1.12,0]} s={[.71,.74,.46]} c="#fff8ef"/><Box p={[0,.76,0]} s={[.74,.12,.45]} c="#efdeed"/>{[-1,1].map(side=><Box key={side} p={[side*.23,.7,.17]} s={[.14,.09,.035]} c="#d7a0dd"/>)}{[1,-1].map(side=><mesh key={side} position={[0,1.12,side*.232]} rotation={[0,side<0?Math.PI:0,0]}><planeGeometry args={[.57,.41]}/><meshStandardMaterial map={texture} alphaTest={.23} roughness={.92}/></mesh>)}
  <group ref={left} position={[-.5,1.42,0]}><Box p={[0,-.08,0]} s={[.3,.32,.4]} c="#fff8ef"/><Box p={[0,-.32,0]} s={[.22,.3,.25]} c="#efc09c"/><group ref={el=>{elbows.current[0]=el;}} position={[0,-.46,0]}><Box p={[0,-.13,.03]} s={[.22,.28,.24]} c="#f5c8a4"/><Box p={[0,-.27,.035]} s={[.24,.14,.26]} c="#f5c8a4"/></group></group>
  <group ref={right} position={[.5,1.42,0]}><Box p={[0,-.08,0]} s={[.3,.32,.4]} c="#fff8ef"/><Box p={[0,-.32,0]} s={[.22,.3,.25]} c="#efc09c"/><group ref={el=>{elbows.current[1]=el;}} position={[0,-.46,0]}><Box p={[0,-.14,.02]} s={[.22,.29,.24]} c="#f5c8a4"/><group position={[.025,-.27,.16]} rotation={[.12,.12,-.22]}><Sword game={game}/></group></group></group>
- <group ref={head} position={[0,1.9,0]} scale={1.14}><mesh scale={[.37,.415,.35]} castShadow><sphereGeometry args={[1,20,14]}/><meshStandardMaterial color="#f6c8a6" roughness={.85}/></mesh><mesh position={[0,.18,-.045]} scale={[.37,.26,.325]} castShadow><sphereGeometry args={[1,20,12]}/><meshStandardMaterial color="#ad7842" roughness={1}/></mesh>
+ <group ref={head} position={[0,1.9,0]} scale={1.14}><mesh scale={[.37,.415,.35]} castShadow><sphereGeometry args={[1,20,14]}/><meshStandardMaterial color="#f6c8a6" roughness={.85}/></mesh><mesh position={[0,.18,-.045]} scale={[.37,.26,.325]} castShadow><sphereGeometry args={[1,24,16]}/><meshStandardMaterial color="#a56f3d" roughness={1}/></mesh>
  <HairLocks kind="scalp"/><HairLocks kind="bangs"/>{[-1,1].map(side=><mesh key={side} position={[side*.365,-.035,0]} scale={[.055,.09,.055]}><sphereGeometry args={[1,8,6]}/><meshStandardMaterial color="#f0bd9b"/></mesh>)}
- <group ref={eyes}>{[-.15,.15].map((x,i)=><group key={x}><mesh position={[x,.025,.299]} scale={[.082,.108,.018]}><sphereGeometry args={[1,12,10]}/><meshStandardMaterial color="#fff8f1"/></mesh><group ref={el=>{pupils.current[i]=el;}}><mesh position={[x+.004,.02,.315]} scale={[.06,.088,.008]}><sphereGeometry args={[1,12,10]}/><meshStandardMaterial color="#805035" roughness={.4}/></mesh><mesh position={[x+.004,.02,.323]} scale={[.036,.064,.005]}><sphereGeometry args={[1,10,8]}/><meshBasicMaterial color="#362b2a"/></mesh><mesh position={[x+.021,.05,.329]} scale={[.021,.026,.004]}><sphereGeometry args={[1,8,6]}/><meshBasicMaterial color="#fff"/></mesh><mesh position={[x-.011,-.011,.329]} scale={[.008,.009,.004]}><sphereGeometry args={[1,6,6]}/><meshBasicMaterial color="#efc997"/></mesh></group></group>)}</group>
+ <group ref={eyes}>{[-.15,.15].map((x,i)=><group key={x}><mesh position={[x,.025,.299]} scale={[.082,.108,.018]}><sphereGeometry args={[1,12,10]}/><meshStandardMaterial color="#fff8f1"/></mesh><group ref={el=>{pupils.current[i]=el;}}><mesh position={[x+.004,.02,.315]} scale={[.06,.088,.008]}><sphereGeometry args={[1,12,10]}/><meshStandardMaterial color="#975e36" roughness={.36}/></mesh><mesh position={[x+.004,.02,.323]} scale={[.036,.064,.005]}><sphereGeometry args={[1,10,8]}/><meshBasicMaterial color="#362b2a"/></mesh><mesh position={[x+.021,.05,.329]} scale={[.021,.026,.004]}><sphereGeometry args={[1,8,6]}/><meshBasicMaterial color="#fff"/></mesh><mesh position={[x-.011,-.011,.329]} scale={[.008,.009,.004]}><sphereGeometry args={[1,6,6]}/><meshBasicMaterial color="#efc997"/></mesh></group></group>)}</group>
  {[-.15,.15].map((x,i)=><group key={x} position={[x,.19,.304]} ref={el=>{brows.current[i]=el;}}><Box s={[.15,.025,.028]} c="#805431"/></group>)}
  <mesh position={[0,-.085,.322]} scale={[.028,.032,.022]}><sphereGeometry args={[1,8,6]}/><meshStandardMaterial color="#eeb698"/></mesh>
  <group ref={smile} position={[0,-.165,.301]}><mesh rotation={[0,0,Math.PI]}><torusGeometry args={[.075,.013,4,12,Math.PI]}/><meshStandardMaterial color="#ad5e70"/></mesh></group>

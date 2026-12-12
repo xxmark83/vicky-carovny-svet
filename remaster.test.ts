@@ -8,6 +8,7 @@ import {profileKeys,profiles,savedProfile,budgetRatio,ResolutionBudget,frameStat
 import {blendPad,stepGame} from './controls.ts';
 import {clearApproach,perceive} from './perception.ts';
 import {surfaceAt,waterMix} from './soundscape.ts';
+import {footArc,legAngles} from './characterMotion.ts';
 import {random} from './map.ts';
 
 const idle=()=>({x:0,z:0,attack:false,jump:false,magic:false,interact:false});
@@ -127,5 +128,22 @@ test('200 cave runs at mixed frame rates place three spans, collect the prize an
   assert.equal(g.health,5);
   assert.equal(g.magicCooldown,0);
   assert.ok(validateSave(g.save()));
+ }
+});
+
+test('walking keeps the foot down during contact and bends both joint orientations without overextension',()=>{
+ const fullTurn=2*Math.PI;
+ for(let i=0;i<120;i++){
+  const t=i/120;
+  const foot=footArc(t*fullTurn,1,.21,.15);
+  assert.equal(foot.lift===0,t<.62);
+  assert.ok(Math.abs(foot.z)<=.21+.0001);
+ }
+ for(const direction of [1,-1]){
+  const {hip,bend}=legAngles(.14,.55,.34,.33,direction);
+  assert.equal(Math.sign(bend),direction);
+  assert.ok(Math.abs(.34*Math.sin(hip)+.33*Math.sin(hip+bend)+.14)<.00001);
+  assert.ok(Math.abs(.34*Math.cos(hip)+.33*Math.cos(hip+bend)-.55)<.00001);
+  assert.ok(Number.isFinite(legAngles(100,100,.34,.33,direction).bend));
  }
 });

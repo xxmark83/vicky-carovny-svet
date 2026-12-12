@@ -5,13 +5,15 @@ import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {distance} from './map';
 import type {Game} from './game';
-import {wolfBody,wolfEar,wolfEye,wolfHead,wolfLeg,wolfTail} from './wolfMesh';
+import {blink,footArc,legAngles} from './characterMotion';
+import {wolfBody,wolfEar,wolfEye,wolfHead,wolfUpperLeg,wolfLowerLeg,wolfPaw,wolfTail} from './wolfMesh';
 const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
 export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
  const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
- const legs=useRef<(THREE.Group|null)[]>([]),ears=useRef<(THREE.Group|null)[]>([]),eyes=useRef<(THREE.Group|null)[]>([]);
+ const legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),paws=useRef<(THREE.Group|null)[]>([]),ears=useRef<(THREE.Group|null)[]>([]),eyes=useRef<(THREE.Group|null)[]>([]);
  const previous=useRef({x:game.wolf.x,z:game.wolf.z}),gait=useRef(0),pace=useRef(0);
  const target=useMemo(()=>new THREE.Vector3(),[]);
+ const attention=useMemo(()=>new THREE.Vector3(),[]);
  useEffect(()=>{
   previous.current={x:game.wolf.x,z:game.wolf.z};
   root.current?.position.set(game.wolf.x,game.floor(game.wolf),game.wolf.z);
@@ -21,10 +23,9 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
   const model=root.current;
   if(!model||game.mode==='paused')return;
   const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.mode==='building'?game.meadowTime:game.elapsed+game.portalTime;
-  const travelled=distance(previous.current,game.wolf);
+  const travelled=Math.min(dt*8,distance(previous.current,game.wolf));
   pace.current=THREE.MathUtils.damp(pace.current,Math.min(1,travelled/Math.max(dt,.001)/4),8,dt);
-  gait.current+=travelled*4;
-  const moving=pace.current>.03;
+  gait.current+=travelled*4.8;
   previous.current={x:game.wolf.x,z:game.wolf.z};
   const mood=game.wolfMood,happy=mood==='happy',resting=game.mode==='building'&&game.meadowWolf.resting;
   const roll=mood==='roll'?Math.PI*1.7+Math.sin(t*5)*.4:0;
@@ -51,19 +52,27 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
    model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*12));
   }
   model.position.y+=(1-Math.cos(model.rotation.z))*.75;
+  attention.set(game.player.x-model.position.x,0,game.player.z-model.position.z);
+  const localTurn=Math.atan2(attention.x,attention.z)-model.rotation.y;
+  const watching=resting||mood==='sniff'||mood==='pet'||mood==='wait'||mood==='protect'||mood==='happy';
+  head.current!.rotation.y=THREE.MathUtils.damp(head.current!.rotation.y,
+   watching&&!hero?THREE.MathUtils.clamp(Math.atan2(Math.sin(localTurn),Math.cos(localTurn)),-.6,.6):Math.sin(t*1.1)*.07,8,dt);
   tail.current!.rotation.x=THREE.MathUtils.damp(tail.current!.rotation.x,resting?-.46:.24,8,dt);
   tail.current!.rotation.y=Math.sin(t*(happy?11:5))*(resting?.035:happy?.68:.24);
   const nod=resting?.55:mood==='protect'?-.22:mood==='sniff'?.32:mood==='wait'?-.35:mood==='pet'?-.15:mood==='play'?-.25:mood==='alert'?-.12:Math.sin(t*2)*.035;
   head.current!.rotation.x=THREE.MathUtils.damp(head.current!.rotation.x,nod,10,dt);
   head.current!.rotation.z=happy?Math.sin(t*5)*.1:0;
-  legs.current.forEach((leg,i)=>{
-   if(!leg)return;
-   const stride=Math.sin(gait.current+(i===0||i===3?0:Math.PI))*.6*pace.current;
-   const pose=resting?(i%2?-.95:1.05):moving?stride:0;
-   leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,pose,12,dt);
-  });
+  for(let i=0;i<4;i++){
+   const leg=legs.current[i]!,knee=knees.current[i]!,paw=paws.current[i]!;
+   const front=i%2===1;
+   const arc=footArc(gait.current+(i===0||i===3?0:Math.PI),pace.current,.17,.11,.57);
+   const pose=legAngles(arc.z,.49-arc.lift,.25,.26,front?1:-1);
+   leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,resting?(front?-.95:1.04):pose.hip,18,dt);
+   knee.rotation.x=THREE.MathUtils.damp(knee.rotation.x,resting?(front?1.12:-1.3):pose.bend,20,dt);
+   paw.rotation.x=resting?0:-leg.rotation.x-knee.rotation.x;
+  }
   const listening=mood==='sniff'||mood==='alert'||mood==='protect';
-  const blink=1-.96*Math.max(0,1-Math.abs(t%4.7-3.85)/.115);
+  const lid=blink(t,4.7,1.3);
   for(let i=0;i<2;i++){
    const side=i===0?-1:1,ear=ears.current[i],eye=eyes.current[i];
    if(ear){
@@ -71,7 +80,7 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
     ear.rotation.z=THREE.MathUtils.damp(ear.rotation.z,-tilt,9,dt);
     ear.rotation.x=Math.sin(t*2.7+i*2)*.045+(resting?-.32:listening?.14:0);
    }
-   if(eye)eye.scale.y=THREE.MathUtils.damp(eye.scale.y,resting?.09:blink,32,dt);
+   if(eye)eye.scale.y=THREE.MathUtils.damp(eye.scale.y,resting?.09:lid,32,dt);
   }
  });
  return <group ref={root}>
@@ -83,7 +92,13 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
   </mesh>}
   <mesh geometry={wolfBody} material={coat} castShadow receiveShadow/>
   {[-.205,.205].flatMap((x,xi)=>[-.405,.335].map((z,zi)=><group key={`${x}:${z}`} ref={el=>{legs.current[xi*2+zi]=el;}} position={[x,.587,z]}>
-   <mesh geometry={wolfLeg} material={coat} castShadow/>
+   <mesh geometry={wolfUpperLeg} material={coat} castShadow/>
+   <group position-y={-.25} ref={el=>{knees.current[xi*2+zi]=el;}}>
+    <mesh geometry={wolfLowerLeg} material={coat} castShadow/>
+    <group position-y={-.26} ref={el=>{paws.current[xi*2+zi]=el;}}>
+     <mesh geometry={wolfPaw} material={coat} castShadow/>
+    </group>
+   </group>
   </group>))}
   <group ref={head} position={[0,1.025,.32]} scale={1.04}>
    <mesh geometry={wolfHead} material={coat} castShadow/>

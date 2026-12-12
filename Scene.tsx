@@ -46,7 +46,7 @@ import * as THREE from 'three';
 import { Game, attackRadius, distance, groundHeight } from './game';
 import type { Input, Vec } from './game';
 import {Box,boxGeometry} from './Voxel';
-import {ForestDragon} from './Forest';
+import {ForestDragon} from './Auri';
 // Camera kicks are skipped for players who asked their device for less motion.
 const calm=typeof window!=='undefined'&&!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function Portal({position,active=true}:{position:[number,number,number];active?:boolean}){const r=useRef<THREE.Group>(null);useFrame(({clock})=>{if(r.current)r.current.rotation.z=Math.sin(clock.elapsedTime*.7)*.04;});return <group position={position}><group ref={r}><mesh position={[0,3,0]}><torusGeometry args={[2.3,.3,4,12]}/><meshStandardMaterial color="#9a9d82" roughness={1}/></mesh><mesh position={[0,3,-.12]}><circleGeometry args={[2.02,12]}/><meshBasicMaterial color={active?'#a4f8d6':'#3f6256'} transparent opacity={active?.4:.12} side={THREE.DoubleSide}/></mesh><mesh position={[0,3,0]}><torusGeometry args={[1.95,.045,3,24]}/><meshBasicMaterial color={active?'#d6ffac':'#899e87'}/></mesh></group><Box p={[-1.9,.6,0]} s={[1,1.2,1]} c="#9baf8b"/><Box p={[1.9,.6,0]} s={[1,1.2,1]} c="#9baf8b"/></group>;}
