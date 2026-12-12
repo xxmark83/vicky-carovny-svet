@@ -5,6 +5,8 @@ import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const shots={
+ pet:[31.25,-8,8,0,0,-.96],joy:[31.25,-8,8,0,0,-1.28],
+ bestiar:[0,9,10],auri:[0,9,10],step:[0,12,10],
  lipa:[-.4,4.7,10],knot:[31.25,-10,220],delivered:[31.25,-9.6,210],
  keeper:[-.4,5.1,10],keeperNear:[.8,3.8,10,3.14,.21],lamps:[31.25,-8.7,210],morning:[31.25,-8.7,12],
  shower:[0,7,111],fern:[0,-22,14,3.14,1.26],square:[24.7,-199,204],
@@ -57,6 +59,15 @@ try{
     const {name,coords}=scenes[0];
     if(step===0){
      position=place(coords);
+     qa.auriLanding=null;
+     if(name==='pet'){qa.petTime=1.3;qa.wolfMood='pet';}
+     if(name==='joy'){qa.react('joy',1.2);qa.heroGesture='gem';qa.heroGestureTime=1.2;qa.wolfMood='happy';}
+     if(name==='step'){qa.heroSpeed=5;qa.heroGait=2;qa.wolfGait=1;qa.wolfSpeed=5;}
+     if(name==='auri')qa.auriLanding={x:1.55,z:4.7,age:3.2};
+     if(name==='bestiar'){
+      Object.assign(qa.enemies[0],{x:-1.55,z:4.85,yaw:0});
+      Object.assign(qa.enemies[4],{x:1.45,z:4.6,yaw:0});
+     }
     }
     if(step===1){
      qa.mode='playing';

@@ -1,6 +1,21 @@
-# Vikoušek a kouzelný svět — 3.25.0
+# Vikoušek a kouzelný svět — 3.26.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.26.0 · Pohádkové postavy
+
+V pauze přepneš **Postavy** mezi volbami **Pohádkové** a **Původní**. Předvolba se ukládá zvlášť, takže neovlivní postup ani ovládání. Při načítání nebo výpadku zůstává původní model. Zkus se zastavit u vlka a stisknout **E**.
+
+- Pět vlastních návrhů z Meshy je v `public/cast/*-v1.glb`. Všechna data jsou součástí hry. Aplikace se k Meshy nepřipojuje. Pro spuštění a sestavení není potřeba klíč.
+- Vikoušek a vlk používají animované kostry. Pohyb vychází z uražené vzdálenosti, zbytek pózy upravují herní události. Auri skládá křídla a otáčí ocasem, panda pohybuje tlapkami, zvedá amulet a naklání hlavu. Lesní strážci mají vlastní kostry a sdílejí geometrii i texturu.
+- `npm run test:assets` kontroluje animace, dotyk se zemí, opakování póz, velikost souborů a nezávislost koster. `npm test` kontroluje herní pravidla. Porovnání s předchozí verzí lze spustit příkazem `node --import tsx qa/replay.mjs /cesta/k/predchozi-verzi`.
+- Volitelný offline import `node scripts/pack-party.mjs /cesta/k/exportum` vyžaduje ImageMagick a původní exporty `{vicky,wolf}-{walk,run,extra}.glb`, `{sprig,panda}-walk.glb` a `auri.glb`. Běžný build používá již připravené soubory.
+- Testovací sestavení `VICKY_LAB=1 npx vite build --outDir /tmp/party-lab` má vlastní stránku pro snímky. Po spuštění místního HTTP serveru nad tímto adresářem na portu 3071 a testovacího Chromia s CDP na portu 9365 použij příkazy níže.
+
+```sh
+POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/portrety 3071 webgpu ultra pair gate pet joy step auri bestiar
+CDP_PORT=9365 node qa/trail.mjs /tmp/vyprava 3071 entrance webgpu 76 party
+```
 
 ## Verze 3.25.0 · Světluška na cestě domů
 

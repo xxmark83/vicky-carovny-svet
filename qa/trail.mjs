@@ -7,7 +7,9 @@ const count=Number(length);
 const spellAt=effect==='spell'?16:-1;
 // 'keepers' records two short excerpts of the playable handoffs with a cut between them.
 const chapter=effect==='keepers';
-const fps=chapter?10:20;
+const party=effect==='party';
+const fps=chapter?10:party?16:20;
+if(party)assert.ok(place==='entrance'&&count>=76);
 if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
 await mkdir(dir,{recursive:true});
@@ -16,7 +18,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chapter?'high':'ultra')+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chapter||party?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -35,6 +37,10 @@ try{
   if(${chapter}){
    Object.assign(qa.player,{x:-.4,z:4.7});
    Object.assign(qa.wolf,{x:-1.84,z:5.7});
+  }
+  if(${party}){
+   Object.assign(qa.player,{x:31.25,z:-8,yaw:0});
+   Object.assign(qa.wolf,{x:30.29,z:-7.77,yaw:0});
   }
   qa.elapsed=12;qa.invulnerable=0;qa.guide.until=0;
   if(qa.tracks)qa.tracks.length=0;
@@ -59,9 +65,18 @@ try{
      return void queueMicrotask(()=>{qa.mode='playing';});
     }
     for(let i=0;i<2;i++)sim(.05,{x:0,z:0,jump:false,attack:false,magic:false,interact:i===0&&(frame===0||frame===${count/2})});
+   }else if(${party}){
+    if(!cut&&frame===36){
+     Object.assign(qa.player,{x:0,z:12,yaw:Math.PI});
+     Object.assign(qa.wolf,{x:-1.6,z:13,yaw:Math.PI});
+     qa.cameraYaw=0;qa.mode='paused';cut=true;
+     return void queueMicrotask(()=>{qa.mode='playing';});
+    }
+    for(let i=0;i<2;i++)sim(1/32,{x:0,z:cut?-1:0,jump:frame===58&&i===0,
+     attack:false,magic:frame===46&&i===0,interact:frame===0&&i===0});
    }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
-   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait]);
+   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${party}?[qa.petTime]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
    frame++;
   };
@@ -78,6 +93,11 @@ try{
  }
  const report=await run('({events,log,stage:qa.lantern?.stage})');
  if(chapter)assert.equal(report.stage,2);
+ if(party){
+  assert.ok(report.log[0][8]>2&&report.log[36][8]===0);
+  assert.ok(report.log.at(-1)[2]<7&&report.log.some(x=>x[3]>.3));
+  assert.ok(report.events.some(({event})=>event.kind==='magic'));
+ }
  assert.ok(Math.abs(report.log[0][2]-report.log.at(-1)[2])>1);
  if(spellAt>=0)assert.ok(report.events.some(({event})=>event.kind==='magic'),'Spell must actually fire');
  assert.deepEqual(errors,[]);

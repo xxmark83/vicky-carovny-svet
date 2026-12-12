@@ -42,6 +42,15 @@ try{
  await run("const difficulty=document.querySelectorAll('.play-options select')[1];difficulty.value='story';difficulty.dispatchEvent(new Event('change',{bubbles:true}))");
  await wait("localStorage.getItem('vicky-difficulty')==='story'");
  await snap('pause');
+ if(process.env.CHECK_CAST){
+  const cast=button('Postavy');
+  assert.equal(await run(cast+".getAttribute('aria-pressed')"),'true');
+  await run(cast+'.click()');
+  await wait("localStorage.getItem('vicky-cast')==='classic'");
+  await run(cast+'.click()');
+  await wait("localStorage.getItem('vicky-cast')==='story'");
+  console.log('Storybook → classic → storybook');
+ }
  await run(button('Hlavní menu')+'.click()');
  await wait("!!document.querySelector('.mode-menu')");
  await run(button('Stavět na louce')+'.click()');

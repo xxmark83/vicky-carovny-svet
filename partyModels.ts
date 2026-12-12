@@ -1,0 +1,142 @@
+import {createContext,useContext,useEffect,useState} from 'react';
+import {AnimationMixer,BufferAttribute,MathUtils,Mesh,SkinnedMesh} from 'three';
+import type {AnimationAction,Bone,MeshStandardMaterial} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import type {GLTF} from 'three/addons/loaders/GLTFLoader.js';
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {reflectionLayer} from './MirrorSource';
+
+export const PartyEnabled=createContext(true);
+export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig';
+const ramp=MathUtils.smoothstep;
+type Shape=(x:number,y:number,z:number)=>[number,number,number];
+// Masks are authored in the rest coordinates of the versioned assets. Store
+// relative deltas once, then animate only the few weights on each instance.
+const shapes:Partial<Record<Role,Shape[]>>={
+ vicky:[
+  (x,y,z)=>{
+   const hair=ramp(-z,.19,.33)*ramp(y,1.12,1.33)*(1-ramp(y,1.43,1.94));
+   return [.091*hair,0,-.024*hair*Math.abs(x)];
+  },
+  (x,y,z)=>{
+   const hem=ramp(y,.50,.61)*(1-ramp(y,.65,.84))*(1-ramp(Math.abs(x),.29,.34));
+   return [x*hem*.12,hem*z*.09,-hem*.044];
+  }
+ ],
+ auri:[
+  (x,y,z)=>{
+   const wing=ramp(Math.abs(x),.075,.23)*ramp(y,-.16,-.11)*(1-ramp(z,.08,.19));
+   return [0,wing*(Math.abs(x)-.073),-.04*wing];
+  },
+  (x,y,z)=>{
+   const wing=ramp(Math.abs(x),.075,.23)*ramp(y,-.16,-.11)*(1-ramp(z,.08,.19));
+   const span=Math.max(0,Math.abs(x)-.09)*wing;
+   return [-Math.sign(x)*span*.55,span*.05,-span*.78];
+  },
+  (_,y,z)=>{
+   const tail=ramp(-z,.07,.45)*(1-ramp(y,-.26,-.19));
+   return [tail*.10,tail*.06,0];
+  },
+  (_,y,z)=>{
+   const nod=ramp(y,-.02,.12)*ramp(z,.075,.19);
+   return [0,-nod*(z-.17)*.2,nod*y*.2];
+  }
+ ],
+ panda:[
+  (x,y,z)=>{
+   const paw=ramp(Math.abs(x),.4,.61)*ramp(y,.46,.67)*(1-ramp(y,.98,1.15));
+   return [0,paw*(.16+.1*z),-paw*.08];
+  },
+  (x,y,z)=>{
+   const step=(1-ramp(y,.15,.46))*Math.tanh(x*12);
+   return [0,step*z*.11,step*.125];
+  },
+  (x,y,z)=>{
+   const head=ramp(y,.95,1.24);
+   return [head*z*.19,head*x*.09,-head*x*.19];
+  }
+ ]
+};
+
+export function prepareParty(asset:GLTF,role:Role){
+ asset.scene.traverse(o=>{
+  if(!(o instanceof Mesh))return;
+  const mat=o.material as MeshStandardMaterial;
+  mat.roughness=.83;mat.emissiveMap=mat.map;mat.emissive.setRGB(.19,.17,.16);
+  o.castShadow=o.receiveShadow=true;
+  if(role==='vicky'||role==='wolf')o.layers.enable(reflectionLayer);
+  // Visibility is controlled by the parent actor, not a stale bind-pose bound.
+  o.frustumCulled=false;
+  const poses=shapes[role];
+  if(!poses)return;
+  const g=o.geometry,p=g.attributes.position;
+  g.morphTargetsRelative=true;
+  g.morphAttributes.position=poses.map(fn=>{
+   const delta=new Float32Array(p.count*3);
+   for(let i=0;i<p.count;i++)delta.set(fn(p.getX(i),p.getY(i),p.getZ(i)),3*i);
+   return new BufferAttribute(delta,3);
+  });
+  o.updateMorphTargets();
+ });
+ return asset;
+}
+
+export function instance(asset:GLTF,role:Role){
+ const scene=clone(asset.scene),mixer=new AnimationMixer(scene);
+ const bones:Record<string,Bone>={},actions:Record<string,AnimationAction>={};
+ let surface!:Mesh;
+ scene.traverse(o=>{
+  if(o instanceof Mesh)surface=o;
+  if(o instanceof SkinnedMesh)for(const b of o.skeleton.bones)bones[b.name.replace('mixamorig','')]=b;
+ });
+ for(const clip of asset.animations){
+  const action=mixer.clipAction(clip).play();
+  action.weight=0;actions[clip.name]=action;
+ }
+ const separate=role==='sprig'||role==='panda';
+ if(separate)surface.material=(surface.material as MeshStandardMaterial).clone();
+ const material=surface.material as MeshStandardMaterial;
+ return {role,scene,mixer,bones,actions,material,shape:surface.morphTargetInfluences??[],dispose(){
+  mixer.stopAllAction();mixer.uncacheRoot(scene);
+  if(surface instanceof SkinnedMesh)surface.skeleton.dispose();
+  if(separate)material.dispose();
+ }};
+}
+export type PartyModel=ReturnType<typeof instance>;
+type Entry={count:number;ready:Promise<GLTF>};
+const pool=new Map<Role,Entry>();
+function release(asset:GLTF){
+ asset.scene.traverse(o=>{
+  if(!(o instanceof Mesh))return;
+  if(o instanceof SkinnedMesh)o.skeleton.dispose();
+  o.geometry.dispose();
+  const mat=o.material as MeshStandardMaterial;
+  mat.map?.image?.close?.();mat.map?.dispose();mat.dispose();
+ });
+}
+export function useParty(role:Role|null){
+ const enabled=useContext(PartyEnabled);
+ const [actor,set]=useState<PartyModel|null>(null);
+ useEffect(()=>{
+  set(null);
+  if(!enabled||!role)return;
+  let entry=pool.get(role);
+  if(!entry){
+   const ready=new GLTFLoader().loadAsync('/cast/'+role+'-v1.glb').then(asset=>prepareParty(asset,role));
+   entry={count:0,ready};pool.set(role,entry);
+  }
+  entry.count++;
+  let live=true,own:PartyModel|undefined;
+  entry.ready.then(asset=>{
+   if(live){own=instance(asset,role);set(own);}
+  }).catch(()=>{ /* The local sculpt remains playable if a download fails. */ });
+  return ()=>{
+   live=false;own?.dispose();
+   if(--entry.count===0){
+    pool.delete(role);
+    entry.ready.then(release).catch(()=>{});
+   }
+  };
+ },[role,enabled]);
+ return enabled&&role===actor?.role?actor:null;
+}

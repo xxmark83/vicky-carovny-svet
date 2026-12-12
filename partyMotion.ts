@@ -1,0 +1,153 @@
+import {MathUtils,Quaternion,Vector3} from 'three';
+import type {Bone,Group} from 'three';
+import type {PartyModel} from './partyModels';
+import type {Game,Enemy} from './game';
+import {heroPose} from './heroMotion';
+import {wolfResponse} from './lantern';
+
+const ramp=MathUtils.smoothstep,clamp=MathUtils.clamp;
+const tau=Math.PI*2;
+type Actor=PartyModel;
+// AnimationMixer skips writes when successive samples are identical. Restore
+// the previous sample before applying the next procedural layer, even on pause.
+const saved=new WeakMap<Bone,Quaternion>();
+function sample(actor:Actor){
+ for(const bone of Object.values(actor.bones)){
+  const q=saved.get(bone);
+  if(q)bone.quaternion.copy(q);
+ }
+ actor.mixer.update(0);
+}
+function base(bone:Bone){
+ let q=saved.get(bone);
+ if(!q){q=new Quaternion();saved.set(bone,q);}
+ q.copy(bone.quaternion);
+}
+function locomotion(actor:Actor,phase:number,speed:number,rest:number,action:number){
+ const {walk,run,idle}=actor.actions;
+ const moving=ramp(speed,.06,1.35)*(1-action),fast=ramp(speed,1.7,3.55);
+ walk.weight=moving*(1-fast);
+ run.weight=moving*fast;
+ walk.time=walk.getClip().duration*((phase/tau+.21)%1);
+ run.time=run.getClip().duration*((phase/tau+.24)%1);
+ idle.time=rest%idle.getClip().duration;
+ idle.weight=Math.max(0,1-moving-action);
+ return moving;
+}
+const from=new Vector3(),to=new Vector3(),delta=new Quaternion();
+function aim(actor:Actor,joint:Bone,end:Bone,x:number,y:number,z:number,weight=1){
+ const parent=joint.parent!;
+ parent.worldToLocal(end.getWorldPosition(from)).sub(joint.position).normalize();
+ parent.worldToLocal(actor.scene.localToWorld(to.set(x,y,z))).sub(joint.position).normalize();
+ base(joint);
+ delta.setFromUnitVectors(from,to);
+ delta.multiply(joint.quaternion);
+ joint.quaternion.slerp(delta,weight);
+}
+export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,crown:Group){
+ const {scene,bones:b,actions:a,shape}=actor;
+ const h=heroPose(game),g=game.heroGait;
+ const jumping=game.player.y>0&&!air&&!game.landing;
+ const swing=game.attackTime>0?Math.sin((1-game.attackTime/game.attackDuration)*Math.PI):0;
+ const ready=clamp(game.swordCharge*2,0,1),special=air||jumping||ready>0||swing>0;
+ const pet=!special&&!game.walking?wolfResponse(t,game.petTime,false,0).rub:0;
+ const joy=game.mode==='won'||(game.mode==='intro'&&t>=57)?1:
+  game.heroReaction==='joy'&&!special&&!game.walking&&!pet?ramp(game.heroReactionTime,0,.28):0;
+ const surprise=game.heroReaction==='surprise'?ramp(game.heroReactionTime,0,.45):0;
+ // The imported clip contains several takes. Pick one complete hop for rewards.
+ a.joy.weight=joy;
+ a.joy.time=game.mode==='won'||game.mode==='intro'?t%a.joy.getClip().duration:
+  4.25+(1-clamp(game.heroReactionTime/1.4,0,1))*1.28;
+ const pace=locomotion(actor,g,air?0:game.heroSpeed,t,joy);
+ // The idle take looks over both shoulders. Blend toward the neutral stance
+ // so facing and the direction of the next step stay readable from behind.
+ a.idle.weight*=.22;
+ sample(actor);
+ const lookOnly=(1-pace)*(1-joy);
+ base(b.Hips);b.Hips.rotateY(lookOnly*.045);
+ base(b.Spine);b.Spine.rotateX(pet*.34-surprise*.16+ready*.05);
+ b.Spine.rotateY(swing*.28);
+ base(b.Head);b.Head.rotateY(h.look*.42+lookOnly*.015);
+ b.Head.rotateX(-.034*lookOnly-surprise*.21+.08*pet+(jumping?-.12:0));
+ b.Head.rotateZ(surprise*.15+Math.sin(t*1.6)*.024);
+ if(air||jumping){
+  base(b.RightUpLeg);base(b.LeftUpLeg);
+  b.RightUpLeg.rotateX(air?.56:.4);
+  b.LeftUpLeg.rotateX(air?.32:-.52);
+  base(b.RightLeg);b.RightLeg.rotateX(.55);
+ }
+ const celebrate=Math.max(h.wave,h.salute),reach=Math.max(pet,celebrate,surprise,air?1:0,jumping?.6:0);
+ if(reach>0){
+  aim(actor,b.RightArm,b.RightHand,pet?-.23:-.68,
+   pet?1.13+Math.sin(t*8)*.04:air?1.2:1.55,
+   pet?.56:.25,reach*(1-joy));
+ }
+ const grip=1-joy,slash=game.swingId%3===1;
+ aim(actor,b.LeftArm,b.LeftForeArm,.35-.11*swing,1-.10*(1-ready)+swing*.1,.14+.21*swing,grip);
+ aim(actor,b.LeftForeArm,b.LeftHand,.49-swing*(slash?.65:.28),.92+ready*.3+swing*.2,.36+swing*.32,grip);
+ scene.worldToLocal(b.LeftHand.getWorldPosition(tool.position));
+ tool.position.x+=.052;tool.position.y+=.045;tool.position.z+=.045;
+ tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:0,-.34-.18*pace-.3*ready,'YXZ');
+ tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&pet<.6;
+ crown.visible=game.secretFound;
+ if(crown.visible){
+  scene.worldToLocal(b.Head.getWorldPosition(crown.position));
+  crown.position.y+=.49;
+ }
+ shape[0]=Math.sin(g-.65)*pace*.85+.18*Math.sin(t*2.7)+.33*swing;
+ shape[1]=Math.sin(g+.46)*pace*.55+pace*.55+(air||jumping?.65:0);
+}
+
+export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:boolean,response:ReturnType<typeof wolfResponse>){
+ const {bones:b,actions:a}=actor;
+ const mood=game.wolfMood;
+ const pet=response.rub;
+ a.pet.time=clamp((2.2-game.petTime)*1.25,0,3);
+ a.pet.weight=pet;
+ const calm=1.35-1.24*Math.cos(t*1.05);
+ const moving=locomotion(actor,game.wolfGait,game.wolfSpeed,calm,pet);
+ sample(actor);
+ // Paw heights differ between the stationary quadruped and running takes.
+ actor.scene.position.set(.103,.14*pet+(.129-.08*ramp(calm,.64,2.52))*a.idle.weight+.026*moving,
+  .12*(1-moving)-.13*moving);
+ base(b.head);b.head.rotateY(turn*.75);
+ b.head.rotateX(resting?.45:mood==='sniff'?.29:mood==='protect'?-.21:mood==='wait'?-.25:-.085-.12*pet);
+ b.head.rotateZ(response.tilt);
+ const wag=Math.sin(t*(mood==='happy'||pet>0?10:4.7));
+ base(b.tail1);b.tail1.rotateY(wag*(resting?.08:mood==='happy'?.7:.24+pet*.37));
+ base(b.tail2);b.tail2.rotateY(Math.sin(t*5-.4)*.21);
+ base(b.earL);base(b.earR);
+ b.earL.rotateZ(response.twitch+.26*pet+(resting?.14:0));
+ b.earR.rotateZ(-.35*pet-Math.sin(t*4)*.04);
+}
+
+
+export function poseAuri(actor:Actor,t:number,flap:number,planted:number){
+ const shape=actor.shape;
+ shape[0]=flap*(1-planted)+planted*(.16+.023*Math.sin(t*2.3));
+ shape[1]=planted*.88+flap*flap*.6;
+ shape[2]=.52+Math.sin(t*2.4)*.45;
+ shape[3]=Math.sin(t*2.7)*.36+planted*.68;
+}
+
+export function poseGuardian(actor:Actor,e:Enemy,time:number){
+ const t=time+e.id,freed=e.hp<=0;
+ const wind=e.windup>0?1-e.windup/e.windupMax:0;
+ if(actor.role==='sprig'){
+  const walk=actor.actions.walk;
+  walk.time=walk.getClip().duration*((e.gait/tau+.04)%1);
+  walk.weight=1;sample(actor);
+  const {Head,LeftArm,RightArm}=actor.bones;
+  base(Head);Head.rotateZ(Math.sin(t*1.9)*.055);Head.rotateX(-wind*.17);
+  for(const arm of [LeftArm,RightArm]){
+   base(arm);arm.rotateX(-wind*.95-(freed?1.85+Math.sin(t*6)*.25:0));
+  }
+ }else{
+  actor.shape[0]=freed?.8+.35*Math.sin(t*6):wind+.15*Math.sin(t*3);
+  actor.shape[1]=Math.sin(e.gait);
+  actor.shape[2]=Math.sin(t*1.85)*.65;
+  actor.scene.scale.y=1+.016*Math.sin(t*3)-wind*.12;
+ }
+ actor.material.emissive.setRGB(freed?.62:.25+wind,freed?.63:.13,freed?.25:.49+wind);
+ actor.material.color.setRGB(1,freed?1:.73,freed?1:.94);
+}

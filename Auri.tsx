@@ -1,3 +1,5 @@
+import {useParty} from './partyModels';
+import {poseAuri} from './partyMotion';
 import {useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -18,6 +20,7 @@ export function ForestDragon({game}:{game:Game}){
  const eyes=useRef<(T.Group|null)[]>([]),legs=useRef<(T.Group|null)[]>([]);
  const heart=useRef<T.MeshStandardMaterial>(null);
  const target=useMemo(()=>new T.Vector3(),[]);
+ const actor=useParty('auri');
  const direct=useRef(false);
  useFrame(({clock},dt)=>{
   const dragon=root.current!;
@@ -75,6 +78,11 @@ export function ForestDragon({game}:{game:Game}){
   dragon.scale.setScalar(T.MathUtils.damp(dragon.scale.x,scale,8,dt));
   torso.current!.rotation.x=T.MathUtils.damp(torso.current!.rotation.x,pitch,8,dt);
   torso.current!.rotation.z=T.MathUtils.damp(torso.current!.rotation.z,bank,8,dt);
+  if(actor){
+   poseAuri(actor,t,flap,planted);
+   heart.current!.emissiveIntensity=.24+game.shrines.size/3*(1.15+.18*Math.sin(t*3));
+   return;
+  }
   head.current!.rotation.x=Math.sin(t*2.7)*.07-pitch*.5-planted*.12;
   head.current!.rotation.y=Math.sin(t*1.6)*.11*(1-planted);
   const lid=blink(t,5.3,.73);
@@ -98,6 +106,12 @@ export function ForestDragon({game}:{game:Game}){
  });
  return <group ref={root} position={[0,6.2,-25]}>
   <group ref={torso}>
+   {actor?<group position={[0,.41,-.86]}>
+    <primitive object={actor.scene} scale={4.5} dispose={null}/>
+    <mesh geometry={auriHeart} position={[0,-.23,1.49]} scale={.65}>
+     <meshStandardMaterial ref={heart} vertexColors roughness={.53} emissive="#ffc783"/>
+    </mesh>
+   </group>:<>
    <mesh geometry={auriBody} material={scaleMaterial} castShadow receiveShadow/>
    <group position={[0,.53,1.37]} ref={head}>
     <mesh geometry={auriHead} material={scaleMaterial} castShadow/>
@@ -127,6 +141,7 @@ export function ForestDragon({game}:{game:Game}){
      </group>
     </group>
    </group>
+   </>}
   </group>
  </group>;
 }

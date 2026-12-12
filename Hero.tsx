@@ -1,3 +1,5 @@
+import {useParty} from './partyModels';
+import {poseVicky} from './partyMotion';
 import {travelCoat,boot,shoulder,wrist,ribbon,hairPin} from './vickyFinery';
 import {ChickenHero} from './ChickenHero';
 import {introHeroAt,introCastIndex} from './cinematic';
@@ -35,14 +37,22 @@ function shirtTexture(){
  return texture;
 }
 function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
+ const actor=useParty('vicky');
+ const tool=useRef<THREE.Group>(null),crown=useRef<THREE.Group>(null);
  const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),left=useRef<THREE.Group>(null),right=useRef<THREE.Group>(null),elbows=useRef<(THREE.Group|null)[]>([]),legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),feet=useRef<(THREE.Group|null)[]>([]),eyes=useRef<THREE.Group>(null),hair=useRef<THREE.Group>(null),tip=useRef<THREE.Group>(null),middle=useRef<THREE.Group>(null),smile=useRef<THREE.Group>(null),surprised=useRef<THREE.Mesh>(null),brows=useRef<(THREE.Group|null)[]>([]),pupils=useRef<(THREE.Group|null)[]>([]),motion=useRef({speed:0,turn:0});const texture=useMemo(shirtTexture,[]);
  useEffect(()=>()=>texture.dispose(),[texture]);
  useFrame(({clock},dt)=>{if(game.mode==='paused')return;const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime,joy=game.mode==='won'||game.mode==='intro'&&t>=57||game.heroReaction==='joy',faceJoy=joy||hero,surprise=game.heroReaction==='surprise',determined=game.swordCharge>.25||game.heroReaction==='determined',air=game.flying||game.mode==='intro'&&introHeroAt(t,false,game.level).flying,pet=game.petTime>0&&!game.walking;const pose=heroPose(game),speed=pose.speed,phase=game.heroGait,step=pose.run,compression=Math.sin(Math.min(1,game.landingTime/.45)*Math.PI)*.16;
-  if(game.mode==='intro'){const shot=introHeroAt(t,window.innerWidth/window.innerHeight<.9,game.level);root.current!.visible=introCastIndex(t)<0;root.current!.position.set(...shot.position);root.current!.scale.setScalar(.8);root.current!.rotation.set(air?.1:0,shot.yaw,Math.sin(t*1.5)*.03);}else if(hero){root.current!.visible=true;root.current!.position.set(window.innerWidth/window.innerHeight<.9?-1.3:3.7,.05,9.5);root.current!.scale.setScalar(1.65);root.current!.rotation.set(0,-.28,0);}else{root.current!.scale.set(.8*(1+compression*.32),.8*(1-compression),.8*(1+compression*.32));root.current!.position.set(game.player.x,(game.inCave?0:game.flying||game.landing?game.floor(game.player):game.standing(game.player))+game.player.y-(pet?.12:0)+(joy?Math.abs(Math.sin(t*5))*.2:air?Math.sin(t*2)*.08:Math.abs(Math.sin(phase))*.024*speed),game.player.z);const yaw=game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
+  if(game.mode==='intro'){const shot=introHeroAt(t,window.innerWidth/window.innerHeight<.9,game.level);root.current!.visible=introCastIndex(t)<0;root.current!.position.set(...shot.position);root.current!.scale.setScalar(.8);root.current!.rotation.set(air?.1:0,shot.yaw,Math.sin(t*1.5)*.03);}else if(hero){root.current!.visible=true;root.current!.position.set(window.innerWidth/window.innerHeight<.9?-1.3:3.7,.05,9.5);root.current!.scale.setScalar(1.65);root.current!.rotation.set(0,-.28,0);}else{root.current!.scale.set(.8*(1+compression*.32),.8*(1-compression),.8*(1+compression*.32));root.current!.position.set(game.player.x,(game.inCave?0:game.flying||game.landing?game.floor(game.player):game.standing(game.player))+game.player.y-(pet?.12:0)+(joy?Math.abs(Math.sin(t*5))*.2:air?Math.sin(t*2)*.08:Math.abs(Math.sin(phase))*.024*speed),game.player.z);const yaw=actor&&pet?Math.atan2(game.wolf.x-game.player.x,game.wolf.z-game.player.z)+.49:game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
   const airborne=air||game.landing||game.player.y>0;
   const planted=!hero&&game.mode!=='intro'&&!airborne&&!pet;
   const support=planted?groundPose(game,low,'vicky',game.player,root.current!.rotation.y,phase,Math.min(1,speed*3)):null;
   if(support)root.current!.position.y=support.y+(joy?Math.abs(Math.sin(t*5))*.2:0);
+  if(actor){
+   if(support)root.current!.position.y=support.y;
+   if(pet)root.current!.position.y+=.12;
+   poseVicky(actor,game,t,air,tool.current!,crown.current!);
+   return;
+  }
   for(let i=0;i<2;i++){
    const leg=legs.current[i]!,knee=knees.current[i]!,shoe=feet.current[i]!;
    const foot=support?.legs[i],idle=foot??legAngles(0,.66,.34,.33);
@@ -71,6 +81,13 @@ function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boo
 
  },-2);
  return <group ref={root}><mesh visible={hero||game.mode==='intro'} position={[0,.025,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.6,16]}/><meshBasicMaterial color="#183426" transparent opacity={.18} depthWrite={false}/></mesh>
+ {actor?<group scale={1.25}>
+  <primitive object={actor.scene} dispose={null}/>
+  <group ref={tool}><Sword game={game}/></group>
+  <group ref={crown} visible={false}>
+ {Array.from({length:7},(_,i)=>{const a=i*Math.PI/3.5;return <group key={i} position={[Math.sin(a)*.32,0,Math.cos(a)*.31]}><Box s={[.16,.12,.14]} c={i%2?'#f3b2d8':'#fff2c6'}/><Box p={[0,.07,0]} s={[.07,.05,.07]} c="#f2ce69"/></group>;})}
+  </group>
+ </group>:<>
  {[-1,1].map((side,i)=><group key={side} ref={el=>{legs.current[i]=el;}} position={[side*.19,.74,0]}><Box p={[0,-.17,0]} s={[.32,.36,.34]} c="#76549c"/><group position={[0,-.34,0]} ref={el=>{knees.current[i]=el;}}><Box p={[0,-.15,0]} s={[.28,.33,.29]} c="#604382"/><group ref={el=>{feet.current[i]=el;}} position-y={-.33}><Detail piece={boot}/><Box p={[0,.04,.07]} s={[.35,.19,.5]} c="#f49ccd"/><Box p={[0,-.04,.08]} s={[.36,.055,.48]} c="#fff6ed"/>{[.03,.1,.17].map(z=><Box key={z} p={[0,.13,z]} s={[.2,.025,.035]} c="#fff8f0"/>)}</group></group></group>)}
  <group ref={body}><Detail piece={travelCoat}/><Box p={[0,.8,.229]} s={[.65,.025,.015]} c="#f2d6e5"/><Box p={[0,1.55,0]} s={[.24,.19,.24]} c="#f3c2a0"/><Box p={[0,1.12,0]} s={[.71,.74,.46]} c="#fff8ef"/><Box p={[0,.76,0]} s={[.74,.12,.45]} c="#efdeed"/>{[-1,1].map(side=><Box key={side} p={[side*.23,.7,.17]} s={[.14,.09,.035]} c="#d7a0dd"/>)}{[1,-1].map(side=><mesh key={side} position={[0,1.12,side*.232]} rotation={[0,side<0?Math.PI:0,0]}><planeGeometry args={[.57,.41]}/><meshStandardMaterial map={texture} alphaTest={.23} roughness={.92}/></mesh>)}
  <group ref={left} position={[-.5,1.42,0]}><Detail piece={shoulder}/><Box p={[0,-.08,0]} s={[.3,.32,.4]} c="#fff8ef"/><Box p={[0,-.32,0]} s={[.22,.3,.25]} c="#efc09c"/><group ref={el=>{elbows.current[0]=el;}} position={[0,-.46,0]}><Detail piece={wrist}/><Box p={[0,-.13,.03]} s={[.22,.28,.24]} c="#f5c8a4"/><Box p={[0,-.27,.035]} s={[.24,.14,.26]} c="#f5c8a4"/></group></group>
@@ -85,6 +102,7 @@ function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boo
  {[-.23,.23].map(x=><mesh key={x} position={[x,-.12,.241]} scale={[.056,.034,.012]}><sphereGeometry args={[1,10,6]}/><meshBasicMaterial color="#eaa6a1"/></mesh>)}
  {game.secretFound&&Array.from({length:7},(_,i)=>{const a=i*Math.PI/3.5;return <group key={i} position={[Math.sin(a)*.38,.29,Math.cos(a)*.31]}><Box s={[.16,.12,.14]} c={i%2?'#f3b2d8':'#fff2c6'}/><Box p={[0,.07,0]} s={[.07,.05,.07]} c="#f2ce69"/></group>;})}
  <group ref={hair} position={[.045,.27,-.31]}><Detail piece={ribbon}/><mesh scale={[.17,.19,.18]}><sphereGeometry args={[1,12,8]}/><meshStandardMaterial color="#bc874d"/></mesh><mesh position={[0,-.12,-.06]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[.16,.048,6,16]}/><meshStandardMaterial color="#52baf3" roughness={.45}/></mesh><group position={[0,-.17,-.07]}><HairLocks kind="top"/><group ref={middle} position={[0,-.43,-.03]}><HairLocks kind="middle"/><group ref={tip} position={[0,-.42,-.02]}><HairLocks kind="tip"/></group></group></group></group></group></group>
+ </>}
 
  {game.flying&&<mesh position={[0,.55,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[.83,.03,4,24]}/><meshBasicMaterial color="#ffdc7d"/></mesh>}
  </group>;
