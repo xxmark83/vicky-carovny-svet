@@ -30,7 +30,10 @@ function rainbowGeometry(){const segments=64,inner=.86,positions:number[]=[],col
   // The outer and inner rims and both feet dissolve into the sky.
   const edge=band===0||band===BANDS.length?0:1,foot=Math.min(1,Math.sin(a)/.3);colors.push(c.r,c.g,c.b,edge*foot);}}
  for(let band=0;band<BANDS.length;band++)for(let i=0;i<segments;i++){const a=band*(segments+1)+i,b=a+segments+1;index.push(a,b,a+1,a+1,b,b+1);}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));g.setIndex(index);return g;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));g.setIndex(index);
+ // The r180 node builder requests normals for the two-sided rainbow
+ // even on the unlit, translucent path.
+ g.computeVertexNormals();return g;}
 function Rainbow({game}:{game:Game}){
  const mesh=useRef<THREE.Mesh>(null),strength=useRef(0),geometry=useMemo(rainbowGeometry,[]);
  const material=useMemo(()=>new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,fog:false,toneMapped:false,side:THREE.DoubleSide}),[]);
