@@ -2,7 +2,7 @@ import {coalesceSounds} from './soundDesign';
 import type {SoundEvent,SoundKind} from './soundDesign';
 import {synthesizeEffect} from './effectSynth';
 import type {Game} from './game';
-import {surfaceAt,waterMix} from './soundscape';
+import {waterMix} from './soundscape';
 import {atmosphereForWorld} from './weather';
 import {MUSIC_STEP_SECONDS,scoreStep} from './soundtrack';
 export class Sounds {
@@ -12,7 +12,7 @@ export class Sounds {
  private waterFilter:BiquadFilterNode|null=null;
  private echo:GainNode|null=null;
  private waterUpdate=0;
- private nextStep=0;private nextBird=0;private nextWing=0;private nextNote=0;private note=0;private wasActive=false;
+ private nextBird=0;private nextWing=0;private nextNote=0;private note=0;private wasActive=false;
  unlock(){if(!this.ctx){const ctx=this.ctx=new AudioContext();const master=this.master=ctx.createGain(),effects=this.effects=ctx.createGain(),band=this.band=ctx.createGain(),limiter=ctx.createDynamicsCompressor();master.gain.value=0;limiter.threshold.value=-14;limiter.knee.value=18;limiter.ratio.value=4;master.connect(limiter);limiter.connect(ctx.destination);effects.connect(master);band.connect(master);
  const reflection=ctx.createDelay(.3),decay=ctx.createGain(),damping=ctx.createBiquadFilter();
  reflection.delayTime.value=.117;decay.gain.value=.29;
@@ -37,7 +37,7 @@ export class Sounds {
  speaking=false;private focusUntil=0;private variation=0;private effectAt=new Map<SoundKind,number>();
  play(kind:SoundKind,animal?:number){this.playEvents([{kind,animal}]);}
  playEvents(events:SoundEvent[]){if(!this.enabled||!this.ctx||!this.effects||!this.noise||this.ctx.state!=='running')return;
-  const now=this.ctx.currentTime;if(events.length)this.focusUntil=now+.25;
+  const now=this.ctx.currentTime;if(events.some(e=>e.kind!=='step'))this.focusUntil=now+.25;
   for(const event of coalesceSounds(events)){const previous=this.effectAt.get(event.kind)??-Infinity;if(now-previous<.065)continue;this.effectAt.set(event.kind,now);synthesizeEffect(this.ctx,this.effects,this.noise,event,this.variation++);}
  }
 
@@ -56,21 +56,6 @@ export class Sounds {
  const action=g.mode==='intro'||g.flying||g.enemies.some(e=>e.hp>0&&Math.hypot(e.x-g.player.x,e.z-g.player.z)<12)||g.crowdAttacks.length>0;
  while(this.nextNote<now+.22){const delay=this.nextNote-now,s=scoreStep(this.note++,action);for(const n of s.notes){const f=440*2**((n.midi+(g.desert?2:0)-69)/12);this.tone(f,delay,n.length,n.gain,n.voice==='bass'||n.voice==='flute'?'triangle':'sine',undefined,true);if(n.voice==='bell')this.tone(f*2,delay,n.length*.4,n.gain*.18,'sine',undefined,true);}if(s.kick)this.tone(110,delay,.15,.095,'sine',48,true);if(s.snare)this.percussion(delay,false);if(s.hat)this.percussion(delay,true);if(s.accent)this.percussion(delay,false,true);this.nextNote+=MUSIC_STEP_SECONDS;}}
  if(!this.enabled||!active||g.mode!=='playing')return;
- if(g.walking&&!g.flying&&!g.landing&&g.player.y<.1&&now>this.nextStep){this.nextStep=now+.3;
-  const surface=surfaceAt(g);
-  const wood=surface==='wood',stone=surface==='stone';
-  this.tone(wood?126:stone?315:174,0,.074,wood?.077:.036,'triangle',wood?63:96);
-  if(wood)this.tone(245,.018,.104,.029,'sine',129);
-  else if(stone)this.tone(720,.008,.032,.014,'triangle',350);
-  else if(this.noise&&this.effects){
-   const source=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter(),gain=this.ctx.createGain();
-   source.buffer=this.noise;filter.type='bandpass';filter.frequency.value=surface==='sand'?3200:1220;
-   gain.gain.setValueAtTime(.052,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.115);
-   source.connect(filter);filter.connect(gain);gain.connect(this.effects);
-   source.start(now,Math.random());source.stop(now+.12);
-   source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
-  }
- }
  if(!g.inCave&&now>this.nextBird){this.nextBird=now+6+Math.random()*8;this.tone(1600,0,.16,.025,'sine',2300);this.tone(2100,.24,.2,.02,'sine',1400);}
  if(!g.inCave&&now>this.nextWing){this.nextWing=now+2.8;this.tone(85,0,.35,.012,'triangle',55);this.tone(95,.45,.35,.01,'triangle',60);}}
  dispose(){void this.ctx?.close();this.ctx=null;this.wasActive=false;}

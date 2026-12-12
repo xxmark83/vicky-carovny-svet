@@ -1,6 +1,10 @@
-# Vikoušek a kouzelný svět — 3.21.0
+# Vikoušek a kouzelný svět — 3.22.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.22.0
+
+Vikoušek, slepice a vlk přizpůsobují nohy povrchu. Na písku a v trávě najdeš otisky bot, tlapek i ptačích prstů. Zkus se zastavit na hraně kamene a dřeva v jeskyni a poslechni si změnu kroků. Vlk při běhu drží krok vedle hráčky a na lávkách se stáhne od zábradlí. [Porovnání pohybu a postup ověření](KROKY.md) popisuje změny od verze 3.21.0.
 
 ## Verze 3.21.0
 

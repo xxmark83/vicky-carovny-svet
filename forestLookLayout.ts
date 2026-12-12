@@ -9,8 +9,8 @@ import type {Vec} from './map';
 export const FOREST_LOOK_BOUNDS={...WORLD_BOUNDS};
 export function inForestLook(p:Vec){const b=FOREST_LOOK_BOUNDS;return p.x>b.minX&&p.x<b.maxX&&p.z>b.minZ&&p.z<b.maxZ;}
 export type LookPlacement={x:number;y:number;z:number;size:number;yaw:number;kind:number;pitch?:number};
-export function forestLookLayout(low=false){
- const rng=random(31024),stones:LookPlacement[]=[],plants:LookPlacement[]=[],rocks:LookPlacement[]=[];
+function trailStones(rng:()=>number){
+ const stones:LookPlacement[]=[];
  for(let i=1;i<PATH.length;i++){
   const a=PATH[i-1],b=PATH[i],len=distance(a,b),dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;
   for(let d=.7;d<len;d+=1.05)for(let row=-2;row<=2;row++){
@@ -19,6 +19,42 @@ export function forestLookLayout(low=false){
    stones.push({x,y:groundHeight({x,z})+.025,z,size:.83+rng()*.1,yaw:(rng()-.5)*.18,kind:Math.floor(rng()*5)});
   }
  }
+ return stones;
+}
+
+// The same seeded pavers are used on all profiles. Smooth across the gaps between
+// individual stones so the sole does not dip into each narrow grout line.
+let paving:Map<number,LookPlacement[]>|undefined;
+function indexStones(stones:LookPlacement[]){
+ const cells=new Map<number,LookPlacement[]>();
+ for(const stone of stones){
+  for(let ix=Math.floor(stone.x-.8);ix<=Math.floor(stone.x+.8);ix++)
+   for(let iz=Math.floor(stone.z-.8);iz<=Math.floor(stone.z+.8);iz++){
+    const key=iz*512+ix;
+    if(!cells.has(key))cells.set(key,[]);
+    cells.get(key)!.push(stone);
+   }
+ }
+ return cells;
+}
+
+export function pavingLift(p:Vec){
+ paving??=indexStones(trailStones(random(31024)));
+ const stones=paving.get(Math.floor(p.z)*512+Math.floor(p.x));
+ if(!stones)return 0;
+ let rise=0;
+ for(const stone of stones){
+  const dx=p.x-stone.x,dz=p.z-stone.z,c=Math.cos(stone.yaw),s=Math.sin(stone.yaw);
+  const edge=Math.max(Math.abs(dx*c-dz*s),Math.abs(dx*s+dz*c)/1.05)/stone.size;
+  const t=Math.max(0,Math.min(1,(.79-edge)/.24));
+  rise=Math.max(rise,(.025+.06*stone.size)*t*t*(3-2*t));
+ }
+ return rise;
+}
+
+export function forestLookLayout(low=false){
+ const rng=random(31024),stones=trailStones(rng),plants:LookPlacement[]=[],rocks:LookPlacement[]=[];
+ paving??=indexStones(stones);
  const protectedPlace=(p:Vec)=>inBuildLot(p,2)||valleyWaterSurface(p)!==undefined||Math.abs(p.z-BRIDGE.z)<12||distance(p,CHEST)<6||reservedForestPlace(p,1)||GEMS.some(g=>distance(p,g)<2)||SHRINES.some(s=>distance(p,s)<4)||Math.hypot(p.x-25,p.z+46)<5;
  // Groups follow the trail rather than a random carpet over the whole map.
  for(let i=1;i<PATH.length;i++){

@@ -1,16 +1,16 @@
 import type {Game} from './game';
-import {BRIDGE,CASCADES,onValleyFootbridge} from './valleyLayout';
+import {plankHeight} from './walkSurface';
+import {BRIDGE,CASCADES} from './valleyLayout';
 import {distance,pathDistance} from './map';
 import type {Vec} from './map';
 import {CAVE} from './adventure';
 import {clearApproach} from './perception';
 import {pool} from './crystalBridge';
 
-export function surfaceAt(g:Game){
- const p=g.player;
+export function surfaceAt(g:Game,p:Vec=g.player){
  if(g.inCave)return Math.abs(p.x-pool.x)<pool.halfWidth&&p.z<pool.near&&p.z>pool.far?'wood':'stone';
  if(g.desert)return 'sand';
- if(onValleyFootbridge(p)||Math.abs(p.x-BRIDGE.x)<5.3&&Math.abs(p.z-BRIDGE.z)<10.4)return 'wood';
+ if(plankHeight(p)!==undefined)return 'wood';
  return pathDistance(p)<2.35?'stone':'grass';
 }
 

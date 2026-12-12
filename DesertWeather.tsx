@@ -1,3 +1,4 @@
+import {duneGrid} from './walkSurface';
 import {MeshStandardNodeMaterial} from 'three/webgpu';
 import {dot,floor,fract,positionWorld,sin,step,vertexColor,vec2,normalView,normalize,vec3} from 'three/tsl';
 import {useEffect,useMemo,useRef} from 'react';
@@ -17,7 +18,7 @@ const live=(game:Game)=>game.mode==='playing'||game.mode==='won';
 // Smooth dunes replace the stepped columns: one continuous surface with wind ripples and a few glints in the sand.
 export function Dunes({low}:{low:boolean}){
  const geometry=useMemo(()=>{
-  const step=low?2.5:1.25,x0=-112,x1=112,z0=-342,z1=52,nx=Math.round((x1-x0)/step),nz=Math.round((z1-z0)/step);
+  const {step,x0,x1,z0,z1}=duneGrid(low),nx=Math.round((x1-x0)/step),nz=Math.round((z1-z0)/step);
   const positions=new Float32Array((nx+1)*(nz+1)*3),colors=new Float32Array((nx+1)*(nz+1)*3),index:number[]=[];
   const hollow=new THREE.Color('#dcae6c'),crest=new THREE.Color('#f6dba8'),path=new THREE.Color('#f8e2b4'),c=new THREE.Color();
   for(let iz=0;iz<=nz;iz++)for(let ix=0;ix<=nx;ix++){

@@ -1,13 +1,21 @@
 // Original layered effects, generated locally. Short transients leave room for narration.
-export type SoundKind='swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'wolf'|'takeoff'|'land';
-export type SoundEvent={kind:SoundKind;animal?:number};
+export type Surface='sand'|'stone'|'wood'|'grass';
+export type SoundKind='step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'wolf'|'takeoff'|'land';
+export type SoundEvent={kind:SoundKind;animal?:number;surface?:Surface};
 export type SoundLayer={voice:OscillatorType|'noise';from:number;to:number;at:number;length:number;gain:number;filter?:BiquadFilterType};
 const tone=(from:number,to:number,at:number,length:number,gain:number,voice:OscillatorType='sine'):SoundLayer=>({voice,from,to,at,length,gain});
 const air=(from:number,to:number,at:number,length:number,gain:number,filter:BiquadFilterType='bandpass'):SoundLayer=>({voice:'noise',from,to,at,length,gain,filter});
 const sparkle=(notes:number[],gain=.085,step=.065)=>notes.map((f,i)=>tone(f,f*1.002,i*step,.24,gain));
 export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
  const pitch=1+(variation%3-1)*.025;
- const plans:Record<Exclude<SoundKind,'animal'>,SoundLayer[]>={
+ if(event.kind==='step'){
+  const surface=event.surface;
+  if(surface==='wood')return [tone(126*pitch,63,0,.074,.072,'triangle'),tone(245*pitch,129,.018,.104,.029)];
+  if(surface==='stone')return [tone(315*pitch,96,0,.07,.036,'triangle'),tone(720*pitch,350,.008,.032,.014,'triangle')];
+  return surface==='sand'?[air(3800*pitch,1150,0,.125,.065),air(1400,540,.026,.13,.033),tone(142,71,0,.075,.025,'triangle')]:
+   [tone(174*pitch,96,0,.074,.031,'triangle'),air(1650*pitch,720,0,.105,.05)];
+ }
+ const plans:Record<Exclude<SoundKind,'animal'|'step'>,SoundLayer[]>={
  swing:[air(700,3200,0,.16,.19),tone(350,120,.012,.13,.09,'triangle'),tone(1080,620,.045,.16,.045)],
  charged:[air(450,4500,0,.25,.22),tone(180,750,0,.19,.12,'triangle'),tone(880,440,.06,.25,.09),...sparkle([1320,1760],.06,.06).map(n=>({...n,at:n.at+.13}))],
  shot:[tone(420,1500,0,.075,.12,'triangle'),tone(1500,450,.055,.22,.105),air(2400,700,.02,.13,.08),tone(1900,2300,.12,.1,.035)],
@@ -45,7 +53,9 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
 }
 export class SoundQueue {
  private pending:SoundEvent[]=[];
- emit(kind:SoundKind,animal?:number){this.pending.push({kind,animal});if(this.pending.length>64)this.pending.splice(0,this.pending.length-64);}
+ emit(kind:SoundKind,animal?:number){this.add({kind,animal});}
+ step(surface:Surface){this.add({kind:'step',surface});}
+ private add(event:SoundEvent){this.pending.push(event);if(this.pending.length>64)this.pending.splice(0,this.pending.length-64);}
  drain(){const events=this.pending;this.pending=[];return events;}
  clear(){this.pending=[];}
 }

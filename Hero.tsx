@@ -1,6 +1,7 @@
 import {ChickenHero} from './ChickenHero';
 import {introHeroAt,introCastIndex} from './cinematic';
-import {blink,footArc,legAngles} from './characterMotion';
+import {groundPose} from './groundPose';
+import {blink,legAngles} from './characterMotion';
 import {heroPose} from './heroMotion';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -28,22 +29,23 @@ function shirtTexture(){
  texture.colorSpace=THREE.SRGBColorSpace;
  return texture;
 }
-function VickyHero({game,hero=false}:{game:Game;hero?:boolean}){
+function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),left=useRef<THREE.Group>(null),right=useRef<THREE.Group>(null),elbows=useRef<(THREE.Group|null)[]>([]),legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),feet=useRef<(THREE.Group|null)[]>([]),eyes=useRef<THREE.Group>(null),hair=useRef<THREE.Group>(null),tip=useRef<THREE.Group>(null),middle=useRef<THREE.Group>(null),smile=useRef<THREE.Group>(null),surprised=useRef<THREE.Mesh>(null),brows=useRef<(THREE.Group|null)[]>([]),pupils=useRef<(THREE.Group|null)[]>([]),motion=useRef({speed:0,turn:0});const texture=useMemo(shirtTexture,[]);
  useEffect(()=>()=>texture.dispose(),[texture]);
- useFrame(({clock},dt)=>{const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime,joy=game.mode==='won'||game.mode==='intro'&&t>=57||game.heroReaction==='joy',faceJoy=joy||hero,surprise=game.heroReaction==='surprise',determined=game.swordCharge>.25||game.heroReaction==='determined',air=game.flying||game.mode==='intro'&&introHeroAt(t,false,game.level).flying,pet=game.petTime>0&&!game.walking;const pose=heroPose(game),speed=pose.speed,phase=game.heroGait,step=pose.run,compression=Math.sin(Math.min(1,game.landingTime/.45)*Math.PI)*.16;
+ useFrame(({clock},dt)=>{if(game.mode==='paused')return;const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime,joy=game.mode==='won'||game.mode==='intro'&&t>=57||game.heroReaction==='joy',faceJoy=joy||hero,surprise=game.heroReaction==='surprise',determined=game.swordCharge>.25||game.heroReaction==='determined',air=game.flying||game.mode==='intro'&&introHeroAt(t,false,game.level).flying,pet=game.petTime>0&&!game.walking;const pose=heroPose(game),speed=pose.speed,phase=game.heroGait,step=pose.run,compression=Math.sin(Math.min(1,game.landingTime/.45)*Math.PI)*.16;
   if(game.mode==='intro'){const shot=introHeroAt(t,window.innerWidth/window.innerHeight<.9,game.level);root.current!.visible=introCastIndex(t)<0;root.current!.position.set(...shot.position);root.current!.scale.setScalar(.8);root.current!.rotation.set(air?.1:0,shot.yaw,Math.sin(t*1.5)*.03);}else if(hero){root.current!.visible=true;root.current!.position.set(window.innerWidth/window.innerHeight<.9?-1.3:3.7,.05,9.5);root.current!.scale.setScalar(1.65);root.current!.rotation.set(0,-.28,0);}else{root.current!.scale.set(.8*(1+compression*.32),.8*(1-compression),.8*(1+compression*.32));root.current!.position.set(game.player.x,(game.inCave?0:game.flying||game.landing?game.floor(game.player):game.standing(game.player))+game.player.y-(pet?.12:0)+(joy?Math.abs(Math.sin(t*5))*.2:air?Math.sin(t*2)*.08:Math.abs(Math.sin(phase))*.024*speed),game.player.z);const yaw=game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
-  if(game.mode==='paused')return;
-  const airborne=air||game.landing||game.player.y>.1;
+  const airborne=air||game.landing||game.player.y>0;
+  const planted=!hero&&game.mode!=='intro'&&!airborne&&!pet;
+  const support=planted?groundPose(game,low,'vicky',game.player,root.current!.rotation.y,phase,Math.min(1,speed*3)):null;
+  if(support)root.current!.position.y=support.y+(joy?Math.abs(Math.sin(t*5))*.2:0);
   for(let i=0;i<2;i++){
    const leg=legs.current[i]!,knee=knees.current[i]!,shoe=feet.current[i]!;
-   const arc=footArc(phase+i*Math.PI,speed,.22,.14);
-   const grounded=legAngles(arc.z,.66-arc.lift,.34,.33);
-   const hip=air?.6:pet?-.65:airborne?-.36:grounded.hip;
-   const bend=air?-.7:pet?1.1:airborne?.82:grounded.bend;
-   leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,hip,21,dt);
-   knee.rotation.x=THREE.MathUtils.damp(knee.rotation.x,bend,23,dt);
-   shoe.rotation.x=airborne||pet?0:-leg.rotation.x-knee.rotation.x;
+   const foot=support?.legs[i],idle=foot??legAngles(0,.66,.34,.33);
+   const hip=air?.6:pet?-.65:airborne?-.36:idle.hip;
+   const bend=air?-.7:pet?1.1:airborne?.82:idle.bend;
+   leg.rotation.x=foot?hip:THREE.MathUtils.damp(leg.rotation.x,hip,21,dt);
+   knee.rotation.x=foot?bend:THREE.MathUtils.damp(knee.rotation.x,bend,23,dt);
+   shoe.rotation.set(airborne||pet?0:(foot?.pitch??0)-leg.rotation.x-knee.rotation.x,0,foot?.roll??0);
   }
   const recoil=game.attackTime>0?Math.sin((1-game.attackTime/game.attackDuration)*Math.PI*2)*(game.attackPower>1?.15:.07):0;
   body.current!.rotation.y=game.attackTime>0?Math.sin((1-game.attackTime/game.attackDuration)*Math.PI)*.28:step*.07;body.current!.rotation.x=THREE.MathUtils.damp(body.current!.rotation.x,(pet?.18:air?-.08:game.swordCharge>.25?-.06:-speed*.065)+recoil,18,dt);head.current!.rotation.x=air?-.12:joy?Math.sin(t*3)*.08:game.health<2?.1+Math.sin(t*2)*.03:0;head.current!.rotation.z=pet?.15:surprise?-.12:joy?Math.sin(t*2.5)*.06:0;head.current!.rotation.y=THREE.MathUtils.damp(head.current!.rotation.y,hero?-.08+Math.sin(t*.65)*.1:pose.look,5,dt);
@@ -63,7 +65,7 @@ function VickyHero({game,hero=false}:{game:Game;hero?:boolean}){
   tip.current!.rotation.x=THREE.MathUtils.damp(tip.current!.rotation.x,Math.sin(phase-1.6)*speed*.18+(air?.3:.06)+compression*.5,5,dt);tip.current!.rotation.z=THREE.MathUtils.damp(tip.current!.rotation.z,side*.8,4,dt);
 
  },-2);
- return <group ref={root}><mesh visible={!game.flying} position={[0,.025,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.6,16]}/><meshBasicMaterial color="#183426" transparent opacity={.18} depthWrite={false}/></mesh>
+ return <group ref={root}><mesh visible={hero||game.mode==='intro'} position={[0,.025,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.6,16]}/><meshBasicMaterial color="#183426" transparent opacity={.18} depthWrite={false}/></mesh>
  {[-1,1].map((side,i)=><group key={side} ref={el=>{legs.current[i]=el;}} position={[side*.19,.74,0]}><Box p={[0,-.17,0]} s={[.32,.36,.34]} c="#bd86d7"/><group position={[0,-.34,0]} ref={el=>{knees.current[i]=el;}}><Box p={[0,-.15,0]} s={[.28,.33,.29]} c="#a96ac4"/><group ref={el=>{feet.current[i]=el;}} position-y={-.33}><Box p={[0,.04,.07]} s={[.35,.19,.5]} c="#f49ccd"/><Box p={[0,-.04,.08]} s={[.36,.055,.48]} c="#fff6ed"/>{[.03,.1,.17].map(z=><Box key={z} p={[0,.13,z]} s={[.2,.025,.035]} c="#fff8f0"/>)}</group></group></group>)}
  <group ref={body}><Box p={[0,.8,.229]} s={[.65,.025,.015]} c="#f2d6e5"/><Box p={[0,1.55,0]} s={[.24,.19,.24]} c="#f3c2a0"/><Box p={[0,1.12,0]} s={[.71,.74,.46]} c="#fff8ef"/><Box p={[0,.76,0]} s={[.74,.12,.45]} c="#efdeed"/>{[-1,1].map(side=><Box key={side} p={[side*.23,.7,.17]} s={[.14,.09,.035]} c="#d7a0dd"/>)}{[1,-1].map(side=><mesh key={side} position={[0,1.12,side*.232]} rotation={[0,side<0?Math.PI:0,0]}><planeGeometry args={[.57,.41]}/><meshStandardMaterial map={texture} alphaTest={.23} roughness={.92}/></mesh>)}
  <group ref={left} position={[-.5,1.42,0]}><Box p={[0,-.08,0]} s={[.3,.32,.4]} c="#fff8ef"/><Box p={[0,-.32,0]} s={[.22,.3,.25]} c="#efc09c"/><group ref={el=>{elbows.current[0]=el;}} position={[0,-.46,0]}><Box p={[0,-.13,.03]} s={[.22,.28,.24]} c="#f5c8a4"/><Box p={[0,-.27,.035]} s={[.24,.14,.26]} c="#f5c8a4"/></group></group>
@@ -83,4 +85,4 @@ function VickyHero({game,hero=false}:{game:Game;hero?:boolean}){
  </group>;
 }
 
-export function Hero(props:{game:Game;hero?:boolean}){return props.game.character==='chicken'?<ChickenHero {...props}/>:<VickyHero {...props}/>;}
+export function Hero(props:{game:Game;hero?:boolean;low?:boolean}){return props.game.character==='chicken'?<ChickenHero {...props}/>:<VickyHero {...props}/>;}

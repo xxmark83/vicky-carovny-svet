@@ -5,14 +5,15 @@ import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {distance} from './map';
 import type {Game} from './game';
+import {groundPose} from './groundPose';
 import {blink,footArc,legAngles} from './characterMotion';
 import {wolfBody,wolfEar,wolfEye,wolfHead,wolfUpperLeg,wolfLowerLeg,wolfPaw,wolfTail} from './wolfMesh';
 const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
-export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
+export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
  const legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),paws=useRef<(THREE.Group|null)[]>([]),ears=useRef<(THREE.Group|null)[]>([]),eyes=useRef<(THREE.Group|null)[]>([]);
  const previous=useRef({x:game.wolf.x,z:game.wolf.z}),gait=useRef(0),pace=useRef(0);
- const target=useMemo(()=>new THREE.Vector3(),[]);
+
  const attention=useMemo(()=>new THREE.Vector3(),[]);
  useEffect(()=>{
   previous.current={x:game.wolf.x,z:game.wolf.z};
@@ -29,7 +30,9 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
   previous.current={x:game.wolf.x,z:game.wolf.z};
   const mood=game.wolfMood,happy=mood==='happy',resting=game.mode==='building'&&game.meadowWolf.resting;
   const roll=mood==='roll'?Math.PI*1.7+Math.sin(t*5)*.4:0;
-  const previousRollOffset=(1-Math.cos(model.rotation.z))*.75;
+  let support:ReturnType<typeof groundPose>|null=null;
+  model.rotation.order='YXZ';
+  model.rotation.x=0;
   model.rotation.z=THREE.MathUtils.damp(model.rotation.z,roll,6,dt);
   model.visible=game.mode!=='intro'||t>=57&&introCastIndex(t)<0;
   if(game.mode==='intro'){
@@ -42,14 +45,17 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
    model.rotation.y=-.35;
    model.scale.setScalar(1.4);
   }else{
-   model.position.y-=previousRollOffset;
    model.scale.y=THREE.MathUtils.damp(model.scale.y,resting?.65:1,7,dt);
    model.scale.x=model.scale.z=THREE.MathUtils.damp(model.scale.z,resting?.86:1,7,dt);
-   const ground=game.inCave?0:game.standing(game.wolf);
-   const bounce=happy?Math.abs(Math.sin(t*8))*.24:Math.abs(Math.sin(gait.current))*pace.current*.035;
-   model.position.lerp(target.set(game.wolf.x,ground+bounce-(resting?.19:0),game.wolf.z),1-Math.exp(-dt*16));
    const turn=game.wolf.yaw-model.rotation.y;
    model.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*12));
+   if(game.mode==='playing'&&mood!=='roll'&&mood!=='play'){
+    support=groundPose(game,low,'wolf',game.wolf,model.rotation.y,game.wolfGait,Math.min(1,game.wolfSpeed/1.35));
+    model.rotation.x=support.pitch;
+   }
+   const ground=support?.y??(game.inCave?0:game.standing(game.wolf));
+   const bounce=happy?Math.abs(Math.sin(t*8))*.24:support?0:Math.abs(Math.sin(gait.current))*pace.current*.035;
+   model.position.set(game.wolf.x,ground+bounce-(resting?.19:0),game.wolf.z);
   }
   model.position.y+=(1-Math.cos(model.rotation.z))*.75;
   attention.set(game.player.x-model.position.x,0,game.player.z-model.position.z);
@@ -64,6 +70,14 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
   head.current!.rotation.z=happy?Math.sin(t*5)*.1:0;
   for(let i=0;i<4;i++){
    const leg=legs.current[i]!,knee=knees.current[i]!,paw=paws.current[i]!;
+   const foot=support?.legs[i];
+   if(foot){
+    leg.rotation.x=foot.hip;
+    knee.rotation.x=foot.bend;
+    paw.rotation.set(foot.pitch-support!.pitch-foot.hip-foot.bend,0,foot.roll);
+    continue;
+   }
+   paw.rotation.z=0;
    const front=i%2===1;
    const arc=footArc(gait.current+(i===0||i===3?0:Math.PI),pace.current,.17,.11,.57);
    const pose=legAngles(arc.z,.49-arc.lift,.25,.26,front?1:-1);
@@ -84,7 +98,7 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
   }
  });
  return <group ref={root}>
-  <mesh position={[0,.025,0]} rotation={[-Math.PI/2,0,0]} scale={[.7,1,1]}>
+  <mesh visible={hero||game.mode==='intro'} position={[0,.025,0]} rotation={[-Math.PI/2,0,0]} scale={[.7,1,1]}>
    <circleGeometry args={[.9,16]}/><meshBasicMaterial color="#19372a" transparent opacity={.17} depthWrite={false}/>
   </mesh>
   {game.wolfMood==='pet'&&<mesh position={[0,1.9,0]} rotation={[0,0,Math.PI/4]}>

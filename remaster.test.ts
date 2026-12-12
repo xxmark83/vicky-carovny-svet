@@ -147,3 +147,168 @@ test('walking keeps the foot down during contact and bends both joint orientatio
   assert.ok(Number.isFinite(legAngles(100,100,.34,.33,direction).bend));
  }
 });
+import {surfacePlane,offset} from './walkSurface.ts';
+import {rigs,stride,advanceFeet} from './footsteps.ts';
+import {groundPose} from './groundPose.ts';
+import {VALLEY_FOOTBRIDGES,valleyElevation} from './valleyLayout.ts';
+import {desertDune,desertHeight} from './desert.ts';
+import {followPoint,updateWolf} from './companion.ts';
+import {soundLayers} from './soundDesign.ts';
+
+test('visual ground follows both triangulations of the dunes, not the quantized collision surface',()=>{
+ const g=new Game(undefined,'desert');
+ for(const low of [true,false]){
+  const h=low?2.5:1.25,x=-112+Math.round(103/h)*h,z=-342+Math.round(308/h)*h;
+  const a=desertDune({x,z}),b=desertDune({x:x+h,z}),c=desertDune({x,z:z+h}),d=desertDune({x:x+h,z:z+h});
+  for(const [u,v,y] of [[.25,.25,a*.5+b*.25+c*.25],[.75,.75,d*.5+b*.25+c*.25],[.5,.5,(b+c)*.5]]){
+   const p={x:x+h*u,z:z+h*v};
+   assert.ok(Math.abs(surfacePlane(g,p,low).y-y)<1e-8);
+   assert.equal(g.floor(p),desertHeight(p));
+  }
+ }
+});
+
+test('boots and paws use the actual top of boards including the last row',()=>{
+ const g=new Game();
+ for(const sign of [-1,1]){
+  const p={x:BRIDGE.x,z:BRIDGE.z+sign*10.3};
+  assert.equal(surfaceAt(g,p),'wood');
+  assert.equal(surfacePlane(g,p,false).y,valleyElevation(BRIDGE.z)+.275);
+  for(const b of VALLEY_FOOTBRIDGES){
+   const p={x:b.x+sign*13.4,z:b.z};
+   assert.equal(surfaceAt(g,p),'wood');
+   assert.equal(surfacePlane(g,p,true).y,b.y+.175);
+  }
+ }
+ g.inCave=true;g.caveBoards=3;
+ assert.deepEqual(surfacePlane(g,panelCenter(0),false),{y:0,dx:0,dz:0});
+});
+
+test('ground contact cancels forward motion for each stride at full speed',()=>{
+ for(const walker of ['vicky','wolf','chicken'] as const){
+  const r=rigs[walker];
+  for(let i=0;i<100;i++){
+   const distance=i/100*2*r.scale*r.reach;
+   const arc=stride(walker,0,distance*r.rate,1);
+   assert.equal(arc.lift,0);
+   assert.ok(Math.abs(distance+arc.z*r.scale-r.reach*r.scale)<1e-7);
+  }
+ }
+});
+
+test('ankle height matches the dune on both uphill and downhill steps and joints stay finite',()=>{
+ const g=new Game(undefined,'desert');
+ for(const low of [true,false])for(const walker of ['vicky','chicken','wolf'] as const){
+  const r=rigs[walker];
+  let maxError=0;
+  for(let f=0;f<120;f++){
+   const center={x:-12,z:-31+f*.01},yaw=f%2?Math.PI:0,phase=f/120*2*r.scale*r.reach*r.rate;
+   const pose=groundPose(g,low,walker,center,yaw,phase,1);
+   assert.ok(pose.legs.every(leg=>Object.values(leg).every(Number.isFinite)));
+   const foot=pose.legs[0];
+   const legHeight=r.hip-r.upper*foot.stretch*Math.cos(foot.hip)-r.lower*Math.cos(foot.hip+foot.bend);
+   const legZ=(walker==='wolf'?-.405:0)-r.upper*foot.stretch*Math.sin(foot.hip)-r.lower*Math.sin(foot.hip+foot.bend);
+   const y=pose.y+r.scale*(legHeight*Math.cos(pose.pitch)-legZ*Math.sin(pose.pitch));
+   const z=r.scale*(legHeight*Math.sin(pose.pitch)+legZ*Math.cos(pose.pitch));
+   const ankle=offset(center,yaw,-r.scale*r.side,z),ground=surfacePlane(g,ankle,low);
+   const sole=r.sole*r.scale*Math.hypot(1,ground.dx,ground.dz);
+   maxError=Math.max(maxError,Math.abs(y-ground.y-sole));
+  }
+  assert.ok(maxError<.01,walker+' maximum ankle error '+maxError);
+ }
+});
+
+test('a contact has a fixed world position regardless of time step and emits a surface sound once',()=>{
+ const g=new Game(undefined,'desert');g.mode='playing';
+ const results=[];
+ for(const n of [24,48,96,144]){
+  g.heroGait=0;g.tracks.length=0;g.soundQueue.clear();
+  Object.assign(g.player,{x:0,z:12,yaw:Math.PI});
+  for(let i=0;i<n;i++){
+   const before={...g.player};g.player.z-=3.6/n;g.elapsed+=1/n;
+   advanceFeet(g,'vicky',before,1/n,true);
+  }
+  assert.deepEqual(g.soundQueue.drain(),Array(4).fill({kind:'step',surface:'sand'}));
+  assert.equal(g.tracks.length,4);
+  results.push(g.tracks.map(p=>[p.x.toFixed(5),p.z.toFixed(5)]));
+ }
+ for(const result of results)assert.deepEqual(result,results[0]);
+ const layers=(['sand','grass','stone','wood'] as const).map(surface=>JSON.stringify(soundLayers({kind:'step',surface})));
+ assert.equal(new Set(layers).size,4);
+});
+
+test('jump, flight, standing still and pressing against a solid wall make no walking sounds',()=>{
+ const g=new Game();g.mode='playing';g.inCave=true;g.caveBoards=0;
+ Object.assign(g.player,{x:17,z:-51,y:0,yaw:Math.PI});Object.assign(g.wolf,{x:15,z:-48});
+ for(let i=0;i<20;i++)g.update(.05,{...idle(),z:-1});
+ assert.equal(g.heroGait,0);
+ assert.equal(g.soundQueue.drain().filter(e=>e.kind==='step').length,0);
+ g.inCave=false;Object.assign(g.player,{x:0,z:12});Object.assign(g.wolf,{x:-1.6,z:13});
+ for(let i=0;i<10;i++)g.update(.05,{...idle(),jump:i===0,z:-1});
+ assert.ok(g.player.y>0);
+ assert.equal(g.soundQueue.drain().filter(e=>e.kind==='step').length,0);
+ g.toggleFlight();
+ for(let i=0;i<24;i++)g.update(.05,{...idle(),z:-1});
+ assert.ok(g.flying);
+ assert.equal(g.soundQueue.drain().filter(e=>e.kind==='step').length,0);
+ assert.equal(g.tracks.filter(p=>p.walker!=='wolf').length,0);
+});
+
+test('the wolf stays inside the rail and follows across all three installed spans',()=>{
+ const g=new Game();g.mode='playing';g.inCave=true;g.caveBoards=3;g.wolfHeading=Math.PI;
+ Object.assign(g.wolf,{x:15.55,z:-48,yaw:Math.PI});
+ for(let i=0;i<75;i++){
+  Object.assign(g.player,{x:17,z:-49-i*.147});
+  Object.assign(g.velocity,{x:0,z:-3.5});g.elapsed+=.04;
+  updateWolf(g,.04);
+  assert.ok(g.canMove(g.wolf));
+  if(g.wolf.z< -51&&g.wolf.z> -57)assert.ok(g.wolf.x>15.45&&g.wolf.x<18.55);
+ }
+ assert.ok(g.wolf.z< -57);
+ g.inCave=false;
+ Object.assign(g.player,{x:BRIDGE.x-4.9,z:BRIDGE.z});
+ assert.ok(Math.abs(followPoint(g).x-BRIDGE.x)<=4.2+1e-8);
+ for(const b of VALLEY_FOOTBRIDGES){
+  Object.assign(g.player,{x:b.x,z:b.z-2.2});g.wolfHeading=Math.PI/2;
+  assert.ok(Math.abs(followPoint(g).z-b.z)<=2);
+ }
+});
+
+test('only soft ground retains prints, the trail is bounded and checkpoint reset clears it',()=>{
+ const g=new Game(undefined,'desert');g.mode='playing';
+ for(let i=0;i<1000;i++){
+  const p={...g.wolf};g.wolf.z-=.2;g.elapsed+=.05;
+  advanceFeet(g,'wolf',p,.05,true);
+ }
+ assert.equal(g.tracks.length,72);
+ assert.ok(g.tracks.every(t=>t.walker==='wolf'&&t.surface==='sand'&&g.elapsed-t.time<13));
+ assert.ok(!('tracks' in g.save()));
+ g.continue();assert.equal(g.tracks.length,0);
+ const forest=new Game();forest.mode='playing';forest.inCave=true;forest.caveBoards=3;
+ Object.assign(forest.player,{x:17,z:-52,yaw:Math.PI});
+ for(let i=0;i<60;i++){
+  const p={...forest.player};forest.player.z-=.1;
+  advanceFeet(forest,'vicky',p,.05,true);
+ }
+ assert.equal(forest.tracks.length,0);
+ const events=forest.soundQueue.drain();
+ assert.ok(events.some(e=>e.surface==='wood')&&events.some(e=>e.surface==='stone'));
+});
+
+test('pavement lifts the sole at the forest entrance but leaves grass untouched',()=>{
+ const g=new Game();
+ const road=surfacePlane(g,{x:0,z:12},true),grass=surfacePlane(g,{x:5,z:12},false);
+ assert.ok(road.y>.07&&road.y<.09);
+ assert.equal(grass.y,0);
+});
+
+test('the rear paw registers in the front print without leaving a double image',()=>{
+ const g=new Game(undefined,'desert');g.mode='playing';g.wolf.yaw=Math.PI;
+ for(let i=0;i<60;i++){
+  const p={...g.wolf};g.wolf.z-=.18;
+  g.elapsed+=.05;advanceFeet(g,'wolf',p,.05,true);
+ }
+ assert.ok(g.tracks.length>=15&&g.tracks.length<=18);
+ for(let i=1;i<g.tracks.length;i++)
+  assert.ok(Math.hypot(g.tracks[i].x-g.tracks[i-1].x,g.tracks[i].z-g.tracks[i-1].z)>.2);
+});
