@@ -5,6 +5,8 @@ import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const shots={
+ bread:[24.61,-9.54,24], otter:[27.42,-201.39,211], daisy:[90.26,-203.04,21], bow:[110.72,-273.54,209],
+ baker:[26.9,-8.4,18], pier:[29.3,-200.8,218], garden:[92,-201.5,43], rose:[112.2,-272.4,210],
  hart:[1.2,11.3,12,Math.PI,-.39],rainy:[31.25,-8.7,111],creek:[21.88,-36.3,32],
  festival:[31.25,-8.7,212],
  pet:[31.25,-8,8,0,0,-.96],joy:[31.25,-8,8,0,0,-1.28],
@@ -79,6 +81,14 @@ try{
     }
     if(step===1){
      qa.mode='playing';
+     if(qa.fair){
+      qa.fair.stars.clear();qa.fair.release=null;
+      if(name==='lamps'||name==='bow'||name==='rose'){
+       const index=name==='lamps'?0:3;
+       qa.fair.stars=new Set(index?[0,1,2,3]:[0]);
+       qa.fair.release={index,at:qa.elapsed-2.85};
+      }
+     }
      if(songs&&['gate','hart','bridge','bank','fern'].includes(name)){
       qa.enemies[0].hp=name==='fern'?0:firstGuardian;
       if(name==='bridge')qa.song.notes=new Set([0,1,3]);

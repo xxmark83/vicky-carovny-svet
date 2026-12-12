@@ -10,9 +10,11 @@ const chapter=effect==='keepers';
 const party=effect==='party';
 const valley=effect==='valley';
 const duet=effect==='duet';
+const fair=effect==='fair';
+if(fair)assert.ok(place==='entrance'&&count===60);
 if(duet)assert.ok(place==='entrance'&&count===72);
 if(valley)assert.ok(place==='entrance'&&count===84);
-const fps=duet?10:valley?12:chapter?10:party?16:20;
+const fps=duet||fair?10:valley?12:chapter?10:party?16:20;
 if(party)assert.ok(place==='entrance'&&count>=76);
 if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
@@ -22,7 +24,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chapter||party||valley||duet?'high':'ultra')+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chapter||party||valley||duet||fair?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -53,6 +55,12 @@ try{
    qa.guide.opening=false;qa.guide.idle=qa.friendIdle=0;
    Object.assign(qa.wolf,{x:-1.6,z:12.58,yaw:Math.PI});
   }
+  if(${fair}){
+   qa.elapsed=208;
+   qa.fair.stars=new Set([1,2,3]);qa.guide.opening=false;
+   Object.assign(qa.player,{x:24.61,z:-7.68});
+   Object.assign(qa.wolf,{x:23.1,z:-6.6,yaw:Math.PI});
+  }
   qa.soundQueue.clear();
   window.film=[];window.events=[];window.log=[];
   const draw=document.createElement('canvas'),source=document.querySelector('canvas');
@@ -74,6 +82,9 @@ try{
      return void queueMicrotask(()=>{qa.mode='playing';});
     }
     for(let i=0;i<2;i++)sim(.05,{x:0,z:0,jump:false,attack:false,magic:false,interact:i===0&&(frame===0||frame===${count/2})});
+   }else if(${fair}){
+    for(let i=0;i<2;i++)sim(.05,{x:0,z:frame<5?-1:0,jump:false,attack:false,magic:false,interact:frame===12&&i===0});
+    if(frame===13)qa.fair.choose(qa,1);
    }else if(${duet}){
     if(frame===3)qa.song.toggle(qa);
     for(let i=0;i<2;i++)sim(.05,{x:0,z:frame>=62?-1:0,jump:false,attack:false,magic:false,interact:false});
@@ -104,7 +115,7 @@ try{
      attack:false,magic:frame===46&&i===0,interact:frame===0&&i===0});
    }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
-   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
+   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
    frame++;
   };
@@ -120,6 +131,11 @@ try{
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
  const report=await run('({events,log,stage:qa.lantern?.stage})');
+ if(fair){
+  assert.deepEqual(report.log[12].slice(8),[3,0]);
+  assert.deepEqual(report.log.at(-1).slice(8),[4,-1]);
+  assert.ok(report.events.some(({event})=>event.kind==='secret'));
+ }
  if(duet){
   assert.equal(report.log[0][8],3);
   assert.equal(report.log.at(-1)[8],4);

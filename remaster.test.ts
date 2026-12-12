@@ -805,3 +805,111 @@ test('wolf song waits for the grove guardian and returns once freed',()=>{
  assert.equal(g.song.offer(g),1);
  g.song.toggle(g);assert.ok(g.song.shot);
 });
+
+
+import {stalls} from './lanternFair.ts';
+import {barrow,villager,hedgehog,skyLantern} from './fairArt.ts';
+
+function atFair(g:Game,i:number){
+ g.mode='playing';
+ const p=stalls[i];
+ Object.assign(g.player,{x:p.x,z:p.z+2.3});
+ Object.assign(g.wolf,{x:p.x-1.42,z:p.z+3});
+ assert.ok(g.canMove(g.player));
+ assert.equal(g.fair.near(g),i);
+}
+
+test('Lantern fair • all four markets can be approached and the residents stay on walkable paths',()=>{
+ const g=new Game();
+ assert.equal(stalls.length,4);
+ for(const [i,p] of stalls.entries()){
+  atFair(g,i);
+  assert.match(g.nearbyAction,/Hádanka/);
+  for(let n=0;n<=40;n++){
+   const u=n/40;
+   assert.ok(g.canMove({x:p.x-p.side*u*2.32,z:p.z+.42*Math.sin(Math.PI*u)-u*.8}));
+  }
+ }
+});
+
+test('Lantern fair • each of 24 visit orders, hints, freeze, replay and reload keeps the reward unique',()=>{
+ const order=(ids:number[]):number[][]=>ids.length?ids.flatMap(i=>order(ids.filter(j=>j!==i)).map(rest=>[i,...rest])):[[]];
+ const routes=order([0,1,2,3]);assert.equal(routes.length,24);
+ for(const route of routes){
+  let g=new Game();
+  for(const [n,i] of route.entries()){
+   atFair(g,i);
+   stepGame(g,.11,{...idle(),interact:true});
+   const start=g.elapsed,player={...g.player};
+   assert.equal(g.fair.active,i);assert.equal(g.fair.spoken,stalls[i].clue);
+   assert.equal(g.mode,'paused');
+   for(let j=0;j<20;j++)stepGame(g,.1,{...idle(),z:-1,attack:true,jump:true});
+   assert.deepEqual(g.player,player);assert.equal(g.elapsed,start);
+   g.fair.choose(g,(stalls[i].answer+1)%3);
+   assert.equal(g.fair.spoken,stalls[i].hint);assert.ok(g.fair.missed>=0);assert.equal(g.fair.stars.size,n);assert.equal(g.fair.release,null);
+   g.fair.choose(g,stalls[i].answer);
+   assert.equal(g.mode,'playing');assert.equal(g.fair.active,-1);
+   assert.equal(g.fair.release?.index,i);
+   assert.equal(g.soundEvent,n===3?'secret':'chime');
+   assert.equal(g.fair.stars.size,n+1);
+   assert.equal(g.fair.complete,n===3);
+   assert.equal(g.gems.size+g.shrines.size+g.defeated,0);
+   g.interact();g.fair.choose(g,stalls[i].answer);
+   assert.equal(g.soundEvent,'chime');assert.equal(g.fair.stars.size,n+1);
+   const save=JSON.parse(JSON.stringify(g.save()));
+   assert.ok(validateSave(save));g=new Game(save);
+   assert.deepEqual([...g.fair.stars],route.slice(0,n+1));
+   assert.equal(g.fair.active,-1);assert.equal(g.fair.release,null);
+  }
+  assert.ok(g.fair.complete);
+ }
+});
+
+test('Lantern fair • rejects damaged progress and desert rewards, accepts pre-festival saves',()=>{
+ const g=new Game();
+ const old=g.save();assert.equal(old.stalls,undefined);assert.ok(validateSave(old));
+ assert.equal(new Game(old).fair.stars.size,0);
+ for(const stalls of [[1,1],[4],[-1],[1.2],['2'],null,'0',{}])assert.equal(validateSave({...old,stalls}),false);
+ const desert=new Game(undefined,'desert');assert.equal(validateSave({...desert.save(),stalls:[0]}),false);
+ atFair(g,2);g.interact();
+ for(const n of [3,-1,NaN,1.3])g.fair.choose(g,n);
+ assert.equal(g.fair.active,2);assert.equal(g.fair.missed,-1);assert.equal(g.fair.stars.size,0);
+ g.fair.close(g);g.fair.choose(g,0);assert.equal(g.fair.stars.size,0);assert.equal(g.mode,'playing');
+});
+
+test('Lantern fair • leaves the original handoff, safety and controls in charge',()=>{
+ const g=new Game();
+ atFair(g,0);
+ for(const key of ['inCave','flying','landing','swordHeld'] as const){
+  g[key]=true;assert.equal(g.fair.open(g),false);g[key]=false;
+ }
+ for(const key of ['attackTime','hurtFlash','petTime'] as const){
+  g[key]=1;assert.equal(g.fair.open(g),false);g[key]=0;
+ }
+ g.player.y=1;assert.equal(g.fair.open(g),false);g.player.y=0;
+ Object.assign(g.enemies[0],{x:g.player.x+8,z:g.player.z});assert.equal(g.fair.open(g),false);
+ g.enemies[0].hp=0;
+ Object.assign(g.player,{x:stalls[0].x+3,z:stalls[0].z});
+ g.lantern.stage=1;assert.equal(g.nearbyAction,'Vrátit světlušku');
+ g.interact();assert.equal(g.lantern.stage,2);assert.equal(g.fair.active,-1);
+ assert.equal(g.fair.open(g),false);
+ g.interact();assert.equal(g.lantern.shot,null);
+ g.interact();assert.equal(g.fair.active,0);g.fair.close(g);
+ const desert=new Game(undefined,'desert');desert.mode='playing';Object.assign(desert.player,g.player);
+ assert.equal(desert.fair.near(desert),-1);
+});
+
+test('Lantern fair • geometry fits a small, finite indexed batch on both detail levels',()=>{
+ for(const low of [false,true])for(const i of [0,1,2,3]){
+  const cart=barrow(i,low),body=villager(i);
+  const geos=[cart.wood,cart.paper,hedgehog(),skyLantern(),...Object.values(body)];
+  let triangles=0;
+  for(const geo of geos){
+   assert.ok(geo.index);assert.ok(geo.boundingSphere&&Number.isFinite(geo.boundingSphere.radius));
+   assert.equal(geo.attributes.position.count,geo.attributes.color.count);
+   assert.ok(geo.attributes.position.array.every(Number.isFinite));
+   triangles+=geo.index!.count/3;geo.dispose();
+  }
+  assert.ok(triangles<12000,String(triangles));assert.equal(cart.lamps.length,6);
+ }
+});

@@ -1,0 +1,53 @@
+.fair-dialog{
+  --leaf:#17554a;
+  border:3px solid #ecbd67;border-radius:32px;overflow:auto;padding:0;
+  background:linear-gradient(#fff9da,#fff4d6);color:#254737;
+  width:min(484px,94vw);max-width:94vw;max-height:94dvh;text-align:center;
+  box-shadow:0 12px 72px #0e242380,0 5px 0 #805631;
+  font-weight:700;animation:openFair .22s ease-out;
+}
+.fair-dialog::backdrop{background:#102e32a6}
+@keyframes openFair{from{transform:translateY(12px);opacity:0}}
+.calm .fair-dialog{animation:none}
+.fair-dialog header{
+  position:relative;color:#fff4d1;padding:16px 38px 21px;
+  background:radial-gradient(ellipse at 50% 110%,#358367,transparent 70%),#103e39;
+  border-bottom:3px solid #e8b052;
+}
+.fair-progress{display:flex;gap:7px;justify-content:center;margin:0 auto 6px}
+.fair-dialog small{font-size:10px;letter-spacing:2.4px;color:#ffdd88}
+.fair-dialog h2{margin:4px 0 0;font:700 clamp(24px,6.4vw,36px)/1.1 'Playfair Display',Georgia,serif}
+.fair-dialog button{color:inherit;display:flex;align-items:center;justify-content:center}
+.fair-close{position:absolute;top:10px;right:10px;border:1px solid #ffffff50;background:#ffffff10;border-radius:50%;width:44px;height:44px}
+.fair-dialog p{padding:0 6%;font-size:clamp(16px,4.2vw,20px);line-height:1.34;margin:20px auto}
+.fair-choices{display:flex;gap:clamp(8px,2.1vw,16px);justify-content:center;padding:0 5%}
+.fair-choices button{
+  border-radius:20px;border:2px solid #e6c482;box-shadow:0 4px 0 #c4904d;flex:1;
+  background:#fffdf0;color:#19483e;flex-direction:column;gap:6px;min-width:0;
+  font-size:clamp(13px,3.8vw,17px);padding:10px 0 13px;font-weight:700;
+}
+.fair-choices svg{width:min(20vw,86px);height:min(20vw,86px)}
+.fair-choices button.retry{background:#fbe0bf}
+.fair-dialog button:focus-visible{outline:3px solid #398a72;outline-offset:3px}
+.fair-choices button:hover{border-color:var(--leaf);background:#ecffe2}
+.fair-choices button:active{transform:translateY(3px);box-shadow:none}
+.fair-dialog footer{font-size:14px;min-height:44px;color:#58613c;margin:19px 12px 0}
+@media(max-height:500px){
+ .fair-dialog header{padding:9px 36px 12px}.fair-dialog h2{font-size:24px}
+ .fair-progress{position:absolute;left:8px;top:14px;gap:1px}.fair-progress svg{width:13px}
+ .fair-choices svg{width:clamp(35px,15vh,70px);height:clamp(35px,15vh,70px)}
+ .fair-choices button{padding:5px 0;font-size:14px;gap:3px}
+ .fair-dialog p{font-size:16px;margin:12px auto}.fair-dialog footer{min-height:30px;margin:12px 8px 0}
+}
+
+.level-forest .map-legend>p{font-size:12px;color:#fff4d1;margin-bottom:12px}
+.level-forest .map-legend>.map-tip{font-size:12px;color:#e3f2d6;line-height:1.45}
+.level-forest .map-legend b{color:#ffeb9d;font-weight:700}
+@media(max-width:520px){
+ .level-forest .map-modal{padding:18px}
+ .level-forest .map-modal h2{font-size:29px;margin:6px auto 16px}
+ .level-forest .map-layout{gap:12px}
+ .level-forest .map-legend>p{font-size:11px;gap:4px;margin-bottom:10px}
+ .level-forest .map-legend>.map-tip{font-size:11px;line-height:1.46}
+ .level-forest .large-map{width:37vw;height:68vw}
+}

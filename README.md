@@ -1,6 +1,17 @@
-# Vikoušek a kouzelný svět — 3.28.0
+# Vikoušek a kouzelný svět — 3.29.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.29.0 · Slavnost lampionů
+
+Od první brány se vydej doprava po pěšině k domečku u vodopádu. Před ním stojí pekař Ouško u vozíku s červenou stříškou. Přijď k němu a klepni na **Pekárna · Hádanka** nebo stiskni **E** (na gamepadu **B**). Vyber obrázek dotykem, šipkami a Enter, číslem 1 až 3 nebo směrovým křížem a **A**. Rozhovor ukončíš křížkem, **Esc** nebo **B**. Po dobu hádanky je svět pozastavený. Když se spleteš, dostaneš nápovědu. Pokud máš zapnuté hlasové pokyny a zařízení nabízí český hlas, hra ti otázku i nápovědu přečte.
+
+- Další stánky najdeš u rybářského domku, zahradnice a růžového domku. Na mapě **M** jsou vedle domků lampiony. Dokončené mají zlatou výplň a zatržítko. U rozsvíceného stánku můžeš lampiony pustit znovu.
+- Po čtvrté hádance tě lesem doprovází královna světlušek. Pořadí je libovolné. Počítají se pouze různé stánky. Ukládají se vyřešené hádanky, rozhovor ani animace se neukládají. Starší pozice jsou kompatibilní.
+- Obyvatelé přecházejí mezi domem a stánkem. Zdraví tě, za deště se drží u stříšky a na protější straně cesty hledají potravu ježci. U stánku dostane přednost probíhající příběh. Během letu nebo blízko protivníka je hádanka vypnutá.
+- Původní průchodnost mapy zůstává stejná. Vozíky a zvířátka jsou scénické objekty. Osvětlení stánků využívá stávající lokální světlo mezi kouzly. Úsporné profily zkracují dohled a snižují počet lampionů, s omezením efektů stoupají jen čtyři a pomaleji.
+
+Pro testy slouží `npm test`, `npm run test:assets` a `npm run build`. Příkaz `node --import tsx qa/fair-sim.mjs` prověří 1 280 krátkých příchodů ke stánkům na obou obtížnostech včetně nápověd a obnovení pozice. V prohlížeči s vyhrazeným místním profilem Chromium a CDP lze použít `CDP_PORT=9365 node --import tsx qa/fair.mjs 3087 /tmp/fair` proti statickému serveru sestavení na portu 3087. Test zapisuje vlastní testovací pozici na místní adrese. Pro laboratorní sestavení s `VICKY_LAB=1` lze použít scénář `node qa/trail.mjs /tmp/fair-film 3086 entrance webgpu 60 fair` s nastaveným CDP_PORT. Ten simuluje poslední návštěvu u pekaře, volbu obrázku zadá přímo a zaznamená 3D plátno i zvukové události.
 
 ## Verze 3.28.0 · Čtyři tóny pro vlka
 

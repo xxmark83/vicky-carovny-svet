@@ -1,3 +1,5 @@
+import {stalls} from './lanternFair';
+import {ease,pulse} from './wolfSong';
 import {hosts} from './lantern';
 import {FOREST_COTTAGES} from './forestPlaces';
 import {lightWeather} from './mist';
@@ -39,6 +41,7 @@ function makeSwarm(count:number,compute:boolean){
  return {sprite,center,time,glow,pulse,step,material};
 }
 
+const warmPaper=new T.Color('#ffda93');
 export function MagicLight({game,count,reduced}:{game:Game;count:number;reduced:boolean}){
  const renderer=useThree(state=>state.gl) as unknown as WebGPURenderer;
  const data=renderer.domElement.dataset;
@@ -93,9 +96,14 @@ export function MagicLight({game,count,reduced}:{game:Game;count:number;reduced:
     lamp.position.set(person.x,game.standing(person)+2.12,person.z+1.37);
     lamp.intensity=4.2;
    }else if(near){
-    lamp.color.set('#ffb15e');
-    lamp.position.set(near.x,game.standing(near)+2.95,near.z+4.38);
-    lamp.intensity=(story.stage===2?24:9)*lightWeather(game).lamp;
+    const i=FOREST_COTTAGES.indexOf(near),p=stalls[i],release=game.fair.release;
+    const glow=release?.index===i?pulse(t-release.at,0,7,.82):0;
+    const w=1-ease((Math.hypot(p.x-player.x,p.z-player.z)-3.4)/4.3);
+    const power=lightWeather(game).lamp;
+    lamp.color.set('#ffb15e').lerp(warmPaper,w);
+    lamp.position.set(near.x+w*(p.x-near.x),2.95+game.standing(near)*(1-w)+game.standing(p)*w,
+     (near.z+4.38)*(1-w)+(p.z+1.74)*w);
+    lamp.intensity=(story.stage===2?24:9)*power*(1-w)+(1.4+6.6*power+glow*3)*w;
    }else if(story.stage===1&&!game.flying){
     lamp.color.set('#ffcc68');
     lamp.position.set(game.wolf.x,game.standing(game.wolf)+2.16,game.wolf.z);
