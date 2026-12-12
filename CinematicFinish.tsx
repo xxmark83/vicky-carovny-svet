@@ -1,36 +1,74 @@
-import {useEffect,useMemo} from 'react';
+import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
+import {Color,MathUtils} from 'three';
 import {PostProcessing} from 'three/webgpu';
 import type {WebGPURenderer} from 'three/webgpu';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {dot,mix,pass,screenUV,smoothstep,vec3,vec4} from 'three/tsl';
+import {dot,mix,pass,screenUV,smoothstep,uniform,vec3,vec4} from 'three/tsl';
+import type {Game} from './game';
 
-// The same grading and bloom run on both backends of WebGPURenderer.
-export function CinematicFinish({enabled}:{enabled:boolean}){
+// r180 calls its render pipeline PostProcessing. Reuse the scene depth texture for aerial perspective.
+export function CinematicFinish({game,strength,onReady}:{game:Game;strength:number;onReady:(backend:string)=>void}){
  const {gl,scene,camera}=useThree();
  const renderer=gl as unknown as WebGPURenderer;
+ const enabled=strength>0;
+ const ready=useRef(false);
+ const warming=useRef<'cold'|'busy'|'ready'>('cold');
  const chain=useMemo(()=>{
+  if(!enabled)return null;
   const scenePass=pass(scene,camera);
   const sceneColor=scenePass.getTextureNode('output');
-  const halo=bloom(sceneColor,.22,.65,1.08);
-  const color=sceneColor.rgb.add(halo.rgb);
+  const depth=scenePass.getViewZNode().negate();
+  const halo=bloom(sceneColor,.16,.48,1.18);
+  const air=uniform(new Color()),density=uniform(0);
+  const haze=depth.mul(density).negate().exp().oneMinus().mul(.37)
+   .mul(smoothstep(3,18,depth)).mul(smoothstep(420,670,depth).oneMinus());
+  const color=mix(sceneColor.rgb,air,haze).add(halo.rgb);
   const luma=dot(color,vec3(.2126,.7152,.0722));
   const edge=screenUV.sub(.5);
-  const vignette=smoothstep(.18,.75,dot(edge,edge).mul(2)).mul(.26).oneMinus();
-  const graded=mix(vec3(luma),color,1.14).max(0).mul(vec3(1.035,1,.955)).mul(vignette);
+  const vignette=smoothstep(.22,.96,dot(edge,edge).mul(2)).mul(.16).oneMinus();
+  const shadows=smoothstep(.035,.46,luma).oneMinus();
+  const graded=mix(vec3(luma),color,1.025).max(0).mul(vignette)
+   .add(vec3(.006,.013,.024).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
-  return {scenePass,halo,output};
- },[renderer,scene,camera]);
- useEffect(()=>()=>{chain.output.dispose();chain.halo.dispose();chain.scenePass.dispose();},[chain]);
+  return {scenePass,halo,output,air,density};
+ },[renderer,scene,camera,enabled]);
+ useEffect(()=>()=>{chain?.output.dispose();chain?.halo.dispose();chain?.scenePass.dispose();},[chain]);
  useEffect(()=>{
   const autoReset=renderer.info.autoReset;
   renderer.info.autoReset=false;
   return ()=>{renderer.info.autoReset=autoReset;};
  },[renderer]);
- useFrame(()=>{
+ useFrame((_,dt)=>{
+  const data=renderer.domElement.dataset;
+  if(warming.current==='cold'&&data.renderer==='WebGPU'){
+   warming.current='busy';
+   const start=performance.now();
+   camera.updateMatrixWorld();
+   scene.updateMatrixWorld();
+   const target=renderer.getRenderTarget();
+   const prewarm=chain?chain.scenePass.compileAsync(renderer):renderer.compileAsync(scene,camera);
+   void prewarm.catch(error=>{
+    renderer.setRenderTarget(target);
+    console.warn('Scene warmup failed',error);
+   }).finally(()=>{
+    data.compileMs=String(Math.round(performance.now()-start));
+    warming.current='ready';
+   });
+  }
+  if(warming.current==='busy')return;
   renderer.info.reset();
-  if(enabled)chain.output.render();
-  else renderer.render(scene,camera);
+  if(chain){
+   chain.air.value.set(game.inCave?'#6c8ccc':game.desert?'#ffe1bc':'#b0d1ea');
+   chain.density.value=MathUtils.damp(chain.density.value,game.inCave?.035:game.flying?.001:game.desert?.005:.009,4,dt);
+   chain.halo.strength.value=strength;
+   chain.output.render();
+  }else renderer.render(scene,camera);
+  if(!ready.current){
+   ready.current=true;
+   data.firstFrameMs=String(Math.round(performance.now()));
+   onReady(data.renderer??'');
+  }
  },1);
  return null;
 }

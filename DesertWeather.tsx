@@ -1,5 +1,5 @@
 import {MeshStandardNodeMaterial} from 'three/webgpu';
-import {dot,floor,fract,positionWorld,sin,step,vertexColor,vec2} from 'three/tsl';
+import {dot,floor,fract,positionWorld,sin,step,vertexColor,vec2,normalView,normalize,vec3} from 'three/tsl';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -33,7 +33,10 @@ export function Dunes({low}:{low:boolean}){
   const {x,y,z,xz}=positionWorld;
   const ripple=sin(x.mul(2.4).add(sin(z.mul(.33)).mul(2.3)).add(y.mul(2.6))).mul(.05).add(.98);
   const grain=step(.9965,fract(sin(dot(floor(xz.mul(11)),vec2(12.9898,78.233))).mul(43758.5453))).mul(.22);
-  m.colorNode=vertexColor().rgb.mul(ripple).add(grain);
+  const ridge=sin(z.mul(11).add(x.mul(4)).add(sin(x.mul(1.5)).mul(1.7)).add(sin(z.mul(.75))));
+  m.normalNode=normalize(normalView.add(vec3(ridge.mul(.018),ridge.mul(.037),0)));
+  m.roughnessNode=ridge.mul(.065).add(.89);
+  m.colorNode=vertexColor().rgb.mul(ripple).mul(ridge.mul(.023).add(.99)).add(grain);
   return m;
  },[]);
  useEffect(()=>()=>{geometry.dispose();},[geometry]);useEffect(()=>()=>{material.dispose();},[material]);
@@ -58,13 +61,16 @@ function SandWind({game,low}:{game:Game;low:boolean}){
 // Three small whirlwinds wander the open sand beside the trail. They are only air and sand: the heroine can walk right through.
 const DEVIL_HOMES=[2,5,8].map((n,i)=>{const p=DESERT_PATH[Math.min(n,DESERT_PATH.length-1)],side=i%2?-1:1;return {x:Math.max(DESERT_BOUNDS.minX+16,Math.min(DESERT_BOUNDS.maxX-16,p.x+side*19)),z:p.z-6};});
 function DustDevils({game,low}:{game:Game;low:boolean}){
+ // Avoid stale shared element bindings on the first instanced WebGL2 draw after switching worlds.
+ const grain=useMemo(()=>boxGeometry.toNonIndexed(),[]);
+ useEffect(()=>()=>grain.dispose(),[grain]);
  const per=low?22:40,mesh=useRef<THREE.InstancedMesh>(null),o=useMemo(()=>new THREE.Object3D(),[]);
  useFrame(({camera})=>{const m=mesh.current;if(!m)return;const t=game.elapsed+game.introTime+game.portalTime,gust=sandForWorld(game);let n=0;
   DEVIL_HOMES.forEach((home,d)=>{const cx=home.x+Math.sin(t*.19+d*2.1)*8,cz=home.z+Math.cos(t*.15+d*1.3)*8;if(Math.hypot(cx-camera.position.x,cz-camera.position.z)>150)return;const floor=desertDune({x:cx,z:cz}),tall=6.5+gust*2.5+Math.sin(t*.4+d)*.8;
    for(let k=0;k<per;k++){const h=(k/per+t*.33)%1,angle=k*2.4+t*(7-h*3),radius=.22+h*h*(1.7+gust*.6)+Math.sin(t*3+k)*.07,lean=h*h*Math.sin(t*.5+d)*1.3,size=(.13+h*.24)*Math.sqrt(Math.sin(h*Math.PI));
     o.position.set(cx+Math.cos(angle)*radius+lean,floor+.1+h*tall,cz+Math.sin(angle)*radius);o.rotation.set(angle,angle*1.3,0);o.scale.setScalar(size);o.updateMatrix();m.setMatrixAt(n++,o.matrix);}});
   m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;});
- return <instancedMesh ref={mesh} args={[boxGeometry,undefined,per*DEVIL_HOMES.length]} frustumCulled={false}><meshBasicMaterial color="#c79b63" transparent opacity={.7} depthWrite={false}/></instancedMesh>;
+ return <instancedMesh ref={mesh} args={[grain,undefined,per*DEVIL_HOMES.length]} frustumCulled={false}><meshBasicMaterial color="#c79b63" transparent opacity={.7} depthWrite={false}/></instancedMesh>;
 }
 
 // Tumbleweeds roll and hop downwind past the heroine, faster in a gust.

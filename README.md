@@ -1,6 +1,10 @@
-# Vikoušek a kouzelný svět — 3.0.0
+# Vikoušek a kouzelný svět — 3.20.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.20.0
+
+Za vodopádem lze postavit tři díly mostu. V pauze jsou dostupné dva stupně obtížnosti, pět grafických profilů a klidné efekty. Hlavní stránka používá WebGPU na podporovaných zařízeních a WebGL2 jako zálohu. [Technická zpráva a návod k testům](REMASTER.md) obsahuje postup měření, omezení a změny od revize b89dbcd.
 
 ## Nové v 3.0
 

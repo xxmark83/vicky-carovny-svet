@@ -1,4 +1,4 @@
-import {cameraPosition,distance,dot,floor,max,positionWorld,screenCoordinate,smoothstep,step,vec3} from 'three/tsl';
+import {cameraPosition,distance,dot,floor,fract,max,positionWorld,screenCoordinate,smoothstep,step,vec2,vec3} from 'three/tsl';
 import type {Node} from 'three/webgpu';
 
 // An opaque dither lets obscuring leaves keep their lighting and depth ordering.
@@ -10,7 +10,7 @@ export function heroCoverage(hero:Node,active:Node){
  const corridor=smoothstep(1.2,2.8,gap).oneMinus().mul(smoothstep(.02,.14,t))
   .mul(smoothstep(.9,1.06,t).oneMinus()).mul(step(center.y.sub(1.5),positionWorld.y));
  const near=smoothstep(1,3.5,distance(positionWorld,cameraPosition)).oneMinus();
- const coverage=max(corridor,near).mul(active).mul(.88).oneMinus();
- const threshold=floor(screenCoordinate.x).add(floor(screenCoordinate.y).mul(5)).mod(16).add(.5).div(16);
+ const coverage=max(corridor,near).mul(active).mul(.995).oneMinus();
+ const threshold=fract(fract(dot(floor(screenCoordinate.xy),vec2(.06711056,.00583715))).mul(52.982));
  return step(threshold,coverage);
 }

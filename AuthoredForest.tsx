@@ -41,7 +41,7 @@ function layeredRock():Asset{
  return {near,far:near};
 }
 function TreeCell({blocks,asset,material,low}:{blocks:Block[];asset:Asset;material:THREE.Material;low:boolean}){const group=useRef<THREE.Group>(null),near=useRef<THREE.Group>(null),far=useRef<THREE.Group>(null);const center=useMemo(()=>{const b=blocks[0];return new THREE.Vector3(b.p[0],b.p[1]+4,b.p[2]);},[blocks]);
- useFrame(({camera})=>{const d=camera.position.distanceTo(center);group.current!.visible=d<650;near.current!.visible=d<(low?45:90);far.current!.visible=!near.current!.visible;});
+ useFrame(({camera})=>{const d=camera.position.distanceTo(center);group.current!.visible=d<(camera.position.y>115?600:255);near.current!.visible=d<(low?40:72);far.current!.visible=!near.current!.visible;});
  return <group ref={group}><group ref={near}><Cubes blocks={blocks} geometry={asset.near} material={material}/></group><group ref={far}><Cubes blocks={blocks} geometry={asset.far} material={material} castShadow={false}/></group></group>;
 }
 export const AuthoredForest=memo(function AuthoredForest({game,material,low}:{game:Game;material:MeshStandardNodeMaterial;low:boolean}){

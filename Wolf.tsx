@@ -37,7 +37,7 @@ export function Wolf({game,hero=false}:{game:Game;hero?:boolean}){
    model.rotation.y=-.3;
    model.scale.setScalar(1);
   }else if(hero){
-   model.position.set(6.5,0,9.5);
+   model.position.set(window.innerWidth/window.innerHeight<.9?1.46:6.5,0,9.5);
    model.rotation.y=-.35;
    model.scale.setScalar(1.4);
   }else{

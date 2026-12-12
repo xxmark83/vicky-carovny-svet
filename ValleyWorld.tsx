@@ -1,3 +1,5 @@
+import {surfaceDetail} from './surfaceDetail';
+import {atmosphereForWorld} from './weather';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {forestBridgeLayout,ravineStrata} from './forestBridgeLayout';
 import {ValleyComposition} from './ValleyComposition';
@@ -40,7 +42,15 @@ function ValleyWaters({low}:{low:boolean}){const rockGeometry=useMemo(()=>new TH
  useFrame(({clock})=>{let n=0;for(const c of CASCADES)for(let i=0;i<(low?12:28);i++){const t=(clock.elapsedTime*.16+i*.137)%1;o.position.set(c.x+Math.sin(i*2.4+t)*c.width*.65,c.bottom+.5+t*3.5,c.z+2+t*6);o.scale.setScalar(.5+Math.sin(t*Math.PI)*1.7);o.updateMatrix();mist.current!.setMatrixAt(n++,o.matrix);}mist.current!.count=n;mist.current!.instanceMatrix.needsUpdate=true;});
  return <><Cubes blocks={rocks} geometry={rockGeometry}/><Water patches={patches} storybook/><instancedMesh ref={mist} args={[undefined,undefined,112]} frustumCulled={false}><icosahedronGeometry args={[1,1]}/><meshBasicMaterial color="#d9fbf6" transparent opacity={.09} depthWrite={false}/></instancedMesh></>;
 }
-function ValleyBridge({low}:{low:boolean}){
+function ValleyBridge({low,game}:{low:boolean;game:Game}){
+ const wood=useMemo(()=>surfaceDetail('wood'),[]),stone=useMemo(()=>surfaceDetail('stone'),[]);
+ useEffect(()=>()=>{wood.dispose();stone.dispose();},[wood,stone]);
+ useFrame((_,dt)=>{
+  const rain=atmosphereForWorld(game).rain;
+  const planks=wood.material;
+  planks.roughness=THREE.MathUtils.damp(planks.roughness,.89-.6*rain,1,dt);
+  planks.color.setScalar(.78+planks.roughness*.24);
+ });
  const {boards,masonry,lanterns}=useMemo(forestBridgeLayout,[]);
  const banks=useMemo(ravineStrata,[]);
  const beveled=useMemo(()=>new RoundedBoxGeometry(1,1,1,1,.065),[]);
@@ -49,12 +59,26 @@ function ValleyBridge({low}:{low:boolean}){
  const shape=low?undefined:beveled;
  return <>
   <Cubes blocks={banks} geometry={shape} castShadow={false}/>
-  <Cubes blocks={masonry} geometry={shape}/>
-  <Cubes blocks={boards}/>
+  <Cubes blocks={masonry} geometry={shape} material={stone.material}/>
+  <Cubes blocks={boards} material={wood.material} geometry={shape}/>
   <Cubes blocks={lanterns} material={glow} castShadow={false}/>
  </>;
 }
-function Footbridges(){return <>{VALLEY_FOOTBRIDGES.map(p=><group key={p.z} position={[p.x,p.y,p.z]}>{Array.from({length:27},(_,i)=><Box key={i} p={[-13+i,0,0]} s={[.96,.35,5.7]} c={i%2?'#b78f5d':'#d0af7b'}/>)}{[-1,1].map(side=><group key={side}><Box p={[0,1.3,side*2.6]} s={[27,.16,.16]} c="#dfc58d"/>{[-12,-6,0,6,12].map(x=><Box key={x} p={[x,.7,side*2.6]} s={[.2,1.5,.2]} c="#997246"/>)}</group>)}</group>)}</>;}
+function Footbridges(){
+ const boards=useMemo(()=>{
+  const blocks:Block[]=[];
+  for(const p of VALLEY_FOOTBRIDGES){
+   for(let i=0;i<27;i++)blocks.push({p:[p.x-13+i,p.y,p.z],s:[.96,.35,5.7],c:i%2?'#b78f5d':'#d0af7b'});
+   for(const side of [-1,1]){
+    const z=p.z+side*2.6;
+    blocks.push({p:[p.x,p.y+1.3,z],s:[27,.16,.16],c:'#dfc58d'});
+    for(const x of [-12,-6,0,6,12])blocks.push({p:[p.x+x,p.y+.7,z],s:[.2,1.5,.2],c:'#997246'});
+   }
+  }
+  return blocks;
+ },[]);
+ return <Cubes blocks={boards}/>;
+}
 function ValleyLanterns(){const blocks=useMemo(()=>{const b:Block[]=[];for(let i=1;i<PATH.length;i++){const a=PATH[i-1],p=PATH[i],len=distance(a,p);for(let d=4;d<len;d+=18){const t=d/len,x=a.x+(p.x-a.x)*t+(i%2?4.5:-4.5),z=a.z+(p.z-a.z)*t,y=groundHeight({x,z});b.push({p:[x,y+1.7,z],s:[.2,3.4,.2],c:'#81603d'},{p:[x,y+3.1,z],s:[.85,.13,.85],c:'#9b7341'},{p:[x,y+2.7,z],s:[.55,.65,.55],c:'#ffe4a0'},{p:[x,y+2.3,z],s:[.8,.14,.8],c:'#9b7341'});}}return b;},[]);const glow=useMemo(()=>new THREE.MeshStandardMaterial({color:'#fff4cf',emissive:'#ffbc55',emissiveIntensity:1.8,roughness:.4}),[]);useEffect(()=>()=>glow.dispose(),[glow]);return <><Cubes blocks={blocks.filter(b=>b.c!=='#ffe4a0')}/><Cubes blocks={blocks.filter(b=>b.c==='#ffe4a0')} material={glow} castShadow={false}/></>;}
 function CaveCascade({low}:{low:boolean}){
  const p=useMemo(()=>forestPoint({x:17,z:-40}),[]),y=groundHeight(p);
@@ -72,4 +96,4 @@ function CaveSpray({x,y,z,low}:{x:number;y:number;z:number;low:boolean}){
  useFrame(({camera,clock})=>{const mesh=ref.current!;let n=0;for(let i=0;i<(low?14:36);i++){const t=(clock.elapsedTime*.22+i*.137)%1;o.position.set(x+Math.sin(i*2.4)*2.6,y+.2+Math.sin(t*Math.PI)*1.6,z-.5+t*3.2);o.quaternion.copy(camera.quaternion);o.scale.setScalar(.35+Math.sin(t*Math.PI)*1.6);o.updateMatrix();mesh.setMatrixAt(n++,o.matrix);}mesh.count=n;mesh.instanceMatrix.needsUpdate=true;});
  return <instancedMesh ref={ref} args={[undefined,undefined,36]} frustumCulled={false}><planeGeometry/><meshBasicMaterial map={texture} transparent depthWrite={false} opacity={.65}/></instancedMesh>;
 }
-export function ValleyWorld({game,low}:{game:Game;low:boolean}){return <><Landscape game={game} low={low}/><ForestLook game={game} low={low}/><CloudSky game={game}/><RoyalCastle/><ValleyComposition/><ValleyWaters low={low}/><ValleyBridge low={low}/><Footbridges/><ValleyLanterns/><CaveCascade low={low}/>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}
+export function ValleyWorld({game,low}:{game:Game;low:boolean}){return <><Landscape game={game} low={low}/><ForestLook game={game} low={low}/><CloudSky game={game}/><RoyalCastle/><ValleyComposition/><ValleyWaters low={low}/><ValleyBridge game={game} low={low}/><Footbridges/><ValleyLanterns/><CaveCascade low={low}/>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}

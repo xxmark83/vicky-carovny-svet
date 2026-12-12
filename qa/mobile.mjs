@@ -1,0 +1,64 @@
+import {connect} from './chromium.mjs';
+// Use a disposable Chromium profile. This script exercises real local saves and settings.
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+const {cdp,run,wait,errors,close}=await connect();
+const button=(copy)=>`[...document.querySelectorAll('button')].find(el=>el.textContent.includes(${JSON.stringify(copy)}))`;
+try{
+ await cdp('Runtime.enable');
+
+ await cdp('Page.enable');
+ await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await cdp('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:3});
+ const script=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
+ const origin='http://127.0.0.1:'+(Number(process.argv[2])||3013);
+ const snap=async label=>{
+  if(!process.env.OUT)return;
+  await run("document.querySelector('#render-metrics').style.display='none'");
+  await mkdir(process.env.OUT,{recursive:true});
+  const image=await cdp('Page.captureScreenshot',{format:'png'});
+  await writeFile(process.env.OUT+'/'+label+'.png',Buffer.from(image.data,'base64'));
+ };
+ await cdp('Page.navigate',{url:origin+'/?qa=1'});
+
+ await wait("!!document.querySelector('.primary.start:not(:disabled)') && !!document.querySelector('canvas[data-renderer]')");
+ const frames="(()=>{try{return JSON.parse(document.querySelector('#render-metrics').textContent).drawCalls>0}catch{return false}})()";
+ await wait(frames);
+ console.log('Forest drew frames:',await run("document.querySelector('canvas').dataset.renderer"));
+ await snap('menu');
+ await run("document.querySelector('.primary.start').click()");
+ await wait("!!document.querySelector('.mode-playing')");
+ await wait("!!document.querySelector('.joystick')");
+ const point=await run("(()=>{const r=document.querySelector('.joystick').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
+ assert.ok(point.x>0&&point.y<844);
+ const touch=(type,touchPoints)=>cdp('Input.dispatchTouchEvent',{type,touchPoints});
+ await touch('touchStart',[point]);
+ await touch('touchMove',[{...point,y:point.y-40}]);
+ await snap('touch');
+ await touch('touchEnd',[]);
+ await run("document.querySelector('button[aria-label=Pauza]').click()");
+ await wait("!!document.querySelector('.mode-paused')");
+ assert.equal(await run("document.querySelector('.play-options select').options.length"),5);
+ await run("const difficulty=document.querySelectorAll('.play-options select')[1];difficulty.value='story';difficulty.dispatchEvent(new Event('change',{bubbles:true}))");
+ await wait("localStorage.getItem('vicky-difficulty')==='story'");
+ await snap('pause');
+ await run(button('Hlavní menu')+'.click()');
+ await wait("!!document.querySelector('.mode-menu')");
+ await run(button('Stavět na louce')+'.click()');
+ await wait("!!document.querySelector('.builder-hud')");
+ console.log('Meadow reached');
+ await run("document.querySelector('.builder-header button').click()");
+ await wait("!!document.querySelector('.mode-menu')");
+ await run(button('Zlatá poušť')+'.click()');
+ await wait("!!document.querySelector('.level-desert .primary.start:not(:disabled)')");
+ await run("document.querySelector('.primary.start').click()");
+ await wait("!!document.querySelector('.mode-intro,.mode-playing')");
+ if(await run("!!document.querySelector('.skip-film')"))await run("document.querySelector('.skip-film').click()");
+ await wait("!!document.querySelector('.level-desert.mode-playing')");
+ await wait("!!document.querySelector('canvas[data-renderer]')");
+ await wait(frames);
+ await snap('desert-hud');
+ await cdp('Page.removeScriptToEvaluateOnNewDocument',script);
+ console.log('Forest gameplay, building, desert intro skip and desert gameplay completed:',await run("document.querySelector('canvas').dataset.renderer"));
+ assert.deepEqual(errors,[]);
+}finally{await close();}

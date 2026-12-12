@@ -1,0 +1,45 @@
+import type {Enemy,Game,Vec} from './game';
+import {distance} from './map';
+import {findRoute} from './navigation';
+
+// Short ground encounters use the same solid footprints and cliffs as walking.
+export function clearApproach(game:Game,from:Vec,to:Vec){
+ const span=distance(from,to);
+ const steps=Math.ceil(span/.65);
+ const start=game.floor(from),rise=game.floor(to)-start;
+ // The walking test includes body padding. Leave the last body radius at either endpoint clear.
+ for(let i=1;i<steps;i++){
+  if(Math.min(i,steps-i)*span/steps<.85)continue;
+  const t=i/steps,p={x:from.x+(to.x-from.x)*t,z:from.z+(to.z-from.z)*t};
+  if(!game.canMove(p)||game.floor(p)>start+rise*t+1.4)return false;
+ }
+ return true;
+}
+
+type Memory={seen?:Vec;until:number;next:number;visible:boolean;route:Vec[]};
+const memories=new WeakMap<Enemy,Memory>();
+export function perceive(g:Game,e:Enemy){
+ let memory=memories.get(e);
+ if(!memory){
+  memory={until:0,next:0,visible:false,route:[]};
+  memories.set(e,memory);
+ }
+ if(g.elapsed>=memory.next){
+  memory.next=g.elapsed+.22;
+  memory.visible=clearApproach(g,e,g.player);
+  if(memory.visible){
+   memory.seen={x:g.player.x,z:g.player.z};
+   memory.until=g.elapsed+2.4;
+   memory.route=[];
+  }else if(g.elapsed>=memory.until){
+   memory.seen=undefined;
+   // Rejoin the patrol after losing sight. Reuse the local path until exhausted.
+   if(!memory.route.length&&distance(e,e.home)>1.5){
+    memory.route=findRoute(e,e.home,p=>g.canMove(p),90,false);
+    memory.next=g.elapsed+.55;
+   }
+  }
+ }
+ if(memory.route.length&&distance(e,memory.route[0])<.55)memory.route.shift();
+ return {visible:memory.visible,goal:memory.seen??memory.route[0]??e.home};
+}

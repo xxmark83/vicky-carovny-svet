@@ -5,7 +5,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
  plugins:[react()],
  build:{rollupOptions:{
-  input:{game:resolve('index.html'),oasis:resolve('webgpu/index.html')},
+  input:{game:resolve('index.html'),oasis:resolve('webgpu/index.html'),
+   ...(process.env.VICKY_LAB==='1'?{playtest:resolve('qa/playtest.html')}:{})},
   output:{manualChunks:{three:['three','@react-three/fiber']}},
  }},
 });

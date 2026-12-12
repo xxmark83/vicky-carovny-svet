@@ -1,3 +1,5 @@
+import {surfaceDetail} from './surfaceDetail';
+import {atmosphereForWorld} from './weather';
 import {memo,useEffect,useLayoutEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -33,14 +35,14 @@ function fernGeometry(){const leaf=leafGeometry(),parts:THREE.BufferGeometry[]=[
  }
  const merged=mergeGeometries(parts)!;parts.forEach(g=>g.dispose());leaf.dispose();return merged;}
 function grassGeometry(){const parts:THREE.BufferGeometry[]=[],leaf=leafGeometry();for(let i=0;i<9;i++){const g=leaf.clone();g.scale(.2,.8,.8+(i%3)*.17);g.rotateX(-1.05+(i%3)*.15);g.rotateY(i*2.399);parts.push(g);}const result=mergeGeometries(parts)!;parts.forEach(g=>g.dispose());leaf.dispose();return result;}
-function flowerGeometry(){const petal=new THREE.SphereGeometry(1,8,5),parts:THREE.BufferGeometry[]=[];
- for(let i=0;i<7;i++){const a=i*Math.PI*2/5,g=petal.clone();g.scale(.12,.045,.24);g.rotateY(a);g.translate(Math.sin(a)*.16,.65,Math.cos(a)*.16);parts.push(g);}
+function flowerGeometry(){const petal=new THREE.SphereGeometry(1,6,4),parts:THREE.BufferGeometry[]=[];
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5,g=petal.clone();g.scale(.12,.045,.24);g.rotateY(a);g.translate(Math.sin(a)*.16,.65,Math.cos(a)*.16);parts.push(g);}
  const g=mergeGeometries(parts)!;parts.forEach(p=>p.dispose());petal.dispose();return g;}
 function rockGeometry(){const g=new THREE.IcosahedronGeometry(.75,2),p=g.getAttribute('position'),colors:number[]=[],color=new THREE.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),noise=1+.09*Math.sin(x*11+z*5)*Math.sin(y*8-z*7);p.setXYZ(i,x*noise,y*noise*.8,z*noise);color.set(y>.24?'#86a651':y>.1?'#8c9970':'#8b9690');color.multiplyScalar(.88+.1*Math.sin(x*10+y*6));colors.push(color.r,color.g,color.b);}
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;}
 function DetailCell({items,game,children}:{items:LookPlacement[];game:Game;children:React.ReactNode}){
- const ref=useRef<THREE.Group>(null),center=items[0];useFrame(({camera})=>{const x=camera.position.x-center.x,z=camera.position.z-center.z;ref.current!.visible=x*x+z*z<(game.flying?115:85)**2;});return <group ref={ref}>{children}</group>;
+ const ref=useRef<THREE.Group>(null),center=items[0];useFrame(({camera})=>{const x=camera.position.x-center.x,z=camera.position.z-center.z;ref.current!.visible=x*x+z*z<(game.flying?86:65)**2;});return <group ref={ref}>{children}</group>;
 }
 function Instances({items,geometry,material,slope=false,colors,scale=[1,1,1]}:{items:LookPlacement[];geometry:THREE.BufferGeometry;material:THREE.Material;slope?:boolean;colors?:string[];scale?:[number,number,number]}){
  const ref=useRef<THREE.InstancedMesh>(null);
@@ -50,15 +52,23 @@ function Instances({items,geometry,material,slope=false,colors,scale=[1,1,1]}:{i
 }
 export const ForestLook=memo(function ForestLook({game,low}:{game:Game;low:boolean}){
  const root=useRef<THREE.Group>(null),data=useMemo(()=>forestLookLayout(low),[low]);
+ const pavers=useMemo(()=>surfaceDetail('stone'),[]);
+ useEffect(()=>()=>pavers.dispose(),[pavers]);
+ useFrame((_,dt)=>{
+  const material=pavers.material;
+  const rain=atmosphereForWorld(game).rain;
+  material.roughness=THREE.MathUtils.damp(material.roughness,.95-rain*.67,1.5,dt);
+  material.color.set('#e5d7c6').multiplyScalar(.69+.32*material.roughness);
+ });
  const assets=useMemo(()=>{
-  const grain=surfaceGrain(),stone=new THREE.MeshStandardMaterial({color:'#d7c5a1',roughness:.88,bumpMap:grain,bumpScale:.1}),green=new THREE.MeshStandardMaterial({color:'#7bac45',roughness:.82,side:THREE.DoubleSide,bumpMap:grain,bumpScale:.025,emissive:'#52792a',emissiveIntensity:.09}),petals=new THREE.MeshStandardMaterial({roughness:.68,side:THREE.DoubleSide}),gold=new THREE.MeshStandardMaterial({color:'#ffc957',roughness:.8}),rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,bumpMap:grain,bumpScale:.14});
-  const cobble=new RoundedBoxGeometry(1,.11,1.05,2,.07);const cp=cobble.getAttribute('position');for(let i=0;i<cp.count;i++){const x=cp.getX(i),z=cp.getZ(i);cp.setX(i,x*(1+.065*Math.sin(z*8+x*4)));cp.setZ(i,z*(1+.055*Math.cos(x*9+z*3)));}cobble.computeVertexNormals();const fern=fernGeometry(),flower=flowerGeometry(),leaf=leafGeometry(),center=new THREE.SphereGeometry(.085,8,5);center.translate(0,.68,0);const stem=new THREE.CylinderGeometry(.018,.025,.62,4);stem.translate(0,.31,0);
-  return {grain,stone,green,petals,gold,rock,cobble,fern,flower,leaf,center,stem,grass:grassGeometry(),boulder:rockGeometry()};
+  const grain=surfaceGrain(),green=new THREE.MeshStandardMaterial({color:'#7bac45',roughness:.82,side:THREE.DoubleSide,bumpMap:grain,bumpScale:.025,emissive:'#52792a',emissiveIntensity:.09}),petals=new THREE.MeshStandardMaterial({roughness:.68,side:THREE.DoubleSide}),gold=new THREE.MeshStandardMaterial({color:'#ffc957',roughness:.8}),rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,bumpMap:grain,bumpScale:.14});
+  const cobble=new RoundedBoxGeometry(1,.12,1.05,1,.055);const cp=cobble.getAttribute('position');for(let i=0;i<cp.count;i++){const x=cp.getX(i),z=cp.getZ(i);cp.setX(i,x*(1+.065*Math.sin(z*8+x*4)));cp.setZ(i,z*(1+.055*Math.cos(x*9+z*3)));}cobble.computeVertexNormals();const fern=fernGeometry(),flower=flowerGeometry(),leaf=leafGeometry(),center=new THREE.SphereGeometry(.085,6,4);center.translate(0,.68,0);const stem=new THREE.CylinderGeometry(.018,.025,.62,4);stem.translate(0,.31,0);
+  return {grain,green,petals,gold,rock,cobble,fern,flower,leaf,center,stem,grass:grassGeometry(),boulder:rockGeometry()};
  },[]);
  const cells=useMemo(()=>{const cells=new Map<string,{stones:LookPlacement[];rocks:LookPlacement[];plants:LookPlacement[]}>();for(const name of ['stones','rocks','plants'] as const)for(const p of data[name]){const key=`${Math.floor(p.x/40)}:${Math.floor(p.z/40)}`;if(!cells.has(key))cells.set(key,{stones:[],rocks:[],plants:[]});cells.get(key)![name].push(p);}return [...cells.entries()];},[data]);
  useEffect(()=>()=>Object.values(assets).forEach(a=>a.dispose()),[assets]);
  return <group ref={root}>{cells.map(([key,c])=>{const ferns=c.plants.filter(p=>p.kind<3),flowers=c.plants.filter(p=>p.kind>=3&&p.kind<7),leaves=c.plants.filter(p=>p.kind>=7),items=[...c.stones,...c.rocks,...c.plants];return <DetailCell key={key} items={items} game={game}>
-  <Instances items={c.stones} geometry={assets.cobble} material={assets.stone} slope colors={['#d9c8aa','#b9b9a0','#e8d8b5','#b8a58b','#d0c5b2']}/>
+  <Instances items={c.stones} geometry={assets.cobble} material={pavers.material} slope colors={['#d9c8aa','#b9b9a0','#e8d8b5','#b8a58b','#d0c5b2']}/>
   <Instances items={c.rocks} geometry={assets.boulder} material={assets.rock} scale={[1.4,1,1.2]}/>
   <Instances items={ferns} geometry={assets.fern} material={assets.green}/>
   <Instances items={flowers} geometry={assets.flower} material={assets.petals} colors={['#fff4c8','#f2a3c8','#c4aff1','#ffe29b']}/>

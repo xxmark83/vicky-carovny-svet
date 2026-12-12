@@ -9,7 +9,7 @@ export type GroundChunk={key:string;positions:number[];colors:number[];uvs:numbe
 export function groundMeshData(){const chunks=new Map<string,GroundChunk>(),color=new THREE.Color(),step=2;
  const b=WORLD_BOUNDS;
  const add=(key:string,verts:number[][],c:string)=>{let a=chunks.get(key);if(!a){a={key,positions:[],colors:[],uvs:[]};chunks.set(key,a);}color.set(c);for(const i of [0,1,2,0,2,3]){a.positions.push(...verts[i]);a.colors.push(color.r,color.g,color.b);a.uvs.push(verts[i][0]/4,verts[i][2]/4);}};
- for(let z=b.minZ-2;z<b.maxZ+2;z+=step)for(let x=b.minX-2;x<b.maxX+2;x+=step){const p={x:x+1,z:z+1},h=groundHeight(p),path=Math.min(pathDistance(p),villageTrailDistance(p));const key=`${Math.floor(x/32)}:${Math.floor(z/32)}`;
+ for(let z=b.minZ-2;z<b.maxZ+2;z+=step)for(let x=b.minX-2;x<b.maxX+2;x+=step){const p={x:x+1,z:z+1},h=groundHeight(p),path=Math.min(pathDistance(p),villageTrailDistance(p));const key=`${Math.floor(x/56)}:${Math.floor(z/56)}`;
  const variation=Math.sin(x*.13+z*.17)*.025;
  color.set(path<2.3?'#c5a574':h>100?'#789e62':'#79aa50');color.offsetHSL(variation,0,variation);
  const a=[x,groundHeight({x,z}),z],d=[x,groundHeight({x,z:z+step}),z+step],c=[x+step,groundHeight({x:x+step,z:z+step}),z+step],e=[x+step,groundHeight({x:x+step,z}),z];

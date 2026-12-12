@@ -46,7 +46,7 @@ export function updateCrowd(g:Game,dt:number){
    e.cooldown=7;
   }continue;}
   const range=e.kind===0||e.kind===2?7:e.kind===5?4.5:e.kind===6?4.2:e.air?4:2.6;
-  if(threat&&e.cooldown===0&&d<range){e.windupMax=e.kind===5?1.25:e.kind===2?1.6:1.5;e.windup=e.windupMax;e.aim={x:(g.player.x-e.x)/Math.max(d,.01),z:(g.player.z-e.z)/Math.max(d,.01)};e.yaw=Math.atan2(e.aim.x,e.aim.z);continue;}
+  if(threat&&e.cooldown===0&&d<range){e.windupMax=(e.kind===5?1.25:e.kind===2?1.6:1.5)*(g.difficulty==='story'?1.4:1);e.windup=e.windupMax;e.aim={x:(g.player.x-e.x)/Math.max(d,.01),z:(g.player.z-e.z)/Math.max(d,.01)};e.yaw=Math.atan2(e.aim.x,e.aim.z);continue;}
   if(e.air){const group=Math.floor((e.id-GROUND_ROAMERS)/14),stage=Math.floor((g.elapsed+group*7)/26);if(e.school!==stage){const r=random(group*991+stage*8191+51),slot=(e.id-GROUND_ROAMERS)%14,angle=slot*Math.PI*2/14;e.goal={x:Math.max(g.bounds.minX+7,Math.min(g.bounds.maxX-7,g.bounds.minX+20+r()*(g.bounds.maxX-g.bounds.minX-40)+Math.sin(angle)*6)),z:Math.max(g.bounds.minZ+10,Math.min(g.bounds.maxZ-10,g.bounds.minZ+25+r()*(g.bounds.maxZ-g.bounds.minZ-50)+Math.cos(angle)*6))};e.school=stage;}}
   else if(distance(e,e.goal)<3||e.stuck>2.5){nextGoal(e,g);e.stuck=0;}
   let goal:Vec=threat?g.player:e.goal;

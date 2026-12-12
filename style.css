@@ -161,3 +161,36 @@
 .joystick{position:relative;z-index:1}
 .joystick.floating{background:#1b4a3b66;border-color:#fff3b0}
 @media(pointer:coarse){.joy-zone{display:block;position:fixed;left:0;bottom:0;width:40vw;height:44vh;height:44dvh;touch-action:none;pointer-events:auto;z-index:0}}
+
+.play-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:18px 0 12px}
+.play-options label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:700;color:#f6ffdf;text-align:left}
+.play-options select{width:100%;min-height:44px;padding:8px 12px;border:1px solid #bee8b179;border-radius:12px;background:#1a493b;color:#fff4b6;font:700 15px 'Trebuchet MS',sans-serif;cursor:pointer}
+.play-options select:focus-visible{outline:3px solid #ffdc72;outline-offset:3px}
+
+.calm .hud *,.calm .celebration *,.calm .cinematic-intro *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+
+/* Keep the story legible over the moving world and keep actions in reach on a phone. */
+.menu-actions{display:contents}
+.mode-menu .intro{-webkit-font-smoothing:antialiased;background:linear-gradient(90deg,#10382df7 0%,#153e32d6 26%,#20554066 51%,transparent 73%),linear-gradient(0deg,#13362ba8,transparent 36%)}
+.mode-menu.level-desert .intro{background:linear-gradient(90deg,#492f20f7 0%,#553c27df 27%,#85532850 55%,transparent 73%),linear-gradient(0deg,#4c3326a8,transparent 36%)}
+.mode-menu .intro .primary.start{background:linear-gradient(#ffeb97,#ffc450);color:#24412c;text-shadow:none;border-color:#fff4ba;box-shadow:0 4px 0 #b16a32,0 8px 18px #12281b44}
+.mode-menu .intro .primary.start:active{transform:translateY(2px);box-shadow:0 2px 0 #b16a32}
+.mode-menu .intro .primary.start:focus-visible,.mode-menu .intro button:focus-visible{outline:3px solid white;outline-offset:3px}
+@media (orientation:portrait){
+ .mode-menu .intro{background:linear-gradient(#102d27b0,transparent 16%,#123c3240 24%,#133f34ef 41%,#124234 74%,#0e352e)}
+ .mode-menu.level-desert .intro{background:linear-gradient(#40231aae,transparent 16%,#59392250 24%,#493021f2 41%,#58351d 74%,#38231f)}
+ .mode-menu .intro-header{text-shadow:0 1px 5px #112c27}
+ .mode-menu .intro h1,.mode-menu .intro h1 em{color:#fff3bc;text-shadow:0 3px 1px #10382c99,0 1px 12px #163931}
+ .mode-menu .intro-copy{color:#fffdf1;line-height:1.45;text-shadow:0 1px 5px #0f251f}
+ .mode-menu .intro .menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:17px 0 0;max-width:400px}
+ .mode-menu .intro .menu-actions button{margin:0;width:100%;padding:7px 4px;min-height:46px;font-size:12px;line-height:1.2;justify-content:center;text-align:center;border-radius:15px;display:flex;align-items:center;gap:4px}
+ .mode-menu .intro .menu-actions .how{color:#fffbea;background:#ffffff0d;border:1px solid #fffbd449}
+ .mode-menu .menu-actions button:last-child:nth-child(odd){grid-column:span 2}
+ .mode-menu .intro-content{scrollbar-width:none;justify-content:safe flex-end}
+ .mode-menu .intro-content::-webkit-scrollbar{display:none}
+ .mode-menu .intro .intro-goals span{color:#fff6da;background:#10282063}
+}
+@media (orientation:portrait) and (max-height:750px){
+ .mode-menu .intro{background:linear-gradient(#102d27b5,#123c32bf 20%,#123c32ed 45%,#10382c 80%)}
+ .mode-menu.level-desert .intro{background:linear-gradient(#40231ab5,#593922bf 20%,#493021ed 45%,#38231f 80%)}
+}
