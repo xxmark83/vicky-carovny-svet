@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type {Block} from './world';
 
-type Draw={matrix:T.Matrix4;color:T.Color;bounds:T.Sphere;lod:number};
+type Draw={matrix:T.Matrix4;color:T.Color;bounds:T.Sphere;farBounds?:T.Sphere;lod:number};
 
 // A world-width cell used to switch as a unit based on the first tree in
 // the list. Instead classify each crown once and compact the visible rows
@@ -13,16 +13,25 @@ export function forestTier(range:number,low:boolean,previous:number,visible:bool
  return 1;
 }
 
-export function forestBatch(blocks:Block[]){
+// heroCoverage can discard a fragment only inside the lens or the
+// hero-to-camera corridor. A distant batch is opaque beyond this bound.
+export function outsideCorridor(clearance:number,heroDistance:number){
+ return clearance>1.05*heroDistance+2.86;
+}
+export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
+ if(farGeometry&&!farGeometry.boundingSphere)farGeometry.computeBoundingSphere();
  const o=new T.Object3D();
  const rows:Draw[]=blocks.map(b=>{
   o.position.set(...b.p);o.scale.set(...b.s);o.rotation.set(0,b.r??0,0);o.updateMatrix();
   const h=b.s[1]*4.5;
-  return {matrix:o.matrix.clone(),color:new T.Color(b.c),lod:-1,
+  const farBounds=farGeometry?.boundingSphere?.clone().applyMatrix4(o.matrix);
+  // Vertex wind displacement is below 0.51 m, even in a storm.
+  if(farBounds)farBounds.radius+=1;
+  return {matrix:o.matrix.clone(),color:new T.Color(b.c),lod:-1,farBounds,
    bounds:new T.Sphere(new T.Vector3(b.p[0],b.p[1]+h,b.p[2]),Math.max(9,Math.hypot(h,6*b.s[0])))};
  });
  const frustum=new T.Frustum(),vp=new T.Matrix4(),last=new T.Matrix4();
- let first=true,wasFlying=false;
+ let first=true,wasFlying=false,clearance=0;
  function fill(mesh:T.InstancedMesh,tier:number){
   let count=0;
   for(const row of rows)if(row.lod===tier){
@@ -37,7 +46,8 @@ export function forestBatch(blocks:Block[]){
  }
  return (camera:T.Camera,near:T.InstancedMesh,far:T.InstancedMesh,low:boolean,flight:boolean,middle?:T.InstancedMesh)=>{
   vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  if(!first&&last.equals(vp)&&wasFlying===flight)return;
+  if(!first&&last.equals(vp)&&wasFlying===flight)return clearance;
+  clearance=Infinity;
   last.copy(vp);wasFlying=flight;
   frustum.setFromProjectionMatrix(vp,camera.coordinateSystem);
   let nearDirty=first,farDirty=first,middleDirty=first;
@@ -51,6 +61,14 @@ export function forestBatch(blocks:Block[]){
    // Keep the full crown and limbs for silhouettes and shadows. Only fine
    // exterior leaves are omitted once their screen coverage is small.
    if(next===2&&middle&&d>(low?12:19)+(row.lod===2?2:0))next=3;
+   // Far instances belong only to the main camera. Keep the broader
+   // original bounds for all trees used by the pond or shadow camera.
+   if(next===1){
+    const sphere=row.farBounds;
+    if(!sphere)clearance=0;
+    else if(!frustum.intersectsSphere(sphere))next=0;
+    else clearance=Math.min(clearance,sphere.center.distanceTo(camera.position)-sphere.radius);
+   }
    if(row.lod===next)continue;
    if(row.lod===2||next===2)nearDirty=true;
    if(row.lod===1||next===1)farDirty=true;
@@ -60,5 +78,6 @@ export function forestBatch(blocks:Block[]){
   if(nearDirty)fill(near,2);
   if(farDirty)fill(far,1);
   if(middleDirty&&middle)fill(middle,3);
+  return clearance;
  };
 }

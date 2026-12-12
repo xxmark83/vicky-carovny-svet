@@ -19,7 +19,7 @@ export function AdaptiveQuality({game,profile,onSlow}:{game:Game;profile:Profile
   setDpr(max);
  },[max,profile,setDpr]);
  useFrame(({viewport},dt)=>{
-  if(document.hidden||game.mode!=='playing'||profile==='cinematic')return;
+  if(document.hidden||game.inDialog||game.mode!=='playing'||profile==='cinematic')return;
   // Do not resize a frame buffer during a short cinematic close-up.
   if(game.dragon.shot||game.chimes.shot||game.trail.shot||game.lilies.shot||game.fair.visit)return;
   const ratio=budget.current.sample(dt,viewport.dpr,max,profile);
@@ -32,12 +32,15 @@ export function AdaptiveQuality({game,profile,onSlow}:{game:Game;profile:Profile
  return null;
 }
 
-export function RenderMetrics(){
+export function RenderMetrics({game}:{game:Game}){
  const sample=useRef({start:0,time:0,durations:[] as number[],cpu:[] as number[],gpu:0,pending:false});
  useFrame(()=>{sample.current.start=performance.now();},-10);
  useFrame(({gl},dt)=>{
   const s=sample.current;
-  if(document.hidden||dt<=0){s.durations=[];s.cpu=[];s.time=0;return;}
+  if(document.hidden||game.mode==='paused'||game.inDialog||dt<=0){
+   if(s.durations.length){s.durations.length=s.cpu.length=s.time=s.gpu=0;}
+   return;
+  }
   const renderer=gl as unknown as WebGPURenderer;
   const canvas=renderer.domElement;
   s.cpu.push(performance.now()-s.start);

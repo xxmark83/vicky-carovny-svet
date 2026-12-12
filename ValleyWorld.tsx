@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import {Landscape,CloudSky} from './Forest';
 import {Water} from './Water';
 import type {WaterPatch} from './Water';
-import {Box,Cubes} from './Voxel';
+import {Box,Cubes,RegionalCubes} from './Voxel';
 import {SHRINES,CHEST,groundHeight} from './game';
 import type {Game} from './game';
 import type {Block} from './world';
@@ -53,7 +53,7 @@ function ValleyWaters({low,game}:{low:boolean;game:Game}){const rockGeometry=use
  for(let i=0;i<CASCADES.length-1;i++){const a=CASCADES[i],b=CASCADES[i+1],n=26;for(let j=0;j<n;j++){const t=j/n;p.push({p:[a.x+(b.x-a.x)*t,a.bottom+(b.top-a.bottom)*t+.04,a.z+18+(b.z-a.z-27)*t],w:8,h:Math.abs(b.z-a.z)/n+2});}}
  p.push({p:[0,valleyElevation(BRIDGE.z)-12.8,BRIDGE.z],w:400,h:10});
  return p;},[]);const rocks=useMemo(()=>{const b:Block[]=[];for(const c of CASCADES)for(let i=0;i<18;i++){const side=i%2?1:-1,x=c.x+side*(c.width*.55+(i%3)*2.1),z=c.z-3-Math.floor(i/6)*3,h=c.top-c.bottom+5; b.push({p:[x,c.bottom+h*.45,z],s:[5.5,h,6],c:['#889b94','#a1aaa0','#788c8b'][i%3],r:side*.15});b.push({p:[x,c.top+1,z],s:[6,1.8,6],c:'#6b9c4b'});}return b;},[]);
- return <><Cubes blocks={rocks} geometry={rockGeometry}/><Water patches={patches} storybook game={game} low={low}/><CascadeSpray low={low} game={game}/><CascadeGarden game={game} low={low}/></>;
+ return <><RegionalCubes blocks={rocks} geometry={rockGeometry}/><Water patches={patches} storybook game={game} low={low}/><CascadeSpray low={low} game={game}/><CascadeGarden game={game} low={low}/></>;
 }
 function ValleyBridge({low,game}:{low:boolean;game:Game}){
  const wood=useMemo(()=>surfaceDetail('wood'),[]),stone=useMemo(()=>surfaceDetail('stone'),[]);

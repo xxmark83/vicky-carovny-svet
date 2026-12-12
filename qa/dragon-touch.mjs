@@ -83,6 +83,14 @@ try{
  await dragStick(false);
  await tap('[aria-label="Pauza"]');
  await wait("!!document.querySelector('.swap-stick')");
+ // Resize while the renderer is holding a paused frame, then resume.
+ await frame(4);
+ await size(844,390);
+ await wait("document.querySelector('canvas').width>document.querySelector('canvas').height");
+ await snap('pauza-krajina');
+ await size(390,844);
+ await wait("document.querySelector('canvas').height>document.querySelector('canvas').width");
+ await snap('pauza');
  await run("document.querySelector('.swap-stick').scrollIntoView({block:'center'})");
  await frame(2);await tap('.swap-stick');
  await wait("localStorage.getItem('vicky-stick')==='right'");

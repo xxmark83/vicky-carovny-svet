@@ -1,6 +1,25 @@
-# Vikoušek a kouzelný svět — 3.38.0
+# Vikoušek a kouzelný svět — 3.39.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.39.0 · Méně práce na jeden snímek
+
+- Hlavní pohled, stíny a případný odraz jezírka sdílejí aktualizaci poloh objektů. Každá kamera dál počítá vlastní viditelnost. Kmeny, kořeny, lampičky, truhla a svatyně používají společné dávky. Prázdné skupiny stavebnice se vynechávají.
+- Kamera vybírá překážky v okolí úsečky mezi postavou a požadovaným místem kamery. Výsledek porovnáváme s úplným průchodem mapy na 2 400 místech.
+- Obloha se během hry vykresluje za neprůhlednou krajinou. Vzdálené koruny bezpečně mimo prostor mezi kamerou a postavou nepotřebují výpočet průhlednosti. Nastavení kvality, světla, rozlišení stínů i odrazy zůstávají stejné.
+- V pauze a nad dialogem zůstává poslední snímek, ovládání včetně gamepadu běží dál. Změna velikosti nebo profilu obnoví obraz. Pauza se nezapočítává do živého měření přes `?qa=1`.
+
+### Kontrola snímků
+
+Použij lokální sestavení s `VICKY_LAB=1`, samostatnou instanci Chromium s povoleným WebGPU a ladicím portem na localhostu. Pro srovnání spusť druhý build před úpravou se stejnými soubory `qa/playtest.tsx` a `qa/frameAudit.ts`. Každý build má vlastní port. Ukázka pro les, pro poušť nahraď `forest` hodnotou `desert` a použij jiné výstupní složky.
+
+```sh
+REFERENCE=1 CDP_PORT=9361 SAMPLES=16 node qa/frame-audit.mjs 3191 /tmp/pred forest ultra webgpu
+CDP_PORT=9361 SAMPLES=16 node qa/frame-audit.mjs 3192 /tmp/po forest ultra webgpu
+node --import tsx qa/frame-compare.mjs /tmp/pred /tmp/po
+```
+
+Sonda pro Three r180 sleduje jeden podrobný snímek každého záběru a zvlášť měří další snímky. Shodné volání znamená stejný objekt, geometrii, materiál, stranu a rozsah ve stejném průchodu. Odraz, stín a vykreslení opačné strany jsou samostatné operace. Sonda nepočítá překrytí jednotlivých pixelů. Čas CPU zahrnuje odeslání příkazů a případné čekání na ovladač. Interval snímků vychází ze skutečných časových značek prohlížeče, animace používají řízené hodiny. Referenční režim připouští původní vykreslování během pauzy.
 
 ## Verze 3.38.0 · Motýlí zahrádky
 

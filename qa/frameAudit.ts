@@ -1,0 +1,156 @@
+// Compiled only into qa/playtest.html (VICKY_LAB=1). Draw calls are counted
+// at the backend, after pass selection, material overrides and frustum checks.
+import {addEffect,addAfterEffect} from '@react-three/fiber';
+import {Clock,Object3D} from 'three';
+import {WebGPURenderer} from 'three/webgpu';
+import type {Game} from '../game';
+
+export function trackFrames(){
+ const lab=window as any;
+ // Fixed animation clock and seed in this disposable lab tab only. Real
+ // frame intervals below still come from requestAnimationFrame.
+ let seed=339;
+ Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+ Clock.prototype.getDelta=function(){
+  const dt=current&&current.index<current.warm?1/10:1/60;
+  this.elapsedTime=current?current.t+current.index/60:0;
+  return dt;
+ };
+ const proto=WebGPURenderer.prototype as any;
+ const init=proto.init;
+ let renderer:any,frame:any,detail:any,pass:any,start=0,last=0;
+ const queue:any[]=[];
+ const results:any[]=[];
+ let pending:any=null;
+ let current:any;
+ function prepare(target:any){
+  renderer=target;
+  const backend=renderer.backend;
+  const scene=renderer._renderScene;
+  renderer._renderScene=function(root:any,camera:any,...rest:any[]){
+   const previous=pass;
+   if(detail){
+    const rt=renderer.getRenderTarget();
+    const kind=!root.isScene?'post':camera.isOrthographicCamera?'shadow':
+     camera.layers.mask===1?'main':'reflection';
+    pass={kind,camera:camera.id,layers:camera.layers.mask,width:rt?.width??renderer.domElement.width,
+     height:rt?.height??renderer.domElement.height,draws:0,triangles:0,empty:0,repeated:0,
+     sameTransform:0,twoSided:0,unique:new Set(),seen:new Set(),sides:new Set(),buckets:{}};
+    detail.passes.push(pass);
+   }
+   try{return scene.call(this,root,camera,...rest);}finally{pass=previous;}
+  };
+  const submit=backend.draw;
+  backend.draw=function(ro:any,...args:any[]){
+   if(pass){
+    const params=ro.getDrawParameters();
+    if(params){
+     const {object:o,material:m,geometry:g}=ro;
+     const key=[g.id,m.id,params.firstVertex,params.vertexCount,params.instanceCount].join('/');
+     const variant=key+'/'+m.side;
+     if(pass.unique.has(variant+'/'+o.id))pass.repeated++;
+     pass.unique.add(variant+'/'+o.id);
+     if(!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.morphTargetInfluences){
+      const pose=variant+'/'+o.matrixWorld.elements.join(',');
+      if(pass.seen.has(pose))pass.sameTransform++;
+      pass.seen.add(pose);
+     }
+     if(pass.sides.has(key+'/'+o.id)&&m.transparent)pass.twoSided++;
+     pass.sides.add(key+'/'+o.id);
+     const type=[g.name||g.type||'geom',params.vertexCount/3,m.type,m.transparent?'alpha':'opaque',o.isInstancedMesh?'group':'single'].join('/');
+     const bucket=pass.buckets[type]??={calls:0,triangles:0};
+     pass.draws++;bucket.calls++;
+     const n=params.vertexCount/3*params.instanceCount;
+     pass.triangles+=n;bucket.triangles+=n;
+    }else pass.empty++;
+   }
+   return submit.call(this,ro,...args);
+  };
+  const compute=renderer.compute;
+  renderer.compute=function(...args:any[]){if(frame)frame.compute++;return compute.apply(this,args);};
+ }
+ proto.init=async function(...args:any[]){
+  const result=await init.apply(this,args);
+  if(this!==renderer)prepare(this);
+  return result;
+ };
+ const local=Object3D.prototype.updateMatrix;
+ const world=Object3D.prototype.updateMatrixWorld;
+ // Install the expensive CPU counters for one frame only.
+ function startDetail(){
+  detail={passes:[],localMatrices:0,worldVisits:0};
+  Object3D.prototype.updateMatrix=function(){detail.localMatrices++;return local.call(this);};
+  Object3D.prototype.updateMatrixWorld=function(force){detail.worldVisits++;return world.call(this,force);};
+ }
+ function finishDetail(){
+  Object3D.prototype.updateMatrix=local;
+  Object3D.prototype.updateMatrixWorld=world;
+  for(const p of detail.passes){
+   delete p.unique;delete p.seen;delete p.sides;
+   p.buckets=Object.entries(p.buckets).sort((a:any,b:any)=>b[1].calls-a[1].calls);
+  }
+  current.audit=detail;detail=null;
+ }
+ function enter(g:Game,request:any){
+  const {name,x,z,t,mode}=request;
+  Object.assign(g.player,{x,z,yaw:Math.PI,y:0,vy:0});
+  Object.assign(g.wolf,{x:x-1.6,z:z+1.05,yaw:Math.PI});
+  g.cameraYaw=0;g.cameraPitch=.48;g.elapsed=t;g.mode=mode;
+  g.guide.opening=false;
+  g.velocity.x=g.velocity.z=0;
+  seed=339;
+  current={...request,index:0,frames:[],name};
+  last=0;
+ }
+ lab.auditFrames={queue,results,ready:false};
+ addEffect((stamp)=>{
+  if(!renderer?.domElement?.dataset.firstFrameMs||!lab.qa)return;
+  lab.auditFrames.ready=true;
+  const g=lab.qa as Game;
+  if(!pending){
+   const simulate=g.update.bind(g);
+   pending=true;
+   // Simulation and rendering have separate clocks. Pin the player for
+   // static views and deliver identical inputs for the moving sample.
+   g.update=()=>{};
+   lab.simulate=simulate;
+  }
+  if(!current&&queue.length)enter(g,queue.shift());
+  if(!current)return;
+  if(current.index===current.warm)startDetail();
+  const info=renderer.info.render;
+  frame={ms:last?stamp-last:0,compute:0,stamp,token:info.calls};
+  last=stamp;start=performance.now();
+  if(current.walk)lab.simulate(1/60,{x:0,z:-1,jump:false,attack:false,magic:false,interact:false});
+ });
+ addAfterEffect(()=>{
+  if(!frame||!current)return;
+  frame.cpuMs=performance.now()-start;
+  const info=renderer.info.render;
+  const rendered=info.calls!==frame.token;
+  frame.draws=rendered?info.drawCalls:0;frame.triangles=rendered?info.triangles:0;
+  frame.calls=info.calls-frame.token;
+  frame.x=lab.qa.player.x;frame.z=lab.qa.player.z;
+  delete frame.token;
+  if(detail)finishDetail();
+  else if(current.index>current.warm)current.frames.push(frame);
+  frame=null;
+  if(++current.index>current.warm+current.count){
+   const canvas=renderer.domElement;
+   current.backend=canvas.dataset.renderer;
+   const device=renderer.backend.device;
+   current.adapter=device?.adapterInfo?.description||device?.adapterInfo?.architecture||null;
+   current.timestamp=canvas.dataset.timestamp??'no';
+   current.width=canvas.width;current.height=canvas.height;
+   current.geometries=renderer.info.memory.geometries;
+   current.textures=renderer.info.memory.textures;
+   if(current.mode==='playing'){
+    const out=document.createElement('canvas');
+    out.width=canvas.width;out.height=canvas.height;
+    out.getContext('2d')!.drawImage(canvas,0,0);
+    current.png=out.toDataURL().split(',')[1];
+   }
+   results.push(current);current=null;
+  }
+ });
+}

@@ -31,6 +31,8 @@ function BuildSpecies({game,kind,onMove,onDown,onUp}:{game:Game;kind:number;onMo
    o.updateMatrix();
    mesh.setMatrixAt(i,o.matrix);
   });
+  // Empty block species used to enter all six material groups twice.
+  mesh.visible=cells.length>0;
   mesh.count=cells.length;
   mesh.instanceMatrix.needsUpdate=true;
   mesh.computeBoundingSphere();

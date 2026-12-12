@@ -1,7 +1,7 @@
 import {useEffect,useMemo} from 'react';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {Cubes} from './Voxel';
+import {Cubes,RegionalCubes} from './Voxel';
 import {PATH,SHRINES,groundHeight,distance} from './game';
 import {CASTLE,CASCADES} from './valleyLayout';
 import {forestTexture} from './forestTextures';
@@ -19,5 +19,5 @@ export function ValleyComposition(){
  for(const x of [-11,-5,5,11])for(const h of [3,8,13])walls.push({p:[CASTLE.x+x,y+h,CASTLE.z-6.9],s:[.55,3.8,.75],c:'#eddfc8'});
  for(const p of SHRINES)for(const side of [-1,1])for(let i=0;i<4;i++)fences.push({p:[p.x+side*(4+i*.75),groundHeight({x:p.x+side*(4+i*.75),z:p.z+3})+.6,p.z+3],s:[.14,1.2,.14],c:'#b59764'});
  return {walls,fences,moss};},[]);
- return <><Cubes blocks={decor.walls} geometry={kit.rounded} material={kit.stone}/><Cubes blocks={decor.fences} material={kit.timber}/><Cubes blocks={decor.moss} geometry={kit.rock} castShadow={false}/></>;
+ return <><RegionalCubes blocks={decor.walls} geometry={kit.rounded} material={kit.stone}/><Cubes blocks={decor.fences} material={kit.timber}/><RegionalCubes blocks={decor.moss} geometry={kit.rock} castShadow={false}/></>;
 }

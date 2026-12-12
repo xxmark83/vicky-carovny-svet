@@ -62,7 +62,40 @@ for(let i=OBSTACLES.length-1;i>=0;i--)if(forestTreeClearing(OBSTACLES[i],1)||CHE
 for(const [i,p] of CHERRY_TREES.entries())OBSTACLES.push({...p,kind:'tree',radius:.65,height:8+i%4,variant:3});
 // Scenic waterfall backing, outside the cave doorway and required routes.
 OBSTACLES.push({...forestPoint({x:17,z:-52}),kind:'rock',radius:5.4,height:18,variant:0});
-const obstacleCells=new Map<string,Obstacle[]>();for(const o of OBSTACLES){const key=`${Math.floor(o.x/8)}:${Math.floor(o.z/8)}`;if(!obstacleCells.has(key))obstacleCells.set(key,[]);obstacleCells.get(key)!.push(o);}
+function obstacleIndex(obstacles:Obstacle[]){
+ const cells=new Map<string,Obstacle[]>();
+ let radius=0;
+ for(const o of obstacles){
+  const key=Math.floor(o.x/8)+':'+Math.floor(o.z/8);
+  if(!cells.has(key))cells.set(key,[]);
+  cells.get(key)!.push(o);
+  radius=Math.max(radius,o.radius);
+ }
+ return {cells,radius};
+}
+const forestGrid=obstacleIndex(OBSTACLES),desertGrid=obstacleIndex(DESERT_OBSTACLES);
+const obstacleCells=forestGrid.cells;
+
+// Broad phase only. Keep the original segment projection, height and padding.
+// The largest rock in the desert spans several cells.
+export function cameraFraction(game:Game,vx:number,vz:number,back:number,shoulder:number,h:number,up:number){
+ const {x,z}=game.player,{cells,radius}=game.desert?desertGrid:forestGrid;
+ const pad=radius+.65,denom=back*back+shoulder*shoulder;
+ const x0=Math.floor((x+Math.min(0,vx)-pad)/8),x1=Math.floor((x+Math.max(0,vx)+pad)/8);
+ const z0=Math.floor((z+Math.min(0,vz)-pad)/8),z1=Math.floor((z+Math.max(0,vz)+pad)/8);
+ let fraction=1;
+ for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){
+  const list=cells.get(ix+':'+iz);
+  if(!list)continue;
+  for(const o of list){
+   const t=((o.x-x)*vx+(o.z-z)*vz)/denom;
+   if(t<=0||t>1)continue;
+   if(Math.hypot(o.x-x-vx*t,o.z-z-vz*t)<o.radius+.65&&h+up*t<game.floor(o)+o.height)
+    fraction=Math.min(fraction,Math.max(.4,t-.8/back));
+  }
+ }
+ return fraction;
+}
 export function obstacleBlocked(p:Vec,padding=.38){if(valleyCliffBlocked(p)||castleBlocked(p,padding)||cottageBlocked(p,padding))return true;const x=Math.floor(p.x/8),z=Math.floor(p.z/8);for(let ix=x-1;ix<=x+1;ix++)for(let iz=z-1;iz<=z+1;iz++)for(const o of obstacleCells.get(`${ix}:${iz}`)||[])if(distance(p,o)<o.radius+padding)return true;return false;}
 export type Projectile=Vec&{y:number;vx:number;vz:number;life:number;kind:'bolt'|'wave';radius:number;previousRadius:number;hit:boolean};
 export type Saved = {version:1;butterflies?:number;dragon?:number;chimes?:number;lilies?:number[];feather?:number;stalls?:number[];notes?:number[];lantern?:LanternStage;level?:LevelId;landscape?:number;player:Vec;gems:number[];dead:number[];shrines:number[];heals:number[];elapsed:number;checkpoint:Vec;flight?:{y:number;yaw:number;pitch:number};adventure?:{cave:boolean;secret:boolean;rings:number[];scenes:number[];encounters:number[]};guardian?:{hp:number;phase:1|2;roots:number[]};roamDead?:number[];moments?:{passage:boolean;auri:boolean;boards?:number}};

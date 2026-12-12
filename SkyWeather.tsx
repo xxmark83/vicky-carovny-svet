@@ -95,12 +95,16 @@ function SkyDome({game,low}:{game:Game;low:boolean}){
   return m;
  },[low,u]);
  useEffect(()=>()=>material.dispose(),[material]);
- useFrame(({camera,scene},delta)=>{const m=mesh.current;if(!m)return;m.position.copy(camera.position);const dt=Math.min(delta,.1),w=weatherForWorld(game),g=skyGradient(w),ease=Math.min(1,dt*1.5);
+ useFrame(({camera,scene},delta)=>{const m=mesh.current;if(!m)return;m.position.copy(camera.position);
+  // Let opaque scenery fill depth before running the cloud noise shader.
+  // The intro has special actors that deliberately do not write depth.
+  m.renderOrder=game.mode==='intro'?-1000:1000;
+  const dt=Math.min(delta,.1),w=weatherForWorld(game),g=skyGradient(w),ease=Math.min(1,dt*1.5);
   if(scene.background instanceof THREE.Color)u.horizon.value.copy(scene.background);u.zenith.value.lerp(target.set(g.zenith),ease);u.sunColor.value.set(w.sun);u.glow.value=THREE.MathUtils.damp(u.glow.value,g.glow,1.5,dt);u.dusk.value=THREE.MathUtils.damp(u.dusk.value,g.dusk,1.2,dt);
   // Clouds keep drifting in the menu and the film; a pause holds them still.
   if(game.mode!=='paused')u.time.value+=dt;u.cover.value=THREE.MathUtils.damp(u.cover.value,(game.desert?.47:.52)+w.overcast*.36,1,dt);u.grey.value=THREE.MathUtils.damp(u.grey.value,w.overcast*.85,1,dt);u.night.value=THREE.MathUtils.damp(u.night.value,g.night,1.2,dt);u.aurora.value=THREE.MathUtils.damp(u.aurora.value,game.desert?0:g.night,.6,dt);u.disc.value=(1-u.night.value)*(1-w.overcast*.9);
   u.sunDir.value.set(game.player.x+w.sunX*4-camera.position.x,230+w.daylight*80-camera.position.y,game.player.z-600-camera.position.z).normalize();});
- return <mesh ref={mesh} material={material} frustumCulled={false} renderOrder={-1000}><sphereGeometry args={[900,24,12]}/></mesh>;
+ return <mesh ref={mesh} material={material} frustumCulled={false}><sphereGeometry args={[900,24,12]}/></mesh>;
 }
 // 3.16.0: stars, a moon and now and then a shooting star, only while the sun is at its lowest.
 function NightSky({game,low}:{game:Game;low:boolean}){

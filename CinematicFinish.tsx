@@ -1,3 +1,4 @@
+import {renderSceneOnce,pausedFrame} from './renderWork';
 import type {Profile} from './graphics';
 import {volumeLight} from './VolumeLight';
 import {sampleCount} from './mist';
@@ -11,14 +12,15 @@ import {dot,mix,pass,perspectiveDepthToViewZ,screenUV,smoothstep,uniform,vec2,ve
 import type {Game} from './game';
 
 // r180 calls its render pipeline PostProcessing. Reuse the scene depth texture for aerial perspective.
-export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profile:Profile;strength:number;onReady:(backend:string)=>void}){
+export function CinematicFinish({game,profile,strength,detailedCast,onReady}:{detailedCast:boolean;game:Game;profile:Profile;strength:number;onReady:(backend:string)=>void}){
  const {gl,scene,camera}=useThree();
  const renderer=gl as unknown as WebGPURenderer;
  const enabled=strength>0;
  const native=renderer.domElement.dataset.renderer==='WebGPU';
  const steps=game.desert&&native?(profile==='ultra'?5:profile==='cinematic'?8:0):sampleCount(profile,native,!game.desert&&!game.inCave);
  const ready=useRef(false);
- const frozen=useRef({width:0,height:0});
+ const reuseFrame=useMemo(pausedFrame,[]);
+ const view=useMemo(()=>({game,profile,strength,detailedCast}),[game,profile,strength,detailedCast]);
  const warming=useRef<'cold'|'busy'|'ready'>('cold');
  const chain=useMemo(()=>{
   if(!enabled)return null;
@@ -87,22 +89,20 @@ export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profi
    });
   }
   if(warming.current==='busy')return;
-  // A native modal covers a paused simulation. Keep polling controls
-  // (especially gamepads), but reuse the last canvas until resize or exit.
-  // Never suppress a first frame or a redraw after device restoration.
-  const snapshot=frozen.current,canvas=renderer.domElement;
-  if(ready.current&&game.inDialog){
-   if(snapshot.width===canvas.width&&snapshot.height===canvas.height)return;
-   snapshot.width=canvas.width;snapshot.height=canvas.height;
-  }else snapshot.width=snapshot.height=0;
+  // Continue polling inputs, including the gamepad resume button.
+  const canvas=renderer.domElement;
+  if(reuseFrame(game.mode==='paused'||game.inDialog,view,canvas.width,canvas.height))return;
   renderer.info.reset();
   if(chain){
    chain.mist?.update(game,camera,dt);
    chain.air.value.set(game.inCave?'#6c8ccc':game.desert?'#ffe1bc':'#b0d1ea');
    chain.density.value=MathUtils.damp(chain.density.value,game.inCave?.035:game.flying?.001:game.desert?.005:chain.mist?.004:.009,4,dt);
    chain.halo.strength.value=strength;
-   chain.output.render();
-  }else renderer.render(scene,camera);
+  }
+  renderSceneOnce(scene,()=>{
+   if(chain)chain.output.render();
+   else renderer.render(scene,camera);
+  });
   if(!ready.current){
    ready.current=true;
    data.firstFrameMs=String(Math.round(performance.now()));

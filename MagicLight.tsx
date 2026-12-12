@@ -38,7 +38,7 @@ function makeSwarm(count:number,compute:boolean){
  const sprite=new T.Sprite(material);
  sprite.count=count;
  sprite.frustumCulled=false;
- return {sprite,center,time,glow,pulse,step,material};
+ return {sprite,center,time,glow,pulse,step,material,frozen:false};
 }
 
 const warmPaper=new T.Color('#ffda93');
@@ -74,7 +74,9 @@ export function MagicLight({game,count,reduced}:{game:Game;count:number;reduced:
    swarm.time.value=t;
    swarm.glow.value=T.MathUtils.damp(swarm.glow.value,glow,2,dt);
    swarm.pulse.value=active&&!reduced?energy:0;
-   if(swarm.step)renderer.compute(swarm.step);
+   const frozen=game.mode==='paused'||game.inDialog;
+   if(swarm.step&&!(frozen&&swarm.frozen))renderer.compute(swarm.step);
+   swarm.frozen=frozen;
   }
   light.current!.position.set(event.x,event.y+2.35,event.z+.45);
   light.current!.color.set(event.color);

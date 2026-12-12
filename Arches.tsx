@@ -10,6 +10,45 @@ import {skyGradient} from './ambienceRates';
 // 3.17.0 forest decoration; see archLayout.ts for why none of it blocks walking.
 const BLOSSOM=['#ffb1d4','#ff8cc2','#fff1f5','#d9b3ff'],LEAF=['#5f9a3c','#7db04a','#4f8636'],ROSE=['#ff5f8f','#ff86ad','#ffd0df','#e23f72'];
 function boughGeometry(arch:Arch){const points=Array.from({length:13},(_,i)=>{const p=boughPoint(arch,i/12);return new THREE.Vector3(p.x,p.y,p.z);});return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),20,.42,6,false);}
+// One immutable instance buffer per opaque part. Preserve the individual
+// transparent halos for depth sorting among the foliage.
+function ArchWood({arches,bark,lamp}:{arches:Arch[];bark:THREE.Material;lamp:THREE.Material}){
+ const trunks=useRef<THREE.InstancedMesh>(null),roots=useRef<THREE.InstancedMesh>(null);
+ const cords=useRef<THREE.InstancedMesh>(null),bulbs=useRef<THREE.InstancedMesh>(null),caps=useRef<THREE.InstancedMesh>(null);
+ const lights=arches.reduce((n,a)=>n+a.lanterns.length,0);
+ useLayoutEffect(()=>{
+  const o=new THREE.Object3D();
+  let tree=0,root=0,light=0;
+  function put(mesh:THREE.InstancedMesh,index:number,x:number,y:number,z:number,rx=0,rz=0){
+   o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.updateMatrix();mesh.setMatrixAt(index,o.matrix);
+  }
+  for(const arch of arches){
+   for(const t of [arch.a,arch.b]){
+    put(trunks.current!,tree++,t.x,t.y+4.3,t.z);
+    for(let k=0;k<5;k++){
+     const x=Math.cos(k*1.26),z=Math.sin(k*1.26);
+     put(roots.current!,root++,t.x+x*.85,t.y+.35,t.z+z*.85,z*.7,-x*.7);
+    }
+   }
+   for(const l of arch.lanterns){
+    put(cords.current!,light,l.x,l.y+1.15,l.z);
+    put(bulbs.current!,light,l.x,l.y,l.z);
+    put(caps.current!,light++,l.x,l.y+.42,l.z);
+   }
+  }
+  for(const ref of [trunks,roots,cords,bulbs,caps]){
+   ref.current!.instanceMatrix.needsUpdate=true;
+   ref.current!.computeBoundingSphere();
+  }
+ },[arches]);
+ return <>
+  <instancedMesh ref={trunks} args={[undefined,bark,arches.length*2]} castShadow receiveShadow><cylinderGeometry args={[.62,1.02,8.6,9]}/></instancedMesh>
+  <instancedMesh ref={roots} args={[undefined,bark,arches.length*10]}><coneGeometry args={[.42,1.5,5]}/></instancedMesh>
+  <instancedMesh ref={cords} args={[undefined,undefined,lights]}><cylinderGeometry args={[.025,.025,2.1,4]}/><meshStandardMaterial color="#3d3226"/></instancedMesh>
+  <instancedMesh ref={bulbs} args={[undefined,lamp,lights]}><boxGeometry args={[.46,.58,.46]}/></instancedMesh>
+  <instancedMesh ref={caps} args={[undefined,undefined,lights]}><coneGeometry args={[.44,.36,4]}/><meshStandardMaterial color="#8a6a45"/></instancedMesh>
+ </>;
+}
 export function Arches({game,low}:{game:Game;low:boolean}){
  const obstacles=game.layout.obstacles;
  const arches=useMemo(()=>archLayout(obstacles),[obstacles]),gates=useMemo(gateLayout,[]),boughs=useMemo(()=>arches.map(boughGeometry),[arches]);
@@ -25,8 +64,10 @@ export function Arches({game,low}:{game:Game;low:boolean}){
  const mesh=useRef<THREE.InstancedMesh>(null);useLayoutEffect(()=>{const m=mesh.current!,o=new THREE.Object3D(),c=new THREE.Color();puffs.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,i*1.9,0);o.scale.set(p.sx,p.sx*p.sy,p.sx);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(p.c));});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();},[puffs]);
  useFrame(()=>{const w=weatherForWorld(game);halo.opacity=.04+Math.max(skyGradient(w).night,atmosphereForWorld(game).glow,w.overcast*.6)*.12;});
  return <><instancedMesh ref={mesh} args={[undefined,undefined,Math.max(1,puffs.length)]} frustumCulled={false} receiveShadow><icosahedronGeometry args={[.5,0]}/><meshLambertMaterial emissive="#2a1a22" emissiveIntensity={.25}/></instancedMesh>
-  {arches.map((arch,i)=><group key={i}>{[arch.a,arch.b].map((t,j)=><group key={j} position={[t.x,t.y,t.z]}><mesh position={[0,4.3,0]} material={bark} castShadow receiveShadow><cylinderGeometry args={[.62,1.02,8.6,9]}/></mesh>{[0,1,2,3,4].map(k=><mesh key={k} position={[Math.cos(k*1.26)*.85,.35,Math.sin(k*1.26)*.85]} rotation={[Math.sin(k*1.26)*.7,0,-Math.cos(k*1.26)*.7]} material={bark}><coneGeometry args={[.42,1.5,5]}/></mesh>)}</group>)}
+  <ArchWood arches={arches} bark={bark} lamp={lamp}/>
+  {arches.map((arch,i)=><group key={i}>
    <mesh geometry={boughs[i]} material={bark} castShadow/>
-   {arch.lanterns.map((l,j)=><group key={j} position={[l.x,l.y,l.z]}><mesh position={[0,1.15,0]}><cylinderGeometry args={[.025,.025,2.1,4]}/><meshStandardMaterial color="#3d3226"/></mesh><mesh material={lamp}><boxGeometry args={[.46,.58,.46]}/></mesh><mesh position={[0,.42,0]}><coneGeometry args={[.44,.36,4]}/><meshStandardMaterial color="#8a6a45"/></mesh><mesh material={halo}><icosahedronGeometry args={[.75,2]}/></mesh></group>)}</group>)}
+   {arch.lanterns.map((l,j)=><mesh key={j} position={[l.x,l.y,l.z]} material={halo}><icosahedronGeometry args={[.75,2]}/></mesh>)}
+  </group>)}
   {gates.map((g,i)=><group key={i} position={[g.x,g.y,g.z]} rotation={[0,g.yaw,0]}>{[-1,1].map(side=><group key={side} position={[side*GATE_HALF_WIDTH,0,0]}><mesh position={[0,1.7,0]} material={stone} castShadow receiveShadow><cylinderGeometry args={[.27,.33,3.4,7]}/></mesh><mesh position={[0,.18,0]} material={stone}><cylinderGeometry args={[.45,.5,.36,7]}/></mesh></group>)}<mesh position={[0,3.4,0]} material={stone} castShadow><torusGeometry args={[GATE_HALF_WIDTH,.3,6,18,Math.PI]}/></mesh></group>)}</>;
 }

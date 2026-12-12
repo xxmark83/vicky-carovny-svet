@@ -58,7 +58,6 @@ export function volumeLight(samples:number){
  function update(game:Game,camera:Camera,dt:number){
   const w=weatherForWorld(game),air=lightWeather(game);
   const inverse=camera.projectionMatrixInverse.elements;
-  camera.updateMatrixWorld();
   const basis=camera.matrixWorld;
   origin.value.copy(camera.position);
   // Local ground reference keeps the fog bank at the feet of a climbing player.

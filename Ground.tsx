@@ -57,7 +57,6 @@ export function Ground({materials}:{materials:Record<'grass'|'earth',THREE.Mater
  const material=useMemo(()=>{const m=materials.grass.clone();m.vertexColors=true;return m;},[materials]);
  useEffect(()=>()=>{chunks.forEach(c=>c.geometry.dispose());material.dispose();},[chunks,material]);
  useFrame(({camera,scene})=>{
-  camera.updateMatrixWorld();
   update(camera,scene.fog instanceof THREE.Fog?scene.fog.far:Infinity,group.current!.children);
  });
  return <group ref={group}>{chunks.map(c=><mesh key={c.key} geometry={c.geometry} material={material} receiveShadow/>)}</group>;

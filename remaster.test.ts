@@ -1615,3 +1615,93 @@ test('Shrub batches preserve tiny cells, depth culling, stationary buffers and l
  const replacement=new InstancedMesh(new BoxGeometry(),undefined,4);
  grove.update(camera,220,replacement,far);assert.equal(replacement.count,2);
 });
+
+import {Scene as WorkScene} from 'three';
+import {pausedFrame,renderSceneOnce} from './renderWork.ts';
+import {cameraFraction} from './game.ts';
+
+test('render work shares a single scene update across cameras and restores auto update after failure',()=>{
+ const scene=new WorkScene(),piece=new Mesh(new BoxGeometry());
+ scene.add(piece);
+ let visits=0;
+ const update=piece.updateMatrixWorld.bind(piece);
+ piece.updateMatrixWorld=(force)=>{visits++;update(force);};
+ piece.position.x=8;
+ renderSceneOnce(scene,()=>{
+  for(let camera=0;camera<3;camera++){
+   if(scene.matrixWorldAutoUpdate)scene.updateMatrixWorld();
+   assert.equal(piece.matrixWorld.elements[12],8);
+  }
+ });
+ assert.equal(visits,1);
+ assert.ok(scene.matrixWorldAutoUpdate);
+ piece.position.x=9;
+ assert.throws(()=>renderSceneOnce(scene,()=>{throw new Error('test');}),/test/);
+ assert.equal(piece.matrixWorld.elements[12],9);
+ assert.equal(visits,2);
+ assert.ok(scene.matrixWorldAutoUpdate);
+ scene.matrixWorldAutoUpdate=false;
+ renderSceneOnce(scene,()=>assert.equal(scene.matrixWorldAutoUpdate,false));
+ assert.equal(visits,2);
+ assert.equal(scene.matrixWorldAutoUpdate,false);
+});
+
+test('render work pauses only after a frame, redraws when resized or reconfigured and resumes immediately',()=>{
+ const reuse=pausedFrame(),view={},another={};
+ assert.equal(reuse(true,view,800,450),false);
+ for(let i=0;i<1000;i++)assert.equal(reuse(true,view,800,450),true);
+ assert.equal(reuse(true,view,450,800),false);
+ assert.equal(reuse(true,another,450,800),false);
+ assert.equal(reuse(true,another,450,800),true);
+ assert.equal(reuse(false,another,450,800),false);
+ assert.equal(reuse(false,another,450,800),false);
+ assert.equal(reuse(true,another,450,800),false);
+});
+
+test('camera grid matches the full obstacle scan in both worlds and both orientations',()=>{
+ const rng=random(339);
+ for(const level of ['forest','desert'] as const){
+  const game=new Game(undefined,level);
+  let clipped=0,clear=0;
+  for(let i=0;i<1200;i++){
+   const all=game.layout.obstacles,o=all[i%4===0?all.length-1:Math.floor(rng()*all.length)];
+   const a=rng()*Math.PI*2,back=i%2?7.2:5.85,shoulder=i%2?-.85:1.05;
+   const vx=Math.sin(a)*back+Math.cos(a)*shoulder,vz=Math.cos(a)*back-Math.sin(a)*shoulder;
+   const x=o.x-vx*.5+(rng()-.5)*8,z=o.z-vz*.5+(rng()-.5)*8;
+   game.player.x=x;game.player.z=z;
+   const h=game.floor(game.player),up=i%2?3.95:3.1;
+   let expected=1;
+   for(const candidate of all){
+    const t=((candidate.x-x)*vx+(candidate.z-z)*vz)/(back*back+shoulder*shoulder);
+    if(t<=0||t>1)continue;
+    if(Math.hypot(candidate.x-x-vx*t,candidate.z-z-vz*t)<candidate.radius+.65&&h+up*t<game.floor(candidate)+candidate.height)
+     expected=Math.min(expected,Math.max(.4,t-.8/back));
+   }
+   assert.equal(cameraFraction(game,vx,vz,back,shoulder,h,up),expected);
+   if(expected<1)clipped++;else clear++;
+  }
+  assert.ok(clipped>10&&clear>10);
+ }
+});
+
+import {outsideCorridor} from './forestBatch.ts';
+
+test('forest shortcut preserves the camera corridor, geometry extent, wind margin and long shots',()=>{
+ const geometry=new BoxGeometry(2,8,2).translate(0,4,0);
+ const camera=new PerspectiveCamera(55,1.6,.1,1050);
+ camera.updateMatrixWorld();
+ const near=new InstancedMesh(geometry,undefined,2),far=new InstancedMesh(geometry,undefined,2);
+ const draw=forestBatch([{p:[0,0,-55],s:[1,2,1],c:'#ffffff'}],geometry);
+ const clearance=draw(camera,near,far,false,false);
+ assert.equal(near.count,0);
+ assert.equal(far.count,1);
+ assert.ok(clearance<=55-1-1);
+ assert.ok(outsideCorridor(clearance,8));
+ assert.equal(outsideCorridor(clearance,58),false);
+ assert.equal(outsideCorridor(2.86,0),false);
+ assert.equal(outsideCorridor(1.05*8+2.86,8),false);
+ assert.equal(draw(camera,near,far,false,false),clearance);
+ camera.position.z=-40;camera.updateMatrixWorld();draw(camera,near,far,false,false);
+ assert.equal(far.count,0);
+ assert.equal(near.count,1);
+});

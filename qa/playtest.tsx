@@ -10,10 +10,17 @@ import {dialogue,voiceURL} from '../dialogue';
 import type {Input} from '../game';
 import {CASTLE,CASCADES,BRIDGE} from '../valleyLayout';
 import {CAVE} from '../adventure';
+import {trackFrames} from './frameAudit';
+const audit=new URLSearchParams(location.search).get('audit');
+if(audit)trackFrames();
 import {trackGeometry} from './geometryAudit';
 if(new URLSearchParams(location.search).has('geometry'))trackGeometry();
 function Review(){
- const [g,setGame]=useState(()=>new Game()),[low,setLow]=useState(false),[,refresh]=useState(0),[error,setError]=useState('');const input=useRef<Input>({x:0,z:0,attack:false,jump:false,magic:false,interact:false});
+ const [g,setGame]=useState(()=>{
+  const g=new Game(undefined,audit==='desert'?'desert':'forest');
+  if(audit){g.mode='playing';g.invulnerable=100000;}
+  return g;
+ }),[low,setLow]=useState(false),[,refresh]=useState(0),[error,setError]=useState('');const input=useRef<Input>({x:0,z:0,attack:false,jump:false,magic:false,interact:false});
  useEffect(()=>{const t=setInterval(()=>refresh(n=>n+1),500);return()=>clearInterval(t);},[]);
  // The current game is reachable from the console, so a reviewer can set the clock: qa.elapsed=200.
  useEffect(()=>{Object.assign(window,{qa:g,qaInput:input.current,dialogue,voiceURL,synthesizeEffect,foxPhrase,phraseStep,ringAt});},[g]);
