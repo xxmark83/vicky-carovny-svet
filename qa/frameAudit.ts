@@ -1,5 +1,6 @@
 // Compiled only into qa/playtest.html (VICKY_LAB=1). Draw calls are counted
 // at the backend, after pass selection, material overrides and frustum checks.
+import {capture} from '../profileCapture';
 import {addEffect,addAfterEffect} from '@react-three/fiber';
 import {Clock,Object3D} from 'three';
 import {WebGPURenderer} from 'three/webgpu';
@@ -14,7 +15,8 @@ export function trackFrames(){
  // Never reset the generator used by Three.MathUtils.generateUUID.
  // Scope seeding to synchronous gameplay, outside node/material creation.
  Clock.prototype.getDelta=function(){
-  const dt=current&&current.index<current.warm?1/10:1/60;
+  // Neither shader compilation nor the CDP round trip may advance the camera.
+  const dt=!current?0:current.index<current.warm?1/10:1/60;
   this.elapsedTime=current?current.t+current.index/60:0;
   return dt;
  };
@@ -23,6 +25,7 @@ export function trackFrames(){
  let renderer:any,frame:any,detail:any,pass:any,start=0,last=0;
  const queue:any[]=[];
  const results:any[]=[];
+ let probe:ReturnType<typeof capture>|undefined;
  let pending:any=null;
  let current:any;
  function prepare(target:any){
@@ -50,6 +53,9 @@ export function trackFrames(){
   const scene=renderer._renderScene;
   renderer._renderScene=function(root:any,camera:any,...rest:any[]){
    const previous=pass;
+   if(current&&root.isScene&&camera.isPerspectiveCamera&&camera.layers.mask===1){
+    current.camera=[...camera.matrixWorld.elements,...camera.projectionMatrix.elements];
+   }
    if(detail){
     const rt=renderer.getRenderTarget();
     const kind=!root.isScene?'post':camera.isOrthographicCamera?'shadow':
@@ -103,6 +109,9 @@ export function trackFrames(){
  // Install the expensive CPU counters for one frame only.
  function startDetail(){
   detail={large:[],passes:[],localMatrices:0,worldVisits:0};
+  const sample=detail;
+  probe=capture(renderer,()=>{},times=>{sample.timestampPairs=times;});
+  probe.start();
   Object3D.prototype.updateMatrix=function(){detail.localMatrices++;return local.call(this);};
   Object3D.prototype.updateMatrixWorld=function(force){detail.worldVisits++;return world.call(this,force);};
  }
@@ -113,6 +122,7 @@ export function trackFrames(){
    delete p.unique;delete p.seen;delete p.sides;
    p.buckets=Object.entries(p.buckets).sort((a:any,b:any)=>b[1].calls-a[1].calls);
   }
+  detail.profile=probe?.stop().stats;
   current.audit=detail;detail=null;
  }
  function enter(g:Game,request:any){
@@ -182,7 +192,8 @@ export function trackFrames(){
    current.backend=canvas.dataset.renderer;
    const device=renderer.backend.device;
    current.adapter=device?.adapterInfo?.description||device?.adapterInfo?.architecture||null;
-   current.timestamp=canvas.dataset.timestamp??'no';
+   probe?.dispose();probe=undefined;
+   current.timestamp=device?.features.has('timestamp-query')?'yes':'no';
    current.startup={firstFrameMs:Number(canvas.dataset.firstFrameMs),warmupMs:Number(canvas.dataset.compileMs)||null};
    current.width=canvas.width;current.height=canvas.height;
    current.geometries=renderer.info.memory.geometries;

@@ -13,12 +13,12 @@ export type FrameCapture=ReturnType<typeof fresh>;
 // Local, reversible r180 adapters. Do not patch browser or Three prototypes.
 // Keep opaque internals confined to this opt-in module.
 type Method=(...args:any[])=>any;
-export function capture(renderer:WebGPURenderer,visit:(object:any,pass:string,cam:any,material:any,ro:any)=>void){
+export function capture(renderer:WebGPURenderer,visit:(object:any,pass:string,cam:any,material:any,ro:any)=>void,onTiming?:(times:Timings)=>void){
  const backend=renderer.backend as any;
  const device=backend.device as GPUDevice|undefined;
  const undo:Array<()=>void>=[];
  let enabled=false,reading:Timings|null=null,tick=0;
- const timer=backend.trackTimestamp?undefined:gpuTimer(device,s=>{reading=s;});
+ const timer=backend.trackTimestamp?undefined:gpuTimer(device,s=>{reading=s;onTiming?.(s);});
  let stats=fresh(),pass:Pass|undefined,camera:any,lastMat=-1;
  const objects=new Set<number>();
  function tap(target:any,key:string,wrap:(method:Method)=>Method){
