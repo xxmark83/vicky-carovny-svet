@@ -10,7 +10,9 @@ export function trackFrames(){
  // Fixed animation clock and seed in this disposable lab tab only. Real
  // frame intervals below still come from requestAnimationFrame.
  let seed=339;
- Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ // Never reset the generator used by Three.MathUtils.generateUUID.
+ // Scope seeding to synchronous gameplay, outside node/material creation.
  Clock.prototype.getDelta=function(){
   const dt=current&&current.index<current.warm?1/10:1/60;
   this.elapsedTime=current?current.t+current.index/60:0;
@@ -146,6 +148,9 @@ export function trackFrames(){
   const info=renderer.info.render;
   frame={uploads:0,bytes:0,textureWrites:0,ms:last?stamp-last:0,compute:0,stamp,token:info.calls};
   last=stamp;start=performance.now();
+  const original=Math.random;
+  try{
+  Math.random=random;
   if(current.walk||current.name==='combat'||current.name==='burst'){
    const action=current.name==='combat';
    lab.simulate(1/60,{x:0,z:current.walk?-1:0,jump:false,attack:action,attackTap:action&&current.index===0,magic:action&&current.index===2,interact:false});
@@ -157,6 +162,7 @@ export function trackFrames(){
    const u=current.index/(current.warm+current.count);
    g.player.z=12-290*u;g.player.y=g.flightPlane-g.floor(g.player);
   }
+  }finally{Math.random=original;}
   frame.particles=g.particles.length;
  });
  addAfterEffect(()=>{
