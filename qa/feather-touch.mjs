@@ -54,7 +54,20 @@ try{
  await key('Escape');await wait("!!document.querySelector('.mode-playing')");
  await size(812,375);await tap('.interact');
  await wait("document.querySelector('.interact')?.textContent.includes('Přeskočit')");
- await snap('opakovanie');await tap('.interact');
+ await snap('opakovanie');
+ const clear=await run(`(()=>{
+  const line=document.querySelector('.reunion-line'),text=line.querySelector('span');
+  const box=line.getBoundingClientRect();
+  const saved=text.textContent;
+  text.textContent='Jsou zase spolu! Vlku, to zlaté pírko je pro tebe.';
+  const expanded=line.getBoundingClientRect();
+  const fits=expanded.bottom<innerHeight-110&&expanded.right<innerWidth*.37&&text.scrollHeight<=text.clientHeight+1;
+  text.textContent=saved;
+  return box.right<innerWidth*.37&&fits;
+ })()`);
+ assert.ok(clear,'Caption must leave the middle of the pond clear, even with the long final line');
+ console.log('Both landscape caption lengths fit beside the camera subject');
+ await tap('.interact');
  await wait("document.querySelector('.interact')?.textContent.includes('Přehrát')");
  console.log('Touch replay and skip in landscape, map shows the reward');
  assert.deepEqual(errors,[]);console.log('No browser errors.');

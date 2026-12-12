@@ -212,3 +212,12 @@
 @media(pointer:coarse),(max-width:760px){.wolf-song kbd{display:none}}
 @media(max-width:600px) and (orientation:portrait){.wolf-song{bottom:max(164px,calc(env(safe-area-inset-bottom) + 150px));font-size:13px}}
 @media(max-height:500px) and (orientation:landscape){.wolf-song{bottom:68px;font-size:12px;min-height:39px;padding:6px 12px}}
+/* Leave the ducklings' close-up clear on short landscape screens. */
+@media(orientation:landscape) and (max-height:560px){
+ .app .game-message.gift-line.reunion-line{
+  top:max(59px,calc(env(safe-area-inset-top) + 52px));left:max(12px,env(safe-area-inset-left));
+  transform:none;max-width:min(29vw,280px);padding:7px 10px;font-size:12px;
+  align-items:flex-start;text-align:left;overflow-wrap:anywhere;pointer-events:none
+ }
+ .app .game-message.reunion-line>span{display:block;-webkit-line-clamp:unset;overflow:visible}
+}
