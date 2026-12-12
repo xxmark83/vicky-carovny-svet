@@ -6,12 +6,24 @@ import {volumeLight} from './VolumeLight';
 import {sampleCount} from './mist';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {Color,MathUtils} from 'three';
+import {Color,MathUtils,REVISION} from 'three';
 import {PostProcessing} from 'three/webgpu';
 import type {WebGPURenderer} from 'three/webgpu';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {dot,mix,pass,perspectiveDepthToViewZ,screenUV,smoothstep,uniform,vec2,vec3,vec4} from 'three/tsl';
 import type {Game} from './game';
+
+// r180 BloomNode.dispose releases the eleven targets but leaves its own
+// filter materials registered. They are private to this chain, never shared.
+function disposeBloom(halo:ReturnType<typeof bloom>){
+ halo.dispose();
+ if(REVISION!=='180')return;
+ type Owned={dispose():void};
+ const node=halo as unknown as {_highPassFilterMaterial?:Owned;_compositeMaterial?:Owned;_separableBlurMaterials?:Owned[]};
+ node._highPassFilterMaterial?.dispose();
+ node._compositeMaterial?.dispose();
+ node._separableBlurMaterials?.forEach(material=>material.dispose());
+}
 
 // r180 calls its render pipeline PostProcessing. Reuse the scene depth texture for aerial perspective.
 export function CinematicFinish({game,engine,profile,strength,detailedCast,onReady}:{engine:Engine;detailedCast:boolean;game:Game;profile:Profile;strength:number;onReady:(backend:string)=>void}){
@@ -69,13 +81,14 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
   return {scenePass,halo,output,air,density,mist};
  },[renderer,scene,camera,enabled,steps,native,profile]);
- useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();chain?.halo.dispose();chain?.scenePass.dispose();},[chain]);
+ useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();if(chain)disposeBloom(chain.halo);chain?.scenePass.dispose();},[chain]);
  useEffect(()=>{
   const autoReset=renderer.info.autoReset;
   renderer.info.autoReset=false;
   return ()=>{renderer.info.autoReset=autoReset;};
  },[renderer]);
  useFrame((_,dt)=>{
+  if(document.hidden)return;
   const data=renderer.domElement.dataset;
   if(warming.current==='cold'&&data.renderer==='WebGPU'){
    warming.current='busy';

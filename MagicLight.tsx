@@ -69,7 +69,7 @@ export function MagicLight({game,count,reduced}:{game:Game;count:number;reduced:
   }
   const glow=game.inCave?1:atmosphereForWorld(game).glow;
   swarm.sprite.visible=!airborne&&game.mode!=='building';
-  if(swarm.sprite.visible){
+  if(swarm.sprite.visible&&!document.hidden){
    swarm.center.value.set(player.x,game.floor(player),player.z);
    swarm.time.value=t;
    swarm.glow.value=T.MathUtils.damp(swarm.glow.value,glow,2,dt);

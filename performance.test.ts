@@ -34,3 +34,20 @@ test('uniform transfers are bit exact and bounded across remounts, offsets, sign
  binding.buffer=new Float32Array(1024);upload(binding);assert.ok(target.words.every(v=>v===0));
  const was=calls;target.usage=136;upload(binding);upload(binding);assert.equal(calls,was+2);
 });
+
+import {InstancedMesh,Matrix4,BoxGeometry} from 'three';
+import {refreshCasterBounds,publishBatch} from './instanceWork.ts';
+
+test('empty effects reactivate and moving instance bounds retain the vertex wind margin',()=>{
+ const mesh=new InstancedMesh(new BoxGeometry(),undefined,3);
+ const old=mesh.instanceMatrix.version;
+ publishBatch(mesh,0);
+ assert.equal(mesh.visible,false);assert.equal(mesh.instanceMatrix.version,old);
+ mesh.setMatrixAt(0,new Matrix4().makeTranslation(3,10,-10));
+ publishBatch(mesh,1);refreshCasterBounds(mesh);
+ assert.equal(mesh.visible,true);assert.equal(mesh.count,1);
+ assert.ok(mesh.boundingSphere!.radius>1.8);
+ assert.equal(mesh.boundingSphere!.center.x,3);
+ mesh.setMatrixAt(0,new Matrix4().makeTranslation(-115,0,0));
+ refreshCasterBounds(mesh);assert.equal(mesh.boundingSphere!.center.x,-115);
+});

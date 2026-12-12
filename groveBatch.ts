@@ -1,3 +1,4 @@
+import {refreshCasterBounds} from './instanceWork';
 import {Color,Frustum,Matrix4,Object3D,Sphere,Vector3} from 'three';
 import type {Camera,InstancedMesh} from 'three';
 import type {WorldChunk} from './world';
@@ -36,6 +37,7 @@ export function groveBatch(chunks:WorldChunk[]){
   }
   mesh.count=n;mesh.visible=n>0;
   if(n){
+   refreshCasterBounds(mesh);
    mesh.instanceMatrix.needsUpdate=true;
    mesh.instanceColor!.needsUpdate=true;
   }

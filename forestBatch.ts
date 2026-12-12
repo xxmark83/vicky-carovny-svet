@@ -1,3 +1,4 @@
+import {refreshCasterBounds} from './instanceWork';
 import * as T from 'three';
 import type {Block} from './world';
 
@@ -40,6 +41,7 @@ export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
   }
   mesh.count=count;mesh.visible=count!==0;
   if(count){
+   if(tier!==1)refreshCasterBounds(mesh);
    mesh.instanceMatrix.needsUpdate=true;
    mesh.instanceColor!.needsUpdate=true;
   }
