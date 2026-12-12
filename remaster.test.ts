@@ -1032,3 +1032,59 @@ test('Feather characters and willow batches shrink on mobile and have finite bou
  }
  assert.ok(totals[0]<270000&&totals[1]<totals[0]*.63,JSON.stringify(totals));
 });
+
+import {InstancedMesh} from 'three';
+import {forestBatch,forestTier} from './forestBatch.ts';
+import {leafShadows,sunWindow} from './canopyLight.ts';
+
+test('forest canopy has a deterministic tile, fades under cloud and disappears in rain',()=>{
+ const a=leafShadows();
+ assert.deepEqual(a,leafShadows());assert.equal(a.length,256*256);
+ assert.ok(a.filter(v=>v>210).length>4000);
+ assert.ok(a.filter(v=>v<80).length>3000);
+ assert.equal(sunWindow(1,0,0),1);assert.equal(sunWindow(.1,0,0),0);
+ assert.equal(sunWindow(.9,.2,1),0);
+ assert.ok(sunWindow(.84,.9,0)<sunWindow(.84,.1,0));
+ for(let d=0;d<=100;d++)for(let c=0;c<=100;c++){
+  const value=sunWindow(d*.01,c*.01,.35);
+  assert.ok(value>=0&&value<=1);
+ }
+});
+
+test('forest LOD keeps near offscreen casters, guards transitions and retains long views in flight',()=>{
+ for(const low of [false,true]){
+  const edge=low?26:44;
+  assert.equal(forestTier(edge-1,low,0,false,false),2);
+  assert.equal(forestTier(edge+1,low,2,true,false),2);
+  assert.equal(forestTier(edge+4,low,2,true,false),1);
+  assert.equal(forestTier(edge+1,low,1,true,false),1);
+  assert.equal(forestTier(200,low,0,false,false),0);
+  assert.equal(forestTier(320,low,0,true,false),0);
+  assert.equal(forestTier(320,low,0,true,true),1);
+  assert.equal(forestTier(800,low,0,true,true),0);
+ }
+});
+
+test('forest instance compaction follows the camera without stale matrices or duplicate crowns',()=>{
+ const z=[-9,11,-65,72,-300],draw=forestBatch(z.map((depth,i)=>({
+  p:[0,0,depth],s:[1,1,1],c:i===2?'#fe344a':'#ffe6c9'
+ })));
+ const near=new InstancedMesh(undefined,undefined,z.length),far=new InstancedMesh(undefined,undefined,z.length);
+ const camera=new PerspectiveCamera(55,1.5,.1,1050);
+ camera.position.y=4.5;
+ const values=(m:InstancedMesh)=>Array.from({length:m.count},(_,i)=>{
+  const mat=new Matrix4();m.getMatrixAt(i,mat);return mat.elements[14];
+ });
+ for(let i=0;i<1000;i++){
+  const back=i%2===1,air=i%3===0;
+  camera.rotation.y=back?Math.PI:0;camera.updateMatrixWorld();
+  draw(camera,near,far,true,air);
+  assert.deepEqual(values(near),[-9,11]);
+  assert.deepEqual(values(far),back?[72]:air?[-65,-300]:[-65]);
+  const rev=far.instanceMatrix.version;draw(camera,near,far,true,air);
+  assert.equal(far.instanceMatrix.version,rev);
+ }
+ camera.rotation.y=0;camera.position.z=-180;camera.updateMatrixWorld();draw(camera,near,far,true,false);
+ assert.equal(near.visible,false);assert.equal(near.count,0);
+ assert.deepEqual(values(far),[-300]);
+});

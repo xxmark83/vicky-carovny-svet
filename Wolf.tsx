@@ -1,3 +1,4 @@
+import {usePartyWear} from './partyWear';
 import {goldenFeather} from './DuckFamily';
 import {glades,listen,shortest} from './wolfSong';
 import {useParty} from './partyModels';
@@ -20,6 +21,7 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
  const feather=useRef<THREE.Group>(null),keepsake=useMemo(()=>goldenFeather(),[]);
  useEffect(()=>()=>keepsake.dispose(),[keepsake]);
  const actor=useParty('wolf');
+ usePartyWear(actor,game,low);
  const badge=useRef<THREE.Group>(null),brooch=useRef<THREE.Group>(null);
  const legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),paws=useRef<(THREE.Group|null)[]>([]),ears=useRef<(THREE.Group|null)[]>([]),eyes=useRef<(THREE.Group|null)[]>([]);
  const previous=useRef({x:game.wolf.x,z:game.wolf.z}),gait=useRef(0),pace=useRef(0);

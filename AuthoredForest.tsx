@@ -15,7 +15,7 @@ import {groundHeight as height} from './terrain';
 import {CHERRY_TREES} from './forestPlaces';
 import {SCENES} from './adventure';
 import type {Block} from './world';
-import {Cubes} from './Voxel';
+import {forestBatch} from './forestBatch';
 import type {Game} from './game';
 
 type Asset={near:THREE.BufferGeometry;far:THREE.BufferGeometry};
@@ -44,9 +44,18 @@ function layeredRock():Asset{
  parts.forEach(g=>g.dispose());
  return {near,far:near};
 }
-function TreeCell({blocks,asset,material,low}:{blocks:Block[];asset:Asset;material:THREE.Material;low:boolean}){const group=useRef<THREE.Group>(null),near=useRef<THREE.Group>(null),far=useRef<THREE.Group>(null);const center=useMemo(()=>{const b=blocks[0];return new THREE.Vector3(b.p[0],b.p[1]+4,b.p[2]);},[blocks]);
- useFrame(({camera})=>{const d=camera.position.distanceTo(center);group.current!.visible=d<(camera.position.y>115?600:255);near.current!.visible=d<(low?40:72);far.current!.visible=!near.current!.visible;});
- return <group ref={group}><group ref={near}><MirrorSource><Cubes blocks={blocks} geometry={asset.near} material={material}/></MirrorSource></group><group ref={far}><Cubes blocks={blocks} geometry={asset.far} material={material} castShadow={false}/></group></group>;
+function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;material:THREE.Material;low:boolean;game:Game}){
+ const near=useRef<THREE.InstancedMesh>(null),far=useRef<THREE.InstancedMesh>(null);
+ const update=useMemo(()=>forestBatch(blocks),[blocks,asset,material,low]);
+ useFrame(({camera})=>{
+  camera.updateMatrixWorld();
+  update(camera,near.current!,far.current!,low,game.mode==='intro'||game.flying||game.landing||camera.position.y>115);
+ });
+ // Batches change membership. Their bind-time bounds are not suitable for culling.
+ return <><MirrorSource><instancedMesh ref={near} args={[asset.near,material,blocks.length]}
+  frustumCulled={false} castShadow receiveShadow/></MirrorSource>
+  <instancedMesh ref={far} args={[asset.far,material,blocks.length]} frustumCulled={false} receiveShadow/>
+ </>;
 }
 export const AuthoredForest=memo(function AuthoredForest({game,material,low}:{game:Game;material:MeshStandardNodeMaterial;low:boolean}){
  const [assets,setAssets]=useState<Asset[]>(),fallback=useMemo(fallbackAsset,[]),strata=useMemo(layeredRock,[]);
@@ -66,9 +75,9 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low}:{ga
  useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
  const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [i,o] of OBSTACLES.entries()){
  if(o.kind==='rock'&&distance(o,forestPoint({x:17,z:-52}))<.01)continue;const theme=SCENES.findIndex(p=>distance(p,o)<p.r+9),kind=o.kind==='rock'?(o.z>=BRIDGE.z&&pathDistance(o)<23?4:3):theme===7||CHERRY_TREES.some(p=>distance(p,o)<.1)?2:theme===1||theme===4?1:0;
- const key=`${Math.floor(o.x/40)}:${Math.floor(o.z/40)}:${kind}`,h=o.height*(o.variant===2?.7:1),wide=.83+(i%5)*.07;
+ const key=String(kind),h=o.height*(o.variant===2?.7:1),wide=.83+(i%5)*.07;
  if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide,h/8.4,wide],c:i%3?'#ffffff':'#e6edc9',r:i*2.399});
  }return [...cells.entries()];},[]);
  // game is an explicit lifecycle boundary; saved coordinates/colliders remain authoritative.
- return <group visible={!game.desert}>{chunks.map(([key,c])=><TreeCell key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={treeMaterial} low={low}/>)}</group>;
+ return <group visible={!game.desert}>{chunks.map(([key,c])=><TreeBatch game={game} key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={treeMaterial} low={low}/>)}</group>;
 });

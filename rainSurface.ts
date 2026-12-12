@@ -1,3 +1,4 @@
+import type {CanopyLight} from './canopyLight';
 import {MeshStandardNodeMaterial} from 'three/webgpu';
 import {dot,floor,fract,materialColor,normalView,positionView,positionViewDirection,positionWorld,
  float,sin,smoothstep,uniform,vec2,vec3} from 'three/tsl';
@@ -20,7 +21,7 @@ export function rainRipples(clock:Node){
 
 // A shallow film collects between raised stones. Sky colour is approximated;
 // the expensive mirrored view is reserved for the nearest visible pond.
-export function wetStone(low:boolean){
+export function wetStone(low:boolean,canopyLight:CanopyLight){
  const grain=surfaceDetail('stone');
  const wet=uniform(0),time=uniform(0),light=uniform(1);
  const src=grain.material;
@@ -34,7 +35,7 @@ export function wetStone(low:boolean){
  const grazing=dot(normalView,positionViewDirection).abs().oneMinus().max(0).pow(2);
  const rim=grazing.mul(.54).add(.11).mul(pool);
  const gleam=low?rim:rim.add(rainRipples(time).mul(.85).mul(pool));
- material.colorNode=materialColor.rgb.mul(pool.mul(.44).oneMinus());
+ material.colorNode=materialColor.rgb.mul(pool.mul(.44).oneMinus()).mul(canopyLight.shade);
  material.roughnessNode=pool.mul(.35).add(wet.mul(.47)).oneMinus().mul(.95);
  material.emissiveNode=vec3(.39,.65,.85).mul(gleam).mul(light);
  return {material,wet,time,light,dispose(){material.dispose();grain.dispose();}};

@@ -53,11 +53,11 @@ export function SunShafts({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
  useEffect(()=>()=>{material.map?.dispose();material.dispose();},[material]);
  useFrame(({camera})=>{
   const m=mesh.current!,w=weatherForWorld(game);
-  const strength=(calm?.085:.26)*(1+skyGradient(w).dusk*.9)*(1-w.overcast*.92)*Math.max(0,w.daylight-.15)*(1-atmosphereForWorld(game).rain);
+  const strength=(calm?.085:.34)*(1+skyGradient(w).dusk*.9)*(1-w.overcast*.92)*Math.max(0,w.daylight-.15)*(1-atmosphereForWorld(game).rain);
   m.visible=strength>.003&&!game.flying&&game.mode!=='building';
   if(!m.visible)return;
-  material.opacity=strength;material.color.set(w.sun);
-  sun.set(w.sunX,w.sunY,w.sunZ).normalize();
+  material.opacity=strength;material.color.set(w.sun).lerp(new THREE.Color("#ffd27a"),.59);
+  sun.set(w.sunX,w.sunY,w.sunZ+10).normalize();
   let n=0;
   function beam(p:{x:number;z:number},fade:number){
    if(fade<=0)return;

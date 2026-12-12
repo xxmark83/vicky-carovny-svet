@@ -1,3 +1,4 @@
+import {usePartyWear} from './partyWear';
 import {bearing,listen,shortest} from './wolfSong';
 import {useParty} from './partyModels';
 import {poseVicky} from './partyMotion';
@@ -39,6 +40,7 @@ function shirtTexture(){
 }
 function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const actor=useParty('vicky');
+ usePartyWear(actor,game,low);
  const tool=useRef<THREE.Group>(null),crown=useRef<THREE.Group>(null);
  const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),left=useRef<THREE.Group>(null),right=useRef<THREE.Group>(null),elbows=useRef<(THREE.Group|null)[]>([]),legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),feet=useRef<(THREE.Group|null)[]>([]),eyes=useRef<THREE.Group>(null),hair=useRef<THREE.Group>(null),tip=useRef<THREE.Group>(null),middle=useRef<THREE.Group>(null),smile=useRef<THREE.Group>(null),surprised=useRef<THREE.Mesh>(null),brows=useRef<(THREE.Group|null)[]>([]),pupils=useRef<(THREE.Group|null)[]>([]),motion=useRef({speed:0,turn:0});const texture=useMemo(shirtTexture,[]);
  useEffect(()=>()=>texture.dispose(),[texture]);

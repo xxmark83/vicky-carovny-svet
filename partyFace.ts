@@ -1,6 +1,6 @@
 import type {MeshStandardMaterial} from 'three';
 import {MeshStandardNodeMaterial} from 'three/webgpu';
-import {materialColor,mix,positionGeometry,smoothstep,uniform,vec2,vec3} from 'three/tsl';
+import {materialColor,mix,normalView,positionViewDirection,sin,positionGeometry,smoothstep,uniform,vec2,vec3} from 'three/tsl';
 
 // The eyelids are drawn on the existing skin in bind coordinates. They move
 // with the head, even when the clip, scale and orientation all change at once.
@@ -28,9 +28,29 @@ export function partyFace(original:MeshStandardMaterial,wolf:boolean){
  const lidColor=mix(shade,vec3(.039,.015,.022),lining);
  const glint=vec2(x.add(.27),y.sub(.21)).length();
  const light=smoothstep(.07,.16,glint).oneMinus().mul(mask).mul(close.oneMinus()).mul(wolf?1.13:.35);
- const skin=materialColor.rgb.add(vec3(light));
- const color=mix(skin,lidColor,mask.mul(cover.max(lining)).mul(smoothstep(0,.15,close)));
+ // An iris reflection plus the soft light scattered through skin and fur.
+ const rim=uniform(.14);
+ const fresnel=normalView.dot(positionViewDirection).abs().oneMinus().clamp().pow(3);
+ const speck=smoothstep(.03,.094,vec2(x.sub(.19),y.add(.23)).length()).oneMinus().mul(mask).mul(close.oneMinus());
+ const lustre=vec3(.84,.95,1).mul(light.mul(1.38).add(speck.mul(.7)));
+ const cheek=wolf?null:smoothstep(.5,1.08,vec2(x.abs().sub(.59),y.add(1.26)).length()).oneMinus().mul(front);
+ const skin=cheek?mix(materialColor.rgb,vec3(1,.25,.16),cheek.mul(.19)):materialColor.rgb;
+ // A scalloped thread and tiny two-tone diamonds follow the moving
+ // hem in bind coordinates, including when the dress flares on landing.
+ let base=skin;
+ if(!wolf){
+  const fabric=smoothstep(.49,.54,p.y).mul(smoothstep(.68,.76,p.y).oneMinus())
+   .mul(smoothstep(.08,.26,materialColor.r.sub(materialColor.g)));
+  const thread=sin(p.x.mul(41).add(p.z.mul(18)));
+  const curve=p.y.sub(.611).sub(thread.mul(.018));
+  const seam=smoothstep(.004,.011,curve.abs()).oneMinus();
+  const drops=smoothstep(.011,.024,curve.sub(.051).abs().add(thread.abs().mul(.047))).oneMinus();
+  base=mix(skin,vec3(1,.62,.129),fabric.mul(seam.max(drops)));
+ }
+ const color=mix(base,lidColor,mask.mul(cover.max(lining)).mul(smoothstep(0,.15,close)));
  material.colorNode=color;
- material.emissiveNode=color.mul(vec3(.19,.17,.16));
- return {material,close,joy};
+ material.roughnessNode=mask.mul(close.oneMinus()).mul(-.51).add(wolf?.86:.72);
+ material.emissiveNode=color.mul(vec3(.155,.146,.17)).add(lustre)
+  .add(vec3(1,.72,.36).mul(fresnel.mul(rim)));
+ return {material,close,joy,rim};
 }

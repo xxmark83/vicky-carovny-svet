@@ -1,6 +1,16 @@
-# Vikoušek a kouzelný svět — 3.30.0
+# Vikoušek a kouzelný svět — 3.31.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.31.0 · Hvězdný plášť
+
+V nastavení zvol **Postavy → Pohádkové**. Ozdoby Vikouška uvidíš zepředu při otočení kamery u pekárny. Zkus pohladit vlka nebo se rozběhnout přes první bránu. Při chůzi, skoku i letu si všimni zlaté výšivky na zádech. Volba **Původní** zůstává k dispozici. Uložení hry, pravidla boje a pohyb se nezměnily.
+
+- Čelenka, spona, stuhy a plášť tvoří jednu vrstvu na stávající kostře postavy. Dva morfovací cíle ovládají pohyb látky podle chůze, deště a letu. Vlk má vlastní vrstvu srsti, která přebírá barvy a váhy kostí z povrchu původního modelu. Po změně kvality se uvolní použité materiály a geometrie. Profil s nižším detailem kreslí 4 760 přidaných trojúhelníků místo 16 088.
+- Světlo pod korunami se promítá na cestu a terén pomocí jednokanálové textury s mipmapami a materiálů TSL. Tato stylizace doplňuje dynamické stíny. V dešti a v noci slábne. Omezení efektů zastaví chvění vzoru.
+- Stromy a skály se vykreslují po druzích a úrovních detailu. Každý kus posuzujeme samostatně podle kamery. Blízké stromy zachováme i za kamerou kvůli stínům a odrazům. Třímetrové pásmo brání přeskakování detailu u hranice. Při letu se dohled zvětšuje.
+- `npm test` zahrnuje 1 000 změn pohledu. `npm run test:assets` nově zkouší také 720 póz obou vrstev včetně rychlé varianty. Pro kontrolu pohybu proti 3.30.0 použij `node --import tsx qa/replay.mjs /cesta/k/verzi-3.30` s nainstalovanými závislostmi v obou verzích.
+- V lokálním sestavení `VICKY_LAB=1 npx vite build` s testovacím Chromium porovnej záběry přes `POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/plast 3102 webgpu ultra joy pair pet step gate fern trail shower night`. Port 3102 patří místnímu serveru sestavení. `CDP_PORT=9365 node qa/trail.mjs /tmp/beh 3102 entrance webgpu 80 party` zaznamená pohlazení, běh, kouzlo a skok. Pro nasazení používej běžné `npm run build` bez laboratoře.
 
 ## Verze 3.30.0 · Pírko a vrbová tůň
 

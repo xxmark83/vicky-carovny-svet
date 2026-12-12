@@ -8,7 +8,7 @@ import {forestTexture} from './forestTextures';
 import type {Block} from './world';
 // Authored framing props follow existing collision-safe banks and paths.
 export function ValleyComposition(){
- const kit=useMemo(()=>{const grain=forestTexture('stone'),wood=forestTexture('planks');return {grain,wood,stone:new THREE.MeshStandardMaterial({map:grain,bumpMap:grain,bumpScale:.12,roughness:.93}),timber:new THREE.MeshStandardMaterial({map:wood,roughness:.86}),rounded:new RoundedBoxGeometry(1,1,1,2,.15),rock:new THREE.IcosahedronGeometry(.7,1)};},[]);useEffect(()=>()=>Object.values(kit).forEach(a=>a.dispose()),[kit]);
+ const kit=useMemo(()=>{const grain=forestTexture('stone'),wood=forestTexture('planks');return {grain,wood,stone:new THREE.MeshStandardMaterial({map:grain,bumpMap:grain,bumpScale:.12,roughness:.93}),timber:new THREE.MeshStandardMaterial({map:wood,roughness:.86}),rounded:new RoundedBoxGeometry(1,1,1,1,.15),rock:new THREE.IcosahedronGeometry(.7,1)};},[]);useEffect(()=>()=>Object.values(kit).forEach(a=>a.dispose()),[kit]);
  const decor=useMemo(()=>{const walls:Block[]=[],fences:Block[]=[],moss:Block[]=[];
  for(let i=1;i<PATH.length;i++){const a=PATH[i-1],b=PATH[i],length=distance(a,b),dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
  if(i%3!==1)continue;for(let d=8;d<length-6;d+=3){const x=a.x+dx*d-dz*5.2,z=a.z+dz*d+dx*5.2,y=groundHeight({x,z});if(SHRINES.some(p=>distance(p,{x,z})<7))continue;walls.push({p:[x,y+.35,z],s:[1.2,.65,1.5],c:'#a0aaa0',r:Math.atan2(dx,dz)});moss.push({p:[x,y+.68,z],s:[1.25,.12,1.5],c:'#81a358',r:Math.atan2(dx,dz)});}

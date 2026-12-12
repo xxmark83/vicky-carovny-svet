@@ -1,3 +1,4 @@
+import type {CanopyLight} from './canopyLight';
 import {wetStone} from './rainSurface';
 import {atmosphereForWorld,weatherForWorld} from './weather';
 import {memo,useEffect,useLayoutEffect,useMemo,useRef} from 'react';
@@ -86,9 +87,9 @@ function Instances({items,geometry,material,slope=false,colors,scale=[1,1,1]}:{i
   items.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.quaternion.identity();if(slope){normal.set(groundHeight({x:p.x-.3,z:p.z})-groundHeight({x:p.x+.3,z:p.z}),.6,groundHeight({x:p.x,z:p.z-.3})-groundHeight({x:p.x,z:p.z+.3})).normalize();o.quaternion.setFromUnitVectors(up,normal);}o.rotateY(p.yaw);o.rotateX(p.pitch??0);o.scale.set(p.size*scale[0],p.size*scale[1],p.size*scale[2]);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);if(colors)mesh.setColorAt(i,color.set(colors[p.kind%colors.length]));});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();
  },[items,slope,colors,scale]);return items.length?<instancedMesh ref={ref} args={[geometry,material,items.length]} receiveShadow/>:null;
 }
-export const ForestLook=memo(function ForestLook({game,low}:{game:Game;low:boolean}){
+export const ForestLook=memo(function ForestLook({game,low,canopyLight}:{game:Game;low:boolean;canopyLight:CanopyLight}){
  const root=useRef<THREE.Group>(null),data=useMemo(()=>forestLookLayout(low),[low]);
- const pavers=useMemo(()=>wetStone(low),[low]);
+ const pavers=useMemo(()=>wetStone(low,canopyLight),[low,canopyLight]);
  useEffect(()=>()=>pavers.dispose(),[pavers]);
  useFrame((_,dt)=>{
   const material=pavers.material;

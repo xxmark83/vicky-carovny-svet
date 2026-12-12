@@ -47,7 +47,7 @@ export function volumeLight(samples:number){
   const gap=smoothstep(.485,.665,field.add(leaves.mul(.4)));
   const weight=sunPatch.mul(smoothstep(4,10,limit))
    .mul(smoothstep(35,59,limit).oneMinus()).mul(smoothstep(3,10,at.y).oneMinus());
-  const patch=mix(vec3(.64,.76,.87),vec3(1.47,1.29,1.045),gap);
+  const patch=mix(vec3(.62,.75,.93),vec3(1.37,1.22,1.045),gap);
   const shaded=vec3(color).mul(mix(vec3(1),patch,weight));
   return mix(tint,shaded,trans).add(beam.mul(glow).mul(lit).mul(forwardScatter));
  }
@@ -65,11 +65,11 @@ export function volumeLight(samples:number){
   sun.value.set(w.sunX,w.sunY,w.sunZ+10).normalize();
   drift.value=(game.mode==='intro'?game.introTime:game.elapsed+game.portalTime)*.009;
   extinction.value=MathUtils.damp(extinction.value,air.falloff,3,Math.min(dt,.1));
-  lit.value=air.sunlight*1.84;
+  lit.value=air.sunlight*2.06;
   sunPatch.value=air.open&&!game.flying?air.sunlight*(1-air.rain):0;
   tint.value.setRGB(.115+w.daylight*.29,.16+w.daylight*.425,.31+w.daylight*.38);
   tint.value.multiplyScalar(1-.17*air.rain);
-  beam.value.set(w.sun);
+  beam.value.set(w.sun).lerp(new Color('#ffc076'),.46);
  }
  return {composite,update,dispose:()=>tile.dispose()};
 }
