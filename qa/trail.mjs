@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {connect} from './chromium.mjs';
-const [dir,port,place='desert',backend='webgpu',length='116']=process.argv.slice(2);
+const [dir,port,place='desert',backend='webgpu',length='116',effect]=process.argv.slice(2);
 const count=Number(length);
+const spellAt=effect==='spell'?16:-1;
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
 await mkdir(dir,{recursive:true});
 const {cdp,run,wait,frame,errors,close}=await connect();
@@ -41,7 +42,7 @@ try{
    last=stamp;
    const move=frame<80;
    const turn=frame>=80&&frame<112?-1:0;
-   sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:false,interact:false});
+   sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
    log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
@@ -60,6 +61,7 @@ try{
  }
  const report=await run('({events,log})');
  assert.ok(Math.abs(report.log[0][2]-report.log.at(-1)[2])>1);
+ if(spellAt>=0)assert.ok(report.events.some(({event})=>event.kind==='magic'),'Spell must actually fire');
  assert.deepEqual(errors,[]);
  await writeFile(dir+'/run.json',JSON.stringify({renderer,...report},null,2));
  const samples=await run(`(async()=>{

@@ -31,7 +31,7 @@ export function Landscape({low,game}:{low:boolean;game:Game}){
    const strata=sin(positionWorld.y.mul(.8).add(sin(positionWorld.x.mul(.13)))).mul(.09).add(grain.mul(.16)).add(.83);
    const mottling=sin(positionWorld.x.mul(.82).add(sin(positionWorld.z.mul(1.63)))).mul(sin(positionWorld.z.mul(.69)));
    const moisture=uniforms.wet.mul(smoothstep(-.9,.65,mottling)).mul(cliff.oneMinus());
-   const grass=materialColor.rgb.mul(vec3(.86,.95,1.02)).mul(mottling.mul(.09).add(.95));
+   const grass=materialColor.rgb.mul(vec3(.69,.88,1.04)).mul(mottling.mul(.17).add(.93));
    m.roughnessNode=moisture.mul(.67).oneMinus();
    m.colorNode=mix(grass.mul(moisture.mul(.26).oneMinus()),vec3(.32,.39,.39).mul(strata),cliff);
   }

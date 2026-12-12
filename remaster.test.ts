@@ -312,3 +312,93 @@ test('the rear paw registers in the front print without leaving a double image',
  for(let i=1;i<g.tracks.length;i++)
   assert.ok(Math.hypot(g.tracks[i].x-g.tracks[i-1].x,g.tracks[i].z-g.tracks[i-1].z)>.2);
 });
+
+import {welcomeGrove,woodlandFloor,vergeSites,entranceTrees,trailLamps} from './groves.ts';
+import {basins,riverBank} from './riverbank.ts';
+import {cottageCraft,bridgeCraft,castleCraft,cottageColors} from './valleyCraft.ts';
+import {FOREST_COTTAGES,reservedForestPlace} from './forestPlaces.ts';
+import {inBuildLot} from './building.ts';
+import {valleyWaterSurface} from './valleyLayout.ts';
+import {waterGeometry} from './waterGeometry.ts';
+import {spellMotion,sparkleEnvelope} from './spellMotion.ts';
+
+test('flowering boughs use existing forest trees and the trail planting respects reserved areas',()=>{
+ const game=new Game(),trees=game.layout.obstacles,selected=entranceTrees(trees);
+ assert.ok(selected.length>=4);
+ assert.equal(new Set(selected).size,selected.length);
+ for(const tree of selected){
+  assert.ok(trees.includes(tree));
+  assert.equal(tree.kind,'tree');
+  assert.ok(Math.abs(tree.x)>7);
+ }
+ const sites=vergeSites();
+ assert.ok(sites.length>90);
+ assert.deepEqual(sites,vergeSites());
+ for(const p of sites){
+  assert.equal(valleyWaterSurface(p),undefined);
+  assert.ok(!reservedForestPlace(p,1)&&!inBuildLot(p,2));
+  assert.ok(Math.abs(p.z-BRIDGE.z)>=13);
+ }
+});
+
+test('indexed scenery has valid attributes and bounded budgets for both detail levels',()=>{
+ const game=new Game(),trees=game.layout.obstacles;
+ const original=JSON.stringify(trees);
+ assert.equal(new Set(cottageColors.map(p=>p[0])).size,FOREST_COTTAGES.length);
+ let high=0;
+ for(const low of [false,true]){
+  const pieces=[
+   welcomeGrove(trees,low),...woodlandFloor(low),
+   ...basins.map((_,i)=>riverBank(i,low)),
+   ...FOREST_COTTAGES.flatMap((_,i)=>cottageCraft(i,low)),
+   ...bridgeCraft(),...castleCraft(),...trailLamps()
+  ];
+  let triangles=0,bytes=0;
+  for(const g of pieces){
+   const count=g.attributes.position.count;
+   assert.ok(g.boundingSphere&&g.boundingSphere.radius>0);
+   assert.ok(g.index&&g.index.count%3===0);
+   assert.ok(g.index.array.every(v=>v>=0&&v<count));
+   triangles+=g.index.count/3;bytes+=g.index.array.byteLength;
+   for(const a of Object.values(g.attributes)){
+    assert.equal(a.count,count);
+    assert.ok(a.array.every(Number.isFinite));
+    bytes+=a.array.byteLength;
+   }
+   g.dispose();
+  }
+  assert.ok(triangles<(low?160000:225000));
+  assert.ok(bytes<(low?15:20)*1024*1024);
+  if(low)assert.ok(triangles<high*.8);else high=triangles;
+ }
+ assert.equal(JSON.stringify(trees),original);
+});
+
+test('cascade UVs run up the curtain and downstream across only the receiving pool',()=>{
+ const g=waterGeometry([{p:[4,8,-2],fall:true,w:4,h:8},{p:[4,4,0],pool:true,w:6,h:4},{p:[4,4,4],w:6,h:4}]);
+ const {position,uv,waterFlow,normal}=g.attributes;
+ assert.equal(position.count,18);
+ for(let i=0;i<18;i++){
+  assert.equal(uv.getX(i),position.getX(i)-4);
+  assert.equal(uv.getY(i),i<6?position.getY(i)-4:position.getZ(i)+(i<12?2:-2));
+  assert.equal(waterFlow.getX(i),Number(i<6));
+  assert.equal(waterFlow.getY(i),Number(i>=6&&i<12));
+  assert.equal(i<6?normal.getZ(i):normal.getY(i),1);
+ }
+ g.dispose();
+});
+
+test('spell visuals follow the original radius for two seconds and respect reduced motion',()=>{
+ assert.equal(spellMotion(0,false),null);
+ assert.equal(spellMotion(10,false),null);
+ for(let i=0;i<200;i++){
+  const t=i/100,a=spellMotion(12-t,false)!,b=spellMotion(12-t,true)!;
+  assert.ok(Math.abs(a.radius-(1+4*t))<1e-8);
+  assert.ok(a.radius<9&&a.radius===b.radius);
+  assert.equal(b.turn,0);
+  assert.ok(a.opacity>b.opacity&&a.opacity<=1&&b.opacity>=0);
+  assert.ok(sparkleEnvelope(t)>=0&&sparkleEnvelope(t)<=1);
+ }
+ assert.equal(sparkleEnvelope(-.1),0);
+ assert.equal(sparkleEnvelope(1.35),0);
+});

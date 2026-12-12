@@ -1,3 +1,4 @@
+import {cottageBase} from './valleyCraft';
 import {forestPoint,BRIDGE} from './valleyLayout';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -13,12 +14,12 @@ import {forestTexture} from './forestTextures';
 import type {MeshStandardNodeMaterial} from 'three/webgpu';
 import {useHeroFadeMaterial} from './OcclusionMaterial';
 
-type Craft='stone'|'planks'|'bark'|'roof'|'leaf'|'decor';
+type Craft='stone'|'planks'|'bark'|'leaf'|'decor';
 function villageBlocks(){
- const b=Object.fromEntries((['stone','planks','bark','roof','leaf','decor'] as Craft[]).map(k=>[k,[] as Block[]])) as Record<Craft,Block[]>;
+ const b=Object.fromEntries((['stone','planks','bark','leaf','decor'] as Craft[]).map(k=>[k,[] as Block[]])) as Record<Craft,Block[]>;
  const add=(k:Craft,p:Block['p'],s:Block['s'],c:string,r=0)=>b[k].push({p,s,c,r});
  for(const [index,h] of FOREST_COTTAGES.entries()){
-  const y=Math.max(...[-3,0,3].flatMap(x=>[-2.6,0,2.6].map(z=>groundHeight({x:h.x+x,z:h.z+z}))))+.12;
+  const y=cottageBase(h);
   const a=(k:Craft,x:number,dy:number,z:number,s:Block['s'],c:string)=>add(k,[h.x+x,y+dy,h.z+z],s,c);
   const bottom=Math.min(...[-3,3].flatMap(x=>[-2.6,2.6].map(z=>groundHeight({x:h.x+x,z:h.z+z}))))-.1;
   a('stone',0,-(y-bottom)/2,0,[7,y-bottom+.1,6.1],'#a2aea0');
@@ -36,8 +37,6 @@ function villageBlocks(){
   a('stone',0,1.65,-2.6,[6,3.3,.4],'#b4c0ad');a('stone',0,2.9,2.6,[1.55,.6,.35],'#bfccb9');
   a('bark',0,3.3,0,[6.6,.3,5.7],'#8e6745');
   a('planks',0,1.35,2.76,[1.25,2.55,.12],'#b7925e');a('decor',.38,1.24,2.86,[.13,.13,.1],'#eed392');
-  // Layered gable roofs have visible eaves and a smaller grain than the wall stones.
-  for(let step=0;step<7;step++)a('roof',0,3.55+step*.29,0,[7.9-step*.95,.36,6.5],h.roof);
   a('planks',0,3.2,2.97,[6.9,.17,.25],'#ddbd83');
   a('stone',1.7,4.6,-1.3,[.85,2.3,.8],'#a9b5a8');a('stone',1.7,5.8,-1.3,[1,.18,1],'#c0caba');
   // Small stoops stay outside the solid house footprint; adventure paths remain level.

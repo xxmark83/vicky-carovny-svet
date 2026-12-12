@@ -1,3 +1,4 @@
+import {halo} from './glowTextures';
 import {MeshLambertNodeMaterial} from 'three/webgpu';
 import {abs,attribute,cos,length,mix,normalize,positionLocal,sin,smoothstep,step,uniform,vec2,vec3,vertexColor} from 'three/tsl';
 import {memo,useEffect,useLayoutEffect,useMemo,useRef} from 'react';
@@ -61,9 +62,24 @@ export function Blooms({game,low}:{game:Game;low:boolean}){
 }
 // A warm halo around each trail lantern: faint by day, generous at dusk and under heavy cloud.
 export function LanternGlow({game}:{game:Game}){
- const lights=useMemo(lanternLights,[]),mesh=useRef<THREE.InstancedMesh>(null),material=useMemo(()=>new THREE.MeshBasicMaterial({color:'#ffb24d',transparent:true,opacity:.1,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),[]);
- useEffect(()=>()=>material.dispose(),[material]);
- useLayoutEffect(()=>{const m=mesh.current!,o=new THREE.Object3D();lights.forEach((l,i)=>{o.position.set(l.x,l.y,l.z);o.scale.setScalar(1);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;},[lights]);
- useFrame(({clock})=>{const w=weatherForWorld(game),dark=Math.max(atmosphereForWorld(game).glow,w.overcast*.6);material.opacity=(.04+dark*.11)*(.93+Math.sin(clock.elapsedTime*2.3)*.07);});
- return <instancedMesh ref={mesh} args={[undefined,material,lights.length]} frustumCulled={false}><icosahedronGeometry args={[.8,2]}/></instancedMesh>;
+ const lights=useMemo(lanternLights,[]),mesh=useRef<THREE.InstancedMesh>(null);
+ const o=useMemo(()=>new THREE.Object3D(),[]);
+ const material=useMemo(()=>new THREE.MeshBasicMaterial({map:halo(),color:'#ffad4a',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),[]);
+ useEffect(()=>()=>{material.map?.dispose();material.dispose();},[material]);
+ useFrame(({camera})=>{
+  const w=weatherForWorld(game),dark=Math.max(atmosphereForWorld(game).glow,w.overcast*.6);
+  material.opacity=(.28+dark*.23)*(.95+Math.sin(game.elapsed*2.3)*.05);
+  const m=mesh.current!;
+  let n=0;
+  o.quaternion.copy(camera.quaternion);
+  for(const l of lights){
+   o.position.set(l.x,l.y,l.z);
+   if(o.position.distanceToSquared(camera.position)>90**2)continue;
+   o.translateZ(.37);
+   o.scale.setScalar(2.4+dark*.7);
+   o.updateMatrix();m.setMatrixAt(n++,o.matrix);
+  }
+  m.count=n;m.instanceMatrix.needsUpdate=true;
+ });
+ return <instancedMesh ref={mesh} args={[undefined,material,lights.length]} frustumCulled={false}><planeGeometry/></instancedMesh>;
 }

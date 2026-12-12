@@ -1,6 +1,25 @@
-# Vikoušek a kouzelný svět — 3.22.1
+# Vikoušek a kouzelný svět — 3.23.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.23.0
+
+Vstupní bránu rámují kvetoucí větve, cestu lemují kapradiny a nové lampášky. Směr slunečních paprsků se řídí denní dobou. Čtyři chaloupky poznáš podle různobarevných šindelů a rozet. Na mostě přibyly květinové girlandy a na zámku praporky. Pod vodopády se proud tříští o hladinu mezi lekníny. Zlaté kouzlo vykreslí na zemi světelný ornament. V režimu omezených efektů je slabší, neotáčí se a nepřidává hvězdy.
+
+Chůze, ovládání, zásahy, kolize i uložené pozice zůstávají stejné. Nové detaily se skládají do společné geometrie. Profily Performance a Balanced snižují množství listů, šindelů a vodní tříště.
+
+### Opakování vizuální kontroly
+
+Vytvoř místní verzi pomocí `VICKY_LAB=1 npx vite build --outDir dist-lab`, spusť `python -m http.server 3040 --bind 127.0.0.1 --directory dist-lab` a použij samostatný testovací profil Chromia s ladicím portem. Příklad pro port 9365 je níže.
+
+```sh
+CDP_PORT=9365 node qa/valley.mjs /tmp/valley 3040 webgpu ultra gate grove house bank pool bridge castle night magic
+CDP_PORT=9365 node qa/trail.mjs /tmp/trail 3040 entrance webgpu 64 spell
+```
+
+První skript použije pevné pozice ve hře a uloží PNG se statistikami vykreslení. Druhý přehrává vstupy v krocích po 50 ms a ukládá snímky, události a zvuk efektů. Výsledných 20 snímků za sekundu určuje rychlost přehrávání videa, výkon hardwaru je nutné měřit zvlášť. Běžný `npm run build` nepřidává testovací obrazovku do hry.
+
+Shodu pohybu postav a soubojů s předchozí verzí kontroluje `node --import tsx qa/replay.mjs /cesta/k/predchozi-verzi`. Skript porovnává otisky stavů po jednotlivých krocích v lese i na poušti při obou obtížnostech. Po odehrání běžecké části umístí postavu přímo před protivníka.
 
 ## Verze 3.22.1
 

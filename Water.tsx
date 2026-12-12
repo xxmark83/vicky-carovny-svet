@@ -1,31 +1,48 @@
 import {MeshStandardNodeMaterial} from 'three/webgpu';
-import {attribute,cos,dot,mix,normalView,normalize,positionViewDirection,positionWorld,sin,smoothstep,uniform,vec3} from 'three/tsl';
+import {attribute,uv,dot,mix,normalView,normalize,positionViewDirection,positionWorld,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {useEffect,useMemo} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
-export type WaterPatch={p:[number,number,number];w:number;h:number;fall?:boolean};
+import {waterGeometry,type WaterPatch} from './waterGeometry';
+export type {WaterPatch} from './waterGeometry';
 // One animated material and one merged mesh per body of water, including its cascades.
 export function Water({patches,storybook=false}:{patches:WaterPatch[];storybook?:boolean}){
- const time=useMemo(()=>uniform(0),[]),geometry=useMemo(()=>{const pos:number[]=[],uv:number[]=[],flow:number[]=[];for(const a of patches){const [x,y,z]=a.p,verts=a.fall?[[x-a.w/2,y-a.h/2,z],[x+a.w/2,y-a.h/2,z],[x+a.w/2,y+a.h/2,z],[x-a.w/2,y+a.h/2,z]]:[[x-a.w/2,y,z-a.h/2],[x-a.w/2,y,z+a.h/2],[x+a.w/2,y,z+a.h/2],[x+a.w/2,y,z-a.h/2]];for(const i of [0,1,2,0,2,3]){pos.push(...verts[i]);flow.push(a.fall?1:0,a.fall?a.p[1]-a.h/2:a.p[1],a.h);uv.push(i===2||i===3?a.w:0,i===1||i===2?a.h:0);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('waterFlow',new THREE.Float32BufferAttribute(flow,3));g.computeVertexNormals();return g;},[patches]);
+ const time=useMemo(()=>uniform(0),[]),geometry=useMemo(()=>waterGeometry(patches),[patches]);
  const material=useMemo(()=>{
   const m=new MeshStandardNodeMaterial({metalness:storybook?.12:.22,roughness:storybook?.19:.25,transparent:true,side:THREE.DoubleSide,depthWrite:false});
   const {x,y,z}=positionWorld;
   if(storybook){
-   const flow=attribute('waterFlow','vec3'),falling=flow.x;
-   const sx=sin(x.mul(2.7).add(z.mul(1.8)).add(time.mul(1.1)));
-   const sz=z.mul(3.9).sub(time.mul(1.7));
-   const ribbons=sin(x.mul(7).add(sin(y.mul(.5).add(time.mul(2))))).mul(.5).add(.5).pow(6);
-   const streak=sin(y.mul(2.6).add(x.mul(.7)).sub(time.mul(7))).mul(.5).add(.5).pow(12).mul(ribbons);
-   const impact=smoothstep(0,1.4,y.sub(flow.y)).oneMinus().mul(falling);
-   const pool=mix(vec3(.045,.32,.34),vec3(.15,.58,.55),sx.mul(sin(sz)).mul(.5).add(.5));
-   const curtain=mix(vec3(.28,.66,.68),vec3(.81,.95,.91),ribbons.mul(.68).add(streak.mul(.25)).add(impact.mul(.5)));
+   const flow=attribute('waterFlow','vec3'),falling=flow.x,local=uv();
+   const drift=sin(x.mul(.76).add(z.mul(.56)).sub(time.mul(.72)));
+   const current=sin(z.mul(2.6).add(drift.mul(1.7)).add(x.mul(.82)).sub(time.mul(1.42)));
+   const wave=sin(z.mul(5.2).add(x.mul(1.41)).add(current.mul(2.2)).sub(time.mul(2.15)));
+   const fleck=sin(x.mul(4.7).sub(z.mul(1.7)).add(drift.mul(2)).add(time.mul(1.55)));
+   const caustic=wave.mul(.55).add(current.mul(.28)).add(fleck.mul(.17));
+   // Reflections of the sky on the ripples. Keep long, broken highlights.
+   const normal=normalize(normalView.add(vec3(fleck.mul(.085),caustic.mul(.16),0).mul(falling.oneMinus())));
+   const fresnel=dot(normal,positionViewDirection).clamp(0,1).oneMinus().pow(3);
+   const glint=smoothstep(.72,.99,caustic);
+   const water=mix(vec3(.008,.108,.18),vec3(.023,.52,.45),drift.mul(.27).add(current.mul(.09)).add(.44));
+   const arc=local.y.add(local.x.mul(local.x).div(flow.z).mul(.42)).add(caustic.mul(.43));
+   const ring=sin(arc.mul(4.2).sub(time.mul(5.6))).max(0).pow(9).mul(smoothstep(1,7,arc).oneMinus());
+   const surf=smoothstep(.16,1.58,arc).oneMinus().add(ring.mul(.68)).mul(flow.y).min(1);
+   const pool=mix(water,vec3(.72,.96,.93),surf);
+   // Positive vertical phase moves down the curtain, gathering into
+   // turbulent white water at the foot of the falls.
+   const sweep=x.add(sin(y.mul(.7).add(time.mul(1.8)).add(x.mul(1.5))).mul(.092));
+   const stream=sin(sweep.mul(4.5).add(sin(x.mul(1.72)).mul(2.35))).mul(.5).add(.5);
+   const line=sin(sweep.mul(12.4).add(x.cos().mul(4))).max(0).pow(5);
+   const streak=sin(y.mul(1.9).add(time.mul(8.7)).add(sweep.mul(3.1))).max(0).pow(4).mul(stream);
+   const veil=stream.mul(.44).add(line.mul(.28)).add(streak.mul(.34));
+   const foot=smoothstep(.3,2.1,local.y.add(fleck.mul(.58))).oneMinus();
+   const edge=smoothstep(.015,.42,flow.z.sub(local.x.abs())).oneMinus();
+   const foam=foot.max(edge).max(veil);
+   const curtain=mix(vec3(.025,.31,.43),vec3(.86,1,.98),foam);
    m.colorNode=mix(pool,curtain,falling);
-   m.opacityNode=mix(.93,ribbons.mul(.2).add(.78),falling);
-   const normal=normalize(normalView.add(vec3(sx.mul(.1),cos(sz).mul(.08),0).mul(falling.oneMinus())));
+   m.opacityNode=mix(.96,foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
-   const sparkle=sin(x.mul(12).add(time)).mul(cos(z.mul(16).sub(time.mul(1.8)))).max(0).pow(36);
-   const fresnel=dot(normal,positionViewDirection).max(0).oneMinus().pow(3);
-   m.emissiveNode=vec3(.5,.44,.25).mul(sparkle).add(vec3(.12,.24,.28).mul(fresnel)).mul(falling.oneMinus());
+   const light=vec3(.83,.94,.98).mul(glint.mul(.78).add(surf.mul(.24))).add(vec3(.14,.31,.42).mul(fresnel));
+   m.emissiveNode=mix(light,vec3(.18,.37,.44).mul(foam.add(.12)),falling);
   }else{
    const ripple=sin(x.mul(2.1).add(z.mul(1.6)).add(time.mul(1.4))).mul(sin(z.mul(3.2).sub(time.mul(1.8))));
    const foam=sin(x.mul(5).add(y.mul(1.5)).add(z.mul(2.5)).sub(time.mul(3))).max(0).pow(18).mul(.33);
