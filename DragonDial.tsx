@@ -1,5 +1,5 @@
 import type {Game} from './game';
-import {Moon,Sun,Star,PawPrint,Navigation,Check} from 'lucide-react';
+import {Flower2,Moon,Sun,Star,PawPrint,Navigation,Check} from 'lucide-react';
 import {starRoute,sigils,jewels} from './dragon';
 import {distance} from './map';
 import {shortest} from './wolfSong';
@@ -26,5 +26,18 @@ export function DragonDial({game:g}:{game:Game}){
    })}
   </div>
   {hint&&<div className="dragon-hint" role="status">{hint}</div>}
+ </div>;
+}
+
+export function ButterflyDial({game:g}:{game:Game}){
+ const p=g.butterflies.target(g);
+ const turn=shortest(Math.atan2(g.player.x-p.x,g.player.z-p.z)-g.cameraYaw);
+ const metres=Math.round(distance(g.player,p));
+ return <div className="dragon-dial butterfly-dial">
+  <Navigation className="dragon-bearing" size={22} fill="currentColor"
+   style={{transform:'rotate('+(-turn-Math.PI/4)+'rad)'}}/>
+  <div role="status"><small>Motýlí zahrádky · {g.butterflies.count}/2</small>
+   <strong>{metres<2?'Probuď květ':'Za motýlkem · '+metres+' m'}</strong></div>
+  <Flower2 color={g.desert?'#ffba67':'#76ffe6'}/>
  </div>;
 }

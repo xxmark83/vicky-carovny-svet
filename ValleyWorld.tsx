@@ -22,7 +22,16 @@ import type {Block} from './world';
 import {BRIDGE,CASTLE,valleyElevation,forestPoint,CASCADES,VALLEY_FOOTBRIDGES} from './valleyLayout';
 import {Sign} from './Scenery';
 
-function RoyalCastle(){const y=groundHeight(CASTLE);return <group position={[CASTLE.x,y,CASTLE.z]}>
+function RoyalCastle(){
+ const y=groundHeight(CASTLE),root=useRef<THREE.Group>(null);
+ const center=useMemo(()=>new THREE.Vector3(),[]);
+ useFrame(({camera,scene})=>{
+  // The footprint spans 60 metres and the tallest spire reaches 42.
+  // Never mask its shadow while the player is anywhere near the castle.
+  const depth=-center.set(CASTLE.x,y+20,CASTLE.z-12).applyMatrix4(camera.matrixWorldInverse).z;
+  root.current!.visible=!(scene.fog instanceof THREE.Fog)||depth<Math.max(100,scene.fog.far+46);
+ });
+ return <group ref={root} position={[CASTLE.x,y,CASTLE.z]}>
  <mesh position={[0,-.5,-12]} receiveShadow castShadow><cylinderGeometry args={[26,30,1,32]}/><meshStandardMaterial color="#b6b9a6" roughness={.95}/></mesh>
  <Box p={[0,9,-15]} s={[23,18,15]} c="#f0dac4"/><Box p={[0,19,-15]} s={[25,2,17]} c="#fff0d4"/>
  <mesh position={[0,24,-15]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[17,8,4]}/><meshStandardMaterial color="#d882ac" roughness={.6}/></mesh>

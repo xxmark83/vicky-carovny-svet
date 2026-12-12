@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {jewels,meetMira,starRoute} from './dragon';
+import {beat,expression} from './acting';
 import {articulation} from './dialogue';
 import {poseDragon} from './dragonMotion';
 import {useParty} from './partyModels';
@@ -44,7 +45,17 @@ function Mira({game:g,calm}:Props){
   const orb=aura.current!;
   orb.position.set(0,.01,-.48);
   orb.scale.setScalar(1.74+.34*high);
-  if(actor)poseDragon(actor,t,high,ending?1:s?ease(now/2):.28,calm,articulation(g,'Míra'));
+  if(actor){
+   const cue=beat(g,'Míra');
+   poseDragon(actor,t,high,ending?1:s?.13+.58*cue.smile:.28,calm,articulation(g,'Míra'));
+   expression(actor,cue);
+   if(!calm){
+    actor.shape[2]+=.49*cue.turn;actor.shape[3]+=.58*cue.nod;
+    actor.shape[4]=Math.max(actor.shape[4],cue.lift);
+    actor.shape[7]=Math.max(actor.shape[7],cue.gesture);
+    m.rotation.z+=.073*cue.turn;
+   }
+  }
  });
  return <group ref={ref} visible={false}>
   <sprite ref={aura}><spriteMaterial map={glow} depthWrite={false} color="#ffcb56" transparent opacity={.49} blending={T.AdditiveBlending}/></sprite>

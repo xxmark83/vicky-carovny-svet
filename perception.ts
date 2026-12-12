@@ -1,5 +1,6 @@
 import type {Enemy,Game,Vec} from './game';
 import {distance} from './map';
+import {enemyKind} from './adventure';
 import {findRoute} from './navigation';
 
 // Short ground encounters use the same solid footprints and cliffs as walking.
@@ -16,6 +17,22 @@ export function clearApproach(game:Game,from:Vec,to:Vec){
  return true;
 }
 
+// After losing sight, use only the last *visible* trail. Cautious pandas
+// hold their ground, while inquisitive blue spirits check a nearby flank.
+export function investigate(g:Game,e:Enemy,last:Vec){
+ const kind=enemyKind(e);
+ if(kind==='panda')return {x:e.x,z:e.z};
+ if(kind==='blue'){
+  const dx=last.x-e.x,dz=last.z-e.z,r=Math.hypot(dx,dz);
+  if(r>2){
+   for(const side of [1,-1]){
+    const p={x:last.x+side*dz/r*1.65,z:last.z-side*dx/r*1.65};
+    if(g.canMove(p)&&clearApproach(g,last,p))return p;
+   }
+  }
+ }
+ return last;
+}
 type Memory={detour?:Vec[];searchAt?:number;seen?:Vec;until:number;next:number;visible:boolean;route:Vec[]};
 const memories=new WeakMap<Enemy,Memory>();
 export function perceive(g:Game,e:Enemy){
@@ -26,7 +43,11 @@ export function perceive(g:Game,e:Enemy){
  }
  if(g.elapsed>=memory.next){
   memory.next=g.elapsed+.22;
+  const wasVisible=memory.visible;
   memory.visible=clearApproach(g,e,g.player);
+  if(wasVisible&&!memory.visible&&memory.seen&&g.elapsed<memory.until){
+   memory.seen=investigate(g,e,memory.seen);
+  }
   if(memory.visible){
    memory.searchAt=undefined;
    memory.detour=undefined;
@@ -59,5 +80,8 @@ export function searchTurn(e:Enemy,time:number){
  if(!memory||memory.visible||memory.searchAt===undefined||e.windup||e.charge||e.hit||e.stunned||e.hp<=0)return 0;
  const u=(time-memory.searchAt)/1.82;
  if(u<=0||u>=1)return 0;
- return Math.sin(u*Math.PI*2)*Math.sin(u*Math.PI)*(memory.route.length?.26:.81);
+ const kind=enemyKind(e);
+ const speed=kind==='blue'?4:kind==='cow'?1.5:2;
+ const strength=kind==='panda'?.48:kind==='skeleton'?.96:.81;
+ return Math.sin(u*Math.PI*speed)*Math.sin(u*Math.PI)*(memory.route.length?.26:strength);
 }

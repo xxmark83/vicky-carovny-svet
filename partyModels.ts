@@ -148,7 +148,7 @@ export function instance(asset:GLTF,role:Role){
  }};
 }
 export type PartyModel=ReturnType<typeof instance>;
-type Entry={count:number;ready:Promise<GLTF>};
+type Entry={count:number;ready:Promise<GLTF>;expiry?:ReturnType<typeof setTimeout>};
 const pool=new Map<Role,Entry>();
 function release(asset:GLTF){
  asset.scene.traverse(o=>{
@@ -170,6 +170,7 @@ export function useParty(role:Role|null){
    const ready=new GLTFLoader().loadAsync('/cast/'+role+'-v1.glb').then(asset=>prepareParty(asset,role));
    entry={count:0,ready};pool.set(role,entry);
   }
+  if(entry.expiry!==undefined){clearTimeout(entry.expiry);entry.expiry=undefined;}
   entry.count++;
   let live=true,own:PartyModel|undefined;
   entry.ready.then(asset=>{
@@ -178,8 +179,14 @@ export function useParty(role:Role|null){
   return ()=>{
    live=false;own?.dispose();
    if(--entry.count===0){
-    pool.delete(role);
-    entry.ready.then(release).catch(()=>{});
+    // Level changes replace the canvas. Allow the next owner to reuse
+    // decoded geometry and textures, then expire any unused asset.
+    const idle=entry;
+    idle.expiry=setTimeout(()=>{
+     if(idle.count!==0||pool.get(role)!==idle)return;
+     pool.delete(role);
+     idle.ready.then(release).catch(()=>{});
+    },2200);
    }
   };
  },[role,enabled]);

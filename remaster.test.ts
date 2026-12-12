@@ -1561,3 +1561,57 @@ test('a late voice decode cannot speak after a skip or a pause',async t=>{
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(starts,0);track.dispose();
 });
+
+import {beat} from './acting.ts';
+import {gardens} from './butterflies.ts';
+import {groveBatch} from './groveBatch.ts';
+import {investigate} from './perception.ts';
+test('Conversation gestures follow the speaker and settle on skip',()=>{
+ const g=new Game();g.mode='playing';g.dragon.shot={at:0,ending:false,yaw:0,released:true};
+ g.elapsed=.48;
+ const speaking=beat(g,'Míra'),listening=beat(g,'Vlk');
+ assert.ok(speaking.gesture>.8&&speaking.lift>0);
+ assert.equal(listening.gesture,0);assert.ok(Math.abs(listening.turn)>.3);
+ g.elapsed=2.14;assert.ok(beat(g,'Vlk').gesture>.75);
+ g.dragon.stop();assert.deepEqual(beat(g,'Vlk'),{turn:0,nod:0,lift:0,smile:0,gesture:0});
+});
+test('Butterflies • old saves, invalid flags, flight and proximity to danger',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.mode='playing';
+  const save=g.save();assert.equal(save.butterflies,undefined);assert.ok(validateSave(save));
+  for(const flags of [null,NaN,1.1,4,-1,'1'])assert.ok(!validateSave({...save,butterflies:flags}));
+  Object.assign(g.player,gardens(g)[0].start);g.interact();
+  assert.ok(g.butterflies.active);
+  g.toggleFlight();assert.equal(g.butterflies.active,false);
+  g.flying=false;g.landing=false;g.player.y=0;
+  Object.assign(g.enemies[0],g.player);assert.equal(g.butterflies.offer(g),'');
+  assert.equal(g.butterflies.interact(g),false);
+  assert.equal(g.butterflies.count,0);
+ }
+});
+test('Lost sight • different searches use the last visible point, never a hidden player',()=>{
+ const g=new Game();g.canMove=()=>true;g.floor=()=>0;
+ const last={x:0,z:7};
+ const panda=Object.assign(g.enemies[4],{x:0,z:0});
+ const blue=Object.assign(g.enemies[7],{x:0,z:0});
+ assert.deepEqual(investigate(g,panda,last),{x:0,z:0});
+ const target=investigate(g,blue,last);assert.notDeepEqual(target,last);
+ g.player.x=90;g.player.z=-202;
+ assert.deepEqual(investigate(g,blue,last),target);
+ g.canMove=()=>false;
+ assert.deepEqual(investigate(g,blue,last),last);
+});
+test('Shrub batches preserve tiny cells, depth culling, stationary buffers and level changes',()=>{
+ const camera=new PerspectiveCamera(60,1.6,.1,900);camera.updateMatrixWorld();
+ const grove=groveBatch([-15,-150,-300,80].map(z=>({key:String(z),surface:'leaf',blocks:[{p:[0,0,z],s:[1,1,1],c:'#aaf399'}]})));
+ const near=new InstancedMesh(new BoxGeometry(),undefined,4),far=new InstancedMesh(new BoxGeometry(),undefined,4);
+ grove.update(camera,220,near,far);assert.equal(near.count,1);assert.equal(far.count,1);
+ const version=near.instanceMatrix.version;grove.update(camera,220,near,far);
+ assert.equal(version,near.instanceMatrix.version);
+ grove.update(camera,700,near,far);assert.equal(far.count,2);
+ camera.rotation.y=Math.PI;camera.updateMatrixWorld();
+ grove.update(camera,220,near,far);
+ assert.equal(near.count,2);assert.equal(far.visible,false);
+ const replacement=new InstancedMesh(new BoxGeometry(),undefined,4);
+ grove.update(camera,220,replacement,far);assert.equal(replacement.count,2);
+});

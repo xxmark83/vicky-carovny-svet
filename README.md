@@ -1,6 +1,37 @@
-# Vikoušek a kouzelný svět — 3.37.0
+# Vikoušek a kouzelný svět — 3.38.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.38.0 · Motýlí zahrádky
+
+V lese jdi rovně po hlavní cestě za vstupní branou. V poušti hledej oranžového motýlka před tržištěm. U motýlka vyber **Za motýlkem**, následuj vlka a u poupěte zvol **Probudit květ**. Další zahrádka čeká v lese za první zatáčkou a v poušti za první oázou. Přehled je v mapě. Po otevření obou květů v jednom světě poletí motýlek s vlkem. U otevřeného květu můžeš roj přivolat znovu.
+
+- **23 · Animace.** Při rozhovoru reagují Míra, Cink, vlk a Vikoušek na délku repliky i na to, kdo právě mluví. Gesta, zvedání víček, natočení hlavy, odlesky a zbarvení tváří doplňují původní pohyb úst. Modely i hlasy pocházejí z verze 3.37.0.
+- **24 · Průzkum.** V obou světech jsou dvě volitelné odbočky. Hráč si volí pořadí. Vlk při vedení čeká a v nebezpečí nebo při odletu přestane navádět. Uložení má volitelné pole `butterflies` se dvěma bity. Starší pozice jsou platné. Květy nejsou podmínkou dokončení příběhu. Panda se po ztrátě výhledu zastaví, modrý strážce prozkoumá okolí posledního spatřeného místa. Ovládání, rychlost a pravidla souboje zůstávají stejné.
+- **25 · Výkon.** Keře se vykreslují ve dvou skupinách podle vzdálenosti. Zámek za koncem mlhy se vynechá s rezervou pro siluetu a stíny. Zvířata využívají opakovaně použitelné buňky pro rozestupy a společný seznam podle druhu. Prázdné skupiny neposílají matice na GPU. Při změně světa lze po dobu 2,2 s znovu využít již dekódované postavy. Nevyužité zdroje se uvolní.
+
+### Ověření vydání
+
+Spusť `npm test`, `npm run test:assets`, `npm run build` a níže uvedené scénáře. Pro porovnání použij samostatnou kopii verze 3.37.0 s dostupnými závislostmi. Časy procesoru pro simulaci zvířat se měří bez vykreslování. Výsledky nelze přepočítat na FPS.
+
+```sh
+node --import tsx qa/gardens.mjs
+node --import tsx qa/dragon.mjs
+node --import tsx qa/sky-sim.mjs
+node --import tsx qa/replay.mjs /tmp/ref337
+node --import tsx qa/crowd-perf.mjs /tmp/ref337
+```
+
+S izolovaným testovacím prohlížečem a místním serverem podle popisu níže můžeš použít další scénáře. Pro kontrolu dotyku slouží produkční sestavení na portu 3183. Na portu 3182 spusť sestavení `VICKY_LAB=1` pouze pro místní testování. Do produkce nasazuj běžné `dist`.
+
+```sh
+GARDENS=1 BACKEND=webgl CDP_PORT=9387 node --import tsx qa/dragon-touch.mjs 3183 /tmp/zahrada
+POSTCARDS=1 CDP_PORT=9361 node qa/valley.mjs /tmp/les 3182 webgpu ultra gate guideWing flower pollen speaks pool castle
+DESERT=1 POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/poust 3182 webgpu ultra dune guideWing flower pollen spring
+CDP_PORT=9365 node qa/trail.mjs /tmp/motyli 3182 desert webgpu 72 garden
+```
+
+Návrat k předchozímu vydání je možný přes commit `725bbaa`. Při načtení v předchozí verzi se po novém uložení ztratí jen nový údaj o květech.
 
 ## Verze 3.37.0 · Hlasy kouzelného světa
 

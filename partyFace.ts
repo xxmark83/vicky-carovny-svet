@@ -6,7 +6,7 @@ import {materialColor,mix,normalView,positionViewDirection,sin,positionGeometry,
 // with the head, even when the clip, scale and orientation all change at once.
 // Measurements below are specific to the local v1 meshes (the wolf is offset).
 export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false,dragon=false){
- const close=uniform(0),joy=uniform(0);
+ const close=uniform(0),joy=uniform(0),turn=uniform(0),lift=uniform(0);
  const material=new MeshStandardNodeMaterial({
   map:original.map,roughness:original.roughness,metalness:original.metalness,
   color:original.color,side:original.side
@@ -26,15 +26,19 @@ export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false,d
  const shade=dragon?mix(vec3(.33,.86,.92),vec3(.039,.49,.59),smoothstep(-.8,1,y)):fox?mix(vec3(.99,.74,.38),vec3(.87,.41,.13),smoothstep(-.86,.97,y)):wolf?mix(vec3(.74,.67,.54),vec3(.22,.27,.325),smoothstep(-.84,.85,y)):
   mix(vec3(1,.606,.44),vec3(.91,.423,.305),smoothstep(-.55,1,y));
  const lidColor=mix(shade,vec3(.039,.015,.022),lining);
- const glint=vec2(x.add(.27),y.sub(.21)).length();
+ // Both highlights follow the same small glance. The bottom lid rises
+ // with a smile while a lifted brow opens the eye on an accented word.
+ const gaze=x.sub(turn.mul(.24)),up=y.sub(lift.mul(.12));
+ const glint=vec2(gaze.add(.27),up.sub(.21)).length();
  const light=smoothstep(.07,.16,glint).oneMinus().mul(mask).mul(close.oneMinus()).mul(dragon?1.28:fox?1.82:wolf?1.13:.35);
  // An iris reflection plus the soft light scattered through skin and fur.
  const rim=uniform(.14);
  const fresnel=normalView.dot(positionViewDirection).abs().oneMinus().clamp().pow(3);
- const speck=smoothstep(.03,.094,vec2(x.sub(.19),y.add(.23)).length()).oneMinus().mul(mask).mul(close.oneMinus());
+ const speck=smoothstep(.03,.094,vec2(gaze.sub(.19),up.add(.23)).length()).oneMinus().mul(mask).mul(close.oneMinus());
  const lustre=vec3(.84,.95,1).mul(light.mul(1.38).add(speck.mul(.7)));
- const cheek=wolf||fox||dragon?null:smoothstep(.5,1.08,vec2(x.abs().sub(.59),y.add(1.26)).length()).oneMinus().mul(front);
- const skin=cheek?mix(materialColor.rgb,vec3(1,.25,.16),cheek.mul(.19)):materialColor.rgb;
+ const cheek=smoothstep(.5,1.08,vec2(x.abs().sub(.59),y.add(1.26)).length()).oneMinus().mul(front);
+ const skin=mix(materialColor.rgb,dragon?vec3(.99,.48,.31):vec3(1,.25,.16),
+  cheek.mul(joy.mul(wolf?.085:.19).add(wolf||fox||dragon?0:.19)));
  // A scalloped thread and tiny two-tone diamonds follow the moving
  // hem in bind coordinates, including when the dress flares on landing.
  let base=skin;
@@ -50,10 +54,13 @@ export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false,d
   const drops=smoothstep(.011,.024,curve.sub(.051).abs().add(thread.abs().mul(.047))).oneMinus();
   base=mix(skin,vec3(1,.62,.129),fabric.mul(seam.max(drops)));
  }
- const color=mix(base,lidColor,mask.mul(cover.max(lining)).mul(smoothstep(0,.15,close)));
+ const lower=y.add(x.mul(x).mul(.17)).add(1.2).sub(joy.mul(.56)).add(lift.mul(.23));
+ const smileLid=smoothstep(-.085,.07,lower).oneMinus().mul(joy).mul(close.oneMinus());
+ const wink=cover.max(lining).mul(smoothstep(0,.15,close));
+ const color=mix(base,lidColor,mask.mul(wink.max(smileLid)));
  material.colorNode=color;
  material.roughnessNode=mask.mul(close.oneMinus()).mul(-.51).add(wolf?.86:.72);
  material.emissiveNode=color.mul(vec3(.155,.146,.17)).add(lustre)
   .add(vec3(1,.72,.36).mul(fresnel.mul(rim)));
- return {material,close,joy,rim};
+ return {material,close,joy,rim,turn,lift};
 }

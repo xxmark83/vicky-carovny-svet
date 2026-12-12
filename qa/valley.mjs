@@ -6,6 +6,9 @@ const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2)
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const desert=process.env.DESERT==='1';
 const shots={
+ guideWing:desert?[-2,4,43,-1,-1]:[0,-10,43,1.27,1.27],
+ flower:desert?[8,-.52,45]:[-10,-11.52,45],
+ pollen:desert?[0,-72.6,180]:[-36,-72.6,180],
  speaks:[1.65,11.86,22],mira:[1.65,11.86,14],dragon:[1.65,11.86,22],spark:[4.38,8.52,13],runic:desert?[-11,-2.62,207]:[14.8,-6.65,210],
  dragons:desert?[-11,-4.95,210]:[17.25,-11.9,211],prize:[2.64,11.72,12,0,0,-1.12],
  scout:[0,12,12],ascent:[0,12,12],cloud:[0,0,38],skyI:[0,0,12],skyII:[0,0,55],skyIII:[0,0,209],corona:[0,0,28],guide:[0,0,28],
@@ -45,6 +48,7 @@ try{
  window.place=([x,z,t=6,yaw=Math.PI,look=0,side=-1.6])=>{
   qa.mode="paused";
   qa.flying=qa.landing=false;qa.flightRings.clear();qa.sky?.reset();
+  if(qa.butterflies){qa.butterflies.guiding=qa.butterflies.opened=-1;qa.butterflies.found=0;}
   if(qa.dragon){qa.dragon.stage=0;qa.dragon.stop();}
   if(qa.chimes){qa.chimes.shot=null;qa.chimes.step=0;}
   Object.assign(qa.player,{x,z,yaw,y:0,vy:0});
@@ -59,6 +63,7 @@ try{
  };
  `);
  const log={};
+ const captured=new Set();
  // Step through postcard views in the simulation's own frame callback. Read back the
  // canvas before the browser discards it. No browser extension or production flag.
  if(process.env.POSTCARDS){
@@ -72,10 +77,10 @@ try{
    const firstGuardian=qa.enemies[0].hp;
    const src=document.querySelector('canvas'),out=document.createElement('canvas');
    out.width=960;out.height=540;
-   const ctx=out.getContext('2d');
+   const ctx=out.getContext('2d',{willReadFrequently:true});
    let last=-1,step=0,position;
    qa.update=()=>{
-    if(last===document.timeline.currentTime||!scenes.length)return;
+    if(last===document.timeline.currentTime||!scenes.length||window.holdFrame)return;
     last=document.timeline.currentTime;
     const {name,coords}=scenes[0];
     if(step===0){
@@ -102,6 +107,14 @@ try{
      qa.auriLanding=null;
      if(qa.song){
       qa.song.stop();qa.song.notes.clear();qa.friendIdle=0;
+     }
+     if(['guideWing','flower','pollen'].includes(name)){
+      qa.mode='playing';
+      if(name==='pollen')qa.butterflies.found=1;
+      if(!qa.butterflies.interact(qa))throw Error('Missing garden at '+name);
+      qa.butterflies.at-=name==='pollen'?2.27:1.55;
+      qa.butterflies.started-=1.82;
+      qa.mode='paused';
      }
      if(name==='runic')qa.dragon.stage=4;
      if(name==='spark')qa.dragon.stage=1;
@@ -184,10 +197,36 @@ try{
      }
     step++;
     if(step===(ending?11:name==='shower'||name==='gate'?8:6)){
-     queueMicrotask(()=>{
+     window.holdFrame=true;
+     queueMicrotask(async()=>{
+      ctx.clearRect(0,0,960,540);
       ctx.drawImage(src,0,0,960,540);
+      if(!ctx.getImageData(480,270,1,1).data[3]&&src.dataset.renderer==='WebGPU'){
+       // Some headless compositors return transparent pixels for drawImage.
+       // Read back the renderer's actual COPY_SRC surface before presentation.
+       const context=src.getContext('webgpu'),{device,format}=context.getConfiguration();
+       const texture=context.getCurrentTexture(),{width,height}=texture;
+       const stride=Math.ceil(width*4/256)*256;
+       const buffer=device.createBuffer({size:stride*height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+       try{
+        const encoder=device.createCommandEncoder();
+        encoder.copyTextureToBuffer({texture},{buffer,bytesPerRow:stride},[width,height]);
+        device.queue.submit([encoder.finish()]);
+        await buffer.mapAsync(GPUMapMode.READ);
+        const pixels=new Uint8Array(buffer.getMappedRange());
+        const image=new ImageData(width,height);
+        for(let y=0;y<height;y++)image.data.set(pixels.subarray(y*stride,y*stride+width*4),y*width*4);
+        if(format.startsWith('bgra'))for(let i=0;i<image.data.length;i+=4){
+         const red=image.data[i+2];image.data[i+2]=image.data[i];image.data[i]=red;
+        }
+        const raw=new OffscreenCanvas(width,height);
+        raw.getContext('2d').putImageData(image,0,0);
+        ctx.drawImage(raw,0,0,960,540);
+       }finally{buffer.destroy();}
+      }
       const data=JSON.parse(document.querySelector('output').textContent);
       postcards[name]={...data,position,audit:window.geometryAudit?.(),stage:qa.lantern.stage,png:out.toDataURL().split(',')[1]};
+      window.holdFrame=false;
       scenes.shift();step=0;
      });
     }
@@ -199,6 +238,9 @@ try{
    assert.ok(position.canWalk);
    if(name==='lipa'||name==='knot'||name==='delivered')assert.equal(stage,name==='lipa'?1:2);
    assert.equal(actual,backend==='webgl'?'WebGL2':'WebGPU');
+   assert.ok(png.length>40000,'Blank screenshot: '+name);
+   assert.ok(!captured.has(png),'Repeated screenshot: '+name);
+   captured.add(png);
    await writeFile(dir+'/'+name+'.png',Buffer.from(png,'base64'));
    log[name]={position,drawCalls,triangles,width,height,backend:actual};
    if(audit)await writeFile(dir+'/'+name+'-geometry.json',JSON.stringify(audit,null,2));

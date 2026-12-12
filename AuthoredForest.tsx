@@ -33,7 +33,7 @@ function loadAssets(){return assetRequest??=Promise.all(['oak','birch','cherry',
   middle.setIndex(near.geometry.index);middle.setDrawRange(0,n);
  }
  return {near:near.geometry,far:far.geometry,middle};
-}));}
+})).catch(error=>{assetRequest=undefined;throw error;});}
 function fallbackAsset():Asset{const a=new THREE.CylinderGeometry(.18,.35,6,6),b=new THREE.IcosahedronGeometry(2.8,0);a.translate(0,3,0);b.translate(0,7,0);const g=mergeGeometries([a.toNonIndexed(),b])!;g.setAttribute('color',new THREE.Float32BufferAttribute(Array.from({length:g.getAttribute('position').count},()=>[.23,.4,.14]).flat(),3));a.dispose();b.dispose();return {near:g,far:g};}
 function layeredRock():Asset{
  const parts=[

@@ -25,7 +25,41 @@ export function attackCrowd(g:Game,radius:number,amount:number){if(g.inCave)retu
 export function shootBall(g:Game,power=1){const enemy=g.crowd.filter(e=>e.air&&e.hp>0&&distance(e,g.player)<32).sort((a,b)=>distance(a,g.player)-distance(b,g.player))[0];const a=enemy?Math.atan2(enemy.x-g.player.x,enemy.z-g.player.z):g.player.yaw;g.player.yaw=a;g.swordBalls.push({x:g.player.x+Math.sin(a)*1.2,z:g.player.z+Math.cos(a)*1.2,y:g.flightY+1,vx:Math.sin(a)*25,vz:Math.cos(a)*25,life:2.2,power});if(g.swordBalls.length>16)g.swordBalls.shift();}
 function travel(e:Roamer,g:Game,a:number,step:number,dash=false,dt=.05){const old={x:e.x,z:e.z};for(const off of e.air?[0]:dash?[0]:[0,.45*e.turn,-.45*e.turn,.9*e.turn,-.9*e.turn,1.5*e.turn]){const p={x:e.x+Math.sin(a+off)*step,z:e.z+Math.cos(a+off)*step};if(p.x<=g.bounds.minX+1||p.x>=g.bounds.maxX-1||p.z<=g.bounds.minZ+1||p.z>=g.bounds.maxZ-1)continue;if(e.air||g.canMove(p)&&(!meadowSanctuary(p)||meadowSanctuary(e)&&distance(p,{x:-28,z:7})>distance(e,{x:-28,z:7}))){Object.assign(e,p);break;}}
  const moved=distance(old,e);if(moved<step*.2)e.stuck+=dt;else{e.stuck=0;if(e.kind!==1||dash)e.yaw=Math.atan2(e.x-old.x,e.z-old.z);e.gait+=moved*4;}return {old,moved};}
-function spacingGrid(g:Game){const cells=new Map<string,Roamer[]>(),key=(e:Roamer,x=Math.floor(e.x/3),z=Math.floor(e.z/3))=>`${e.air}:${x}:${z}`;for(const e of g.crowd)if(e.hp>0){const k=key(e);if(!cells.has(k))cells.set(k,[]);cells.get(k)!.push(e);}return (e:Roamer)=>{let x=0,z=0;const cx=Math.floor(e.x/3),cz=Math.floor(e.z/3);for(let ix=cx-1;ix<=cx+1;ix++)for(let iz=cz-1;iz<=cz+1;iz++)for(const other of cells.get(key(e,ix,iz))||[]){if(other===e)continue;const d=distance(e,other),space=e.air?2.8:2.1;if(d>.01&&d<space){const f=(space-d)/space;x+=(e.x-other.x)/d*f;z+=(e.z-other.z)/d*f;}}return {x,z};};}
+// Grid coordinates in both maps stay within ±200 cells. Numeric keys keep
+// air and ground separate without allocating strings for every neighbour.
+const cellKey=(air:boolean,x:number,z:number)=>(air?4194304:0)+x*2048+z;
+type Grid={cells:Map<number,Roamer[]>;pool:Roamer[][]};
+const grids=new WeakMap<Game,Grid>();
+function spacingGrid(g:Game){
+ let grid=grids.get(g);
+ if(!grid){grid={cells:new Map(),pool:[]};grids.set(g,grid);}
+ const {cells,pool}=grid;
+ for(const bucket of cells.values())bucket.length=0;
+ cells.clear();
+ for(const e of g.crowd)if(e.hp>0){
+  const k=cellKey(e.air,Math.floor(e.x/3),Math.floor(e.z/3));
+  let bucket=cells.get(k);
+  if(!bucket){bucket=pool[cells.size]??=[];cells.set(k,bucket);}
+  bucket.push(e);
+ }
+ return (e:Roamer)=>{
+  let x=0,z=0;
+  const cx=Math.floor(e.x/3),cz=Math.floor(e.z/3);
+  for(let ix=cx-1;ix<=cx+1;ix++)for(let iz=cz-1;iz<=cz+1;iz++){
+   const bucket=cells.get(cellKey(e.air,ix,iz));
+   if(!bucket)continue;
+   for(const other of bucket){
+    if(other===e)continue;
+    const d=distance(e,other),space=e.air?2.8:2.1;
+    if(d>.01&&d<space){
+     const f=(space-d)/space;
+     x+=(e.x-other.x)/d*f;z+=(e.z-other.z)/d*f;
+    }
+   }
+  }
+  return {x,z};
+ };
+}
 export function updateCrowd(g:Game,dt:number){
  if(g.inCave){g.swordBalls=[];g.crowdAttacks=[];return;}const separation=spacingGrid(g);
  const air=g.flying&&g.flightY>g.flightPlane-1,layerReady=!g.landing&&(!g.flying||air);

@@ -34,12 +34,14 @@ function follow(g:Game,dt:number){
  const motion=Math.hypot(g.velocity.x,g.velocity.z);if(motion>.3){const a=Math.atan2(g.velocity.x,g.velocity.z);g.wolfHeading+=Math.atan2(Math.sin(a-g.wolfHeading),Math.cos(a-g.wolfHeading))*Math.min(1,dt*4);}
  let goal=followPoint(g);
  const formation=goal;
- const dragon=g.dragon.lead(g);
- const lead=dragon?undefined:g.trail.goal(g);
- const bell=lead||dragon?undefined:g.chimes.lead(g);
+ const wings=g.butterflies.lead(g);
+ const dragon=wings?undefined:g.dragon.lead(g);
+ const lead=wings||dragon?undefined:g.trail.goal(g);
+ const bell=wings||lead||dragon?undefined:g.chimes.lead(g);
  const boss=g.enemies[12];g.wolfSafe=null;
  if(g.wolfMood==='roll'||g.wolfMood==='play')return;if(g.petTime>0){g.wolfMood='pet';g.wolf.yaw=Math.atan2(g.player.x-g.wolf.x,g.player.z-g.wolf.z);return;}
  if(!g.inCave&&boss.hp>0&&boss.windup>0&&distance(g.player,boss)<13){const a=Math.atan2(g.player.x-boss.x,g.player.z-boss.z);const radius=attackRadius(boss)+2;goal={x:boss.x+Math.sin(a)*radius,z:boss.z+Math.cos(a)*radius};g.wolfSafe=goal;g.wolfMood='protect';}
+ else if(wings){goal=wings;g.wolfMood='sniff';}
  else if(dragon){goal=dragon;g.wolfMood='sniff';}
  else if(bell){goal=bell;g.wolfMood='sniff';}
  else if(lead){goal=lead;g.wolfMood='sniff';}
@@ -49,7 +51,7 @@ function follow(g:Game,dt:number){
  else if(g.flying)g.wolfMood='wait';
  if(!g.canMove(goal)){let free:Vec|undefined;for(let radius=1;radius<=4&&!free;radius++)for(let i=0;i<12;i++){const p={x:goal.x+Math.sin(i*Math.PI/6)*radius,z:goal.z+Math.cos(i*Math.PI/6)*radius};if(g.canMove(p)){free=p;break;}}if(!free)return;goal=free;}
  const following=goal===formation&&!g.flying;
- const d=distance(g.wolf,goal);if(d<(following?.32:.8)){if(g.wolfMood==='sniff'){const p=dragon||bell?g.player:lead?g.trail.point:g.guide.until>g.elapsed?g.target():g.desert?DESERT_SECRET:CAVE.entry;g.wolf.yaw=Math.atan2(p.x-g.wolf.x,p.z-g.wolf.z);}return;}
+ const d=distance(g.wolf,goal);if(d<(following?.32:.8)){if(g.wolfMood==='sniff'){const p=wings?(distance(g.player,g.butterflies.target(g))>5?g.player:g.butterflies.target(g)):dragon||bell?g.player:lead?g.trail.point:g.guide.until>g.elapsed?g.target():g.desert?DESERT_SECRET:CAVE.entry;g.wolf.yaw=Math.atan2(p.x-g.wolf.x,p.z-g.wolf.z);}return;}
  const clear=(a:Vec,b:Vec)=>{const len=distance(a,b);for(let t=1;t<=Math.ceil(len/.65);t++){const f=Math.min(1,t*.65/len);if(!g.canMove({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f}))return false;}return true;};
  if(clear(g.wolf,goal)){g.wolfPath=[];}
  else if(g.elapsed>=g.wolfPlanAt&&(distance(goal,g.wolfGoal)>3||!g.wolfPath.length)){g.wolfPath=findRoute(g.wolf,goal,p=>g.canMove(p),8000,!g.desert);g.wolfPlanAt=g.elapsed+1.2;g.wolfGoal={...goal};}

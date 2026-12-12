@@ -7,7 +7,8 @@ const [port,dir]=process.argv.slice(2);
 assert.ok(/^\d+$/.test(port)&&dir);
 await mkdir(dir,{recursive:true});
 const g=new Game();
-Object.assign(g.player,{x:1.65,z:11.86});
+const garden=process.env.GARDENS==='1';
+Object.assign(g.player,garden?{x:0,z:-10}:{x:1.65,z:11.86});
 g.mode='playing';g.elapsed=18;
 assert.ok(validateSave(g.save()));
 const {cdp,run,wait,frame,errors,close}=await connect();
@@ -54,6 +55,16 @@ try{
  console.log('Renderer',backend);
  assert.equal(backend,process.env.BACKEND==='webgl'?'WebGL2':'WebGPU');
  await tap('.primary.start');
+ if(garden){
+  await wait("document.querySelector('.interact')?.textContent.includes('Za motýlkem')");
+  await snap('ponuka');await tap('.interact');
+  await wait("!!document.querySelector('.butterfly-dial')");
+  await snap('smer');
+  assert.match(await run("document.querySelector('.butterfly-dial').textContent"),/Motýlí zahrádky.*10 m/);
+  await tap('.flight-switch');
+  await wait("!!document.querySelector('.sky-dial')&&!document.querySelector('.butterfly-dial')");
+  console.log('Butterfly trail, distance and takeoff passed.');
+ }else{
  await wait("document.querySelector('.interact')?.textContent.includes('Pomoci Míře')");
  await snap('start');
  await tap('.interact');
@@ -83,5 +94,6 @@ try{
  await tap('.flight-switch');await wait("!!document.querySelector('.sky-dial')");
  await wait("!document.querySelector('.dragon-dial')");
  console.log('Touch, Míra, skipping, paw direction and flight transition passed.');
+ }
  assert.deepEqual(errors,[]);console.log('No browser errors.');
 }finally{await close();}

@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {beat,expression} from './acting';
 import {articulation} from './dialogue';
 import {useParty} from './partyModels';
 import {chimeColors,den} from './chimes';
@@ -70,17 +71,20 @@ export function BellKeeper({game:g,calm}:{game:Game;calm:boolean}){
   const leap=finish&&!calm?.295*pulse(age,2.1,2.85,.37):0;
   head.position.set(den.x,floor+leap+(g.desert?0:.05),den.z);
   if(actor){
-   const f=actor.shape,wiggle=calm?0:1;
+   const f=actor.shape,wiggle=calm?0:1,cue=beat(g,'Cink');
    if(actor.face){
     actor.face.close.value=wiggle*pulse(t%3.8,.47,.69,.082);
     actor.face.joy.value=finish?1:0;
+    expression(actor,cue);
    }
    f[5]=articulation(g,'Cink');
    f[0]=wiggle*(.09+.78*Math.max(0,Math.sin(t*3.1))**12);
    f[1]=wiggle*(.09+.72*Math.max(0,Math.sin(t*3.1-.6))**12);
    f[2]=wiggle*(s?Math.sin(age*2.35)*.79:Math.sin(t*1.41)*.32);
    f[3]=wiggle*Math.sin(t*(s?8.2:4.7));
-   f[4]=wiggle*(s?.74*Math.sin(age*4.68):.15*Math.sin(t*3));
+   f[4]=wiggle*(s?.28*Math.sin(age*4.68)+cue.nod:.15*Math.sin(t*3));
+   f[2]+=wiggle*.47*cue.turn;
+   f[0]+=wiggle*.43*cue.lift;f[1]+=wiggle*.33*cue.gesture;
   }
   const {color,o}=kit;
   const dots=sparkles.current!;

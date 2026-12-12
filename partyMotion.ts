@@ -1,3 +1,4 @@
+import {beat,expression} from './acting';
 import {articulation} from './dialogue';
 import {blink} from './characterMotion';
 import {listen} from './wolfSong';
@@ -49,7 +50,7 @@ function aim(actor:Actor,joint:Bone,end:Bone,x:number,y:number,z:number,weight=1
 }
 export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,crown:Group){
  const {scene,bones:b,actions:a,shape}=actor;
- const h=heroPose(game),g=game.heroGait;
+ const h=heroPose(game),g=game.heroGait,cue=beat(game,'Vikoušek');
  const reply=game.lilies.shot?t-game.lilies.shot.at:-1;
  const answer=game.song.shot?listen(game,t).answer:reply>=0?ramp(reply,0,.61)*(1-ramp(reply,4.1,5.79)):0;
  const jumping=game.player.y>0&&!air&&!game.landing;
@@ -74,9 +75,9 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  const lookOnly=(1-pace)*(1-joy);
  base(b.Hips);b.Hips.rotateY(lookOnly*.045);
  base(b.Spine);b.Spine.rotateX(pet*.34-surprise*.16+ready*.05);
- b.Spine.rotateY(swing*.28);
- base(b.Head);b.Head.rotateY(h.look*.42+lookOnly*.015);
- b.Head.rotateX(-.034*lookOnly-surprise*.21+.08*pet+.135*answer+(jumping?-.12:0));
+ b.Spine.rotateY(swing*.28-.11*cue.gesture);
+ base(b.Head);b.Head.rotateY(h.look*.42+lookOnly*.015+.21*cue.turn);
+ b.Head.rotateX(.14*cue.nod-.034*lookOnly-surprise*.21+.08*pet+.135*answer+(jumping?-.12:0));
  b.Head.rotateZ(surprise*.15+.12*answer+Math.sin(t*1.6)*.024);
  if(air||jumping){
   base(b.RightUpLeg);base(b.LeftUpLeg);
@@ -84,7 +85,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   b.LeftUpLeg.rotateX(air?.32:-.52);
   base(b.RightLeg);b.RightLeg.rotateX(.55);
  }
- const celebrate=Math.max(h.wave,h.salute),reach=Math.max(pet,celebrate,surprise,answer,air?1:0,jumping?.6:0);
+ const celebrate=Math.max(h.wave,h.salute,.73*cue.gesture),reach=Math.max(pet,celebrate,surprise,answer,air?1:0,jumping?.6:0);
  if(reach>0){
   aim(actor,b.RightArm,b.RightHand,pet?-.23:answer?-.47:-.68,
    pet?1.13+Math.sin(t*8)*.04:air?1.2:1.55,
@@ -96,16 +97,17 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  scene.worldToLocal(b.LeftHand.getWorldPosition(tool.position));
  tool.position.x+=.052;tool.position.y+=.045;tool.position.z+=.045;
  tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:0,-.34-.18*pace-.3*ready,'YXZ');
- tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot&&!game.fair.visit&&!game.lilies.shot;
+ tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot&&!game.fair.visit&&!game.lilies.shot&&!game.dragon.shot&&!game.trail.shot&&!game.chimes.shot;
  crown.visible=game.secretFound;
  if(crown.visible){
   scene.worldToLocal(b.Head.getWorldPosition(crown.position));
   crown.position.y+=.49;
  }
  shape[3]=articulation(game,'Vikoušek');
- shape[2]=Math.max(joy,pet*.81,answer);
+ shape[2]=Math.max(joy,pet*.81,answer,cue.smile);
  if(actor.face){
   actor.face.joy.value=shape[2];
+  expression(actor,cue,surprise);
   actor.face.close.value=Math.max(1-blink(t,4.7),.98*answer*ramp(Math.sin(t*3.1),.68,.98));
  }
  shape[0]=Math.sin(g-.65)*pace*.85+.18*Math.sin(t*2.7)+.33*swing;
@@ -128,17 +130,19 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
  b.head.rotateX(resting?.45:mood==='sniff'?.29:mood==='protect'?-.21:mood==='wait'?-.25:-.085-.12*pet-.64*song.howl-.11*song.answer);
  // A waiting guide turns one ear back towards the child. His breathing
  // and tail settle independently of the captured locomotion tracks.
- const waiting=game.dragon.active&&game.dragon.waiting||game.chimes.active&&game.chimes.waiting;
+ const waiting=game.butterflies.active||game.dragon.active&&game.dragon.waiting||game.chimes.active&&game.chimes.waiting;
  const listenBack=waiting&&!resting?(1-moving)*(1-pet):0;
- const speak=articulation(game,'Vlk');
+ const speak=articulation(game,'Vlk'),cue=beat(game,'Vlk');
+ b.head.rotateY(.24*cue.turn);b.head.rotateX(.16*cue.nod);
  const sniff=mood==='sniff'&&!resting?(1-moving)*Math.pow(Math.max(0,Math.sin(t*2.7)),3):0;
  b.head.rotateZ(response.tilt+song.tip+listenBack*.24*Math.sin(t*1.63));
  b.head.rotateX(sniff*.117*Math.sin(16*t)-.066*speak+.016*Math.sin(t*2.6)*(1-moving));
  actor.shape[1]=Math.max(speak,pet*.29,moving*.27*(.6+.4*Math.sin(t*7)));
 
- actor.shape[0]=Math.max(pet,mood==='happy'?1:0,song.answer);
+ actor.shape[0]=Math.max(pet,mood==='happy'?1:0,song.answer,cue.smile);
  if(actor.face){
   actor.face.joy.value=actor.shape[0];
+  expression(actor,cue);
   actor.face.close.value=Math.max(1-blink(t,4.7,1.3),pet*.99,resting?.98:0,song.howl);
  }
  const wagRate=mood==='happy'||pet>0?10:4.7;
@@ -150,8 +154,8 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
  base(b.earL);base(b.earR);
  b.earL.rotateX(.18*song.answer-.23*song.howl+.056*Math.sin(2.4*t));
  b.earR.rotateX(.16*song.answer-.22*song.howl+.063*Math.sin(2.4*t-.73));
- b.earL.rotateY(-.49*listenBack+.17*sniff);
- b.earR.rotateX(.33*listenBack-.12*speak);
+ b.earL.rotateY(-.49*listenBack+.17*sniff-.31*cue.lift);
+ b.earR.rotateX(.33*listenBack-.12*speak-.22*cue.gesture);
  b.earL.rotateZ(response.twitch-.35*song.ears+.26*pet+(resting?.14:0));
  b.earR.rotateZ(-.35*pet+.27*song.ears-Math.sin(t*4)*.04);
 }

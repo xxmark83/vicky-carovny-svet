@@ -8,6 +8,8 @@ const spellAt=effect==='spell'?16:-1;
 // 'keepers' records two short excerpts of the playable handoffs with a cut between them.
 const sky=effect==='sky';
 const dragon=effect==='dragon';
+const garden=effect==='garden';
+if(garden)assert.ok(place==='desert'&&count===72);
 if(dragon)assert.ok(place==='desert'&&count===80);
 const chapter=effect==='keepers';
 const party=effect==='party';
@@ -23,7 +25,7 @@ if(fair)assert.ok(place==='entrance'&&[60,72].includes(count));
 if(rescue)assert.ok(place==='entrance'&&count===60);
 if(duet)assert.ok(place==='entrance'&&count===72);
 if(valley)assert.ok(place==='entrance'&&count===84);
-const fps=dragon||sky||chimes||lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
+const fps=garden||dragon||sky||chimes||lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
 if(party)assert.ok(place==='entrance'&&count>=76);
 if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
@@ -33,7 +35,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chimes||lilies?'balanced':dragon||sky||chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chimes||lilies?'balanced':garden||dragon||sky||chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -100,6 +102,13 @@ try{
    Object.assign(qa.wolf,{x:-1.6,z:13,yaw:Math.PI});
    qa.chimes.step=4;qa.cameraYaw=0;qa.wolfHeading=Math.PI;
   }
+  if(${garden}){
+   const a=Math.atan2(-10,6);
+   qa.elapsed=32;qa.cameraYaw=a;qa.wolfHeading=Math.PI+a;
+   qa.guide.opening=false;
+   Object.assign(qa.player,{x:-2,z:4,yaw:Math.PI+a});
+   Object.assign(qa.wolf,{x:-2.8,z:3,yaw:qa.player.yaw});
+  }
   qa.soundQueue.clear();
   window.film=[];window.events=[];window.log=[];window.samples=[];window.dub=[];
   const draw=document.createElement('canvas'),source=document.querySelector('canvas');
@@ -112,10 +121,13 @@ try{
    last=stamp;
    // Wall-clock intervals include software rendering, JPEG and capture overhead.
    // Keep them separate from the deterministic simulation step used for playback.
-   if(${dragon})samples.push({stamp,...JSON.parse(document.querySelector('output').textContent||'{}')});
+   if(${dragon||garden})samples.push({stamp,...JSON.parse(document.querySelector('output').textContent||'{}')});
    const move=frame<80;
    const turn=frame>=80&&frame<112?-1:0;
-   if(${dragon}){
+   if(${garden}){
+    for(let i=0;i<2;i++)sim(.05,{x:0,z:frame>=8&&frame<35?-1:0,turn:frame>=44&&frame<65?-.19:0,
+     jump:false,attack:false,magic:false,interact:i===0&&(frame===3||frame===39)});
+   }else if(${dragon}){
     for(let i=0;i<2;i++)sim(.05,{x:0,z:frame<10?-1:0,jump:false,attack:false,magic:false,interact:false});
    }else if(${sky}){
     for(let i=0;i<2;i++)sim(.05,{x:0,z:0,jump:false,attack:false,magic:false,interact:i===0&&frame===7});
@@ -179,7 +191,7 @@ try{
      dub.push({file:cue.clip.file,url:voiceURL(cue.clip),frame,age:cue.age,line:cue.line});
    }
    for(const event of qa.soundQueue.drain())events.push({event,frame});
-   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${dragon}?[qa.dragon.stage,!!qa.dragon.shot]:${sky}?[qa.flightRings.size,qa.sky.course]:${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
+   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${garden}?[qa.butterflies.guiding,qa.butterflies.found]:${dragon}?[qa.dragon.stage,!!qa.dragon.shot]:${sky}?[qa.flightRings.size,qa.sky.course]:${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
    frame++;
   };
@@ -195,6 +207,11 @@ try{
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
  const report=await run('({events,log,dub,stage:qa.lantern?.stage})');
+ if(garden){
+  assert.deepEqual(report.log[8].slice(8),[0,0]);
+  assert.deepEqual(report.log.at(-1).slice(8),[-1,1]);
+  for(const kind of ['chime','chorus'])assert.ok(report.events.some(({event})=>event.kind===kind));
+ }
  if(dragon){
   assert.deepEqual(report.dub.map(v=>v.file),['star3','star4','star6']);
   assert.deepEqual(report.log[0].slice(8),[6,false]);
@@ -245,7 +262,7 @@ try{
  if(spellAt>=0||valley)assert.ok(report.events.some(({event})=>event.kind==='magic'),'Spell must actually fire');
  assert.deepEqual(errors,[]);
  await writeFile(dir+'/run.json',JSON.stringify({renderer,fps,...report},null,2));
- if(dragon){
+ if(dragon||garden){
   const frames=await run('window.samples');
   assert.equal(frames.length,count);
   await writeFile(dir+'/capture.json',JSON.stringify(frames,null,2));

@@ -9,6 +9,7 @@ import {waterfallRocks} from './landscapeDetails';
 import {Water} from './Water';
 import {MountainRange} from './MountainRange';
 import {atmosphereForWorld} from './weather';
+import {groveBatch} from './groveBatch';
 import {Ground} from './Ground';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -20,7 +21,12 @@ import { Box, Cubes } from './Voxel';
 export function Landscape({low,game,canopyLight,calm}:{low:boolean;calm:boolean;game:Game;canopyLight:CanopyLight}){
  const uniforms=useMemo(()=>({hero:uniform(new THREE.Vector3()),wet:uniform(0),time:uniform(0),fade:uniform(1),blooms:[...SHRINES,CHEST].map(p=>uniform(new THREE.Vector4(p.x,groundHeight(p),p.z,0)))}),[]);
  const canopy=useMemo(()=>new THREE.IcosahedronGeometry(.61,1),[]),farCanopy=useMemo(()=>new THREE.IcosahedronGeometry(.61,0),[]),trunk=useMemo(()=>new THREE.CylinderGeometry(.52,.58,1,8),[]);useEffect(()=>()=>{canopy.dispose();farCanopy.dispose();trunk.dispose();},[canopy,farCanopy,trunk]);
- const chunks=useMemo(()=>createLandscape(low,true),[low]);
+ const {chunks,grove}=useMemo(()=>{
+  const all=createLandscape(low,true);
+  return {chunks:all.filter(c=>c.surface!=='leaf'),grove:groveBatch(all.filter(c=>c.surface==='leaf'))};
+ },[low]);
+ const near=useRef<THREE.InstancedMesh>(null),far=useRef<THREE.InstancedMesh>(null);
+ useFrame(({camera,scene})=>grove.update(camera,scene.fog instanceof THREE.Fog?scene.fog.far:Infinity,near.current!,far.current!));
  const materials=useMemo(()=>Object.fromEntries((['grass','earth','bark','leaf','stone','decor'] as Surface[]).map(surface=>{
   const foliage=surface==='leaf'||surface==='bark'||surface==='decor';
   const m=new MeshStandardNodeMaterial({map:forestTexture(surface),roughness:1,alphaTest:foliage?.5:0});
@@ -48,7 +54,10 @@ export function Landscape({low,game,canopyLight,calm}:{low:boolean;calm:boolean;
   return [surface,m];
  })) as Record<Surface,MeshStandardNodeMaterial>,[uniforms,canopyLight]);
  useFrame((_,dt)=>{uniforms.wet.value=THREE.MathUtils.damp(uniforms.wet.value,atmosphereForWorld(game).rain,.65,dt);uniforms.fade.value=THREE.MathUtils.damp(uniforms.fade.value,game.mode==='intro'?0:1,8,dt);if(game.mode==='menu')uniforms.hero.value.set(3.7,2.1,9.5);else uniforms.hero.value.set(game.player.x,game.floor(game.player)+game.player.y+1.2,game.player.z);uniforms.time.value=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;uniforms.blooms.forEach((b,i)=>b.value.w=i===3?game.finaleBloom:game.shrines.has(i)?.35+.65*game.shrinePulse[i]/8:0);});
- useEffect(()=>()=>Object.values(materials).forEach(m=>{m.map?.dispose();m.dispose();}),[materials]);return <><MirrorSource><Ground materials={materials}/></MirrorSource><AuthoredForest game={game} material={materials.leaf} low={low} calm={calm}/>{chunks.map(chunk=><Cubes key={chunk.key} blocks={chunk.blocks} material={materials[chunk.surface]} geometry={chunk.surface==='leaf'||chunk.surface==='stone'?canopy:chunk.surface==='bark'?trunk:undefined} farGeometry={chunk.surface==='leaf'?farCanopy:undefined} castShadow={chunk.surface==='bark'||(!low&&chunk.surface==='leaf')||chunk.surface==='stone'}/>)}</>;
+ useEffect(()=>()=>Object.values(materials).forEach(m=>{m.map?.dispose();m.dispose();}),[materials]);return <><MirrorSource><Ground materials={materials}/></MirrorSource><AuthoredForest game={game} material={materials.leaf} low={low} calm={calm}/>
+ <instancedMesh ref={near} args={[canopy,materials.leaf,grove.size]} castShadow={!low} receiveShadow frustumCulled={false}/>
+ <instancedMesh ref={far} args={[farCanopy,materials.leaf,grove.size]} receiveShadow frustumCulled={false}/>
+ {chunks.map(chunk=><Cubes key={chunk.key} blocks={chunk.blocks} material={materials[chunk.surface]} geometry={chunk.surface==='stone'?canopy:chunk.surface==='bark'?trunk:undefined} castShadow={chunk.surface==='bark'||chunk.surface==='stone'}/>)}</>;
 }
 function Castle({position,scale=1}:{position:[number,number,number];scale?:number}){return <group position={position} scale={scale}>{[-8,0,8].map((x,i)=><group key={x} position={[x,0,i===1?-3:0]}><Box p={[0,6+i%2*2,0]} s={[3.6,12+i%2*4,4]} c="#d6c2ad"/><Box p={[0,12+i%2*4,0]} s={[4.2,.8,4.6]} c="#e4d4be"/><mesh position={[0,15+i%2*4,0]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[3.5,6,4]}/><meshStandardMaterial color={i%2?'#bd589f':'#d887b6'} roughness={.7}/></mesh>{[3,7,10].map(y=><Box key={y} p={[0,y,2.03]} s={[.75,1.5,.1]} c="#647588"/>)}<Box p={[0,18+i%2*4,0]} s={[.1,2,.1]} c="#cfb463"/><Box p={[.5,18.3+i%2*4,0]} s={[.9,.6,.05]} c="#f4b2cd"/></group>)}<Box p={[0,4,1]} s={[16,8,2.5]} c="#d3c3ac"/><Box p={[0,2.5,2.28]} s={[2.8,5,.08]} c="#705d6a"/>{[-6,-3,0,3,6].map(x=><Box key={x} p={[x,8.5,1]} s={[1.1,1.4,2.5]} c="#e4d1b7"/>)}</group>;}
 function Waterfall(){const foam=useRef<THREE.InstancedMesh>(null),dummy=useMemo(()=>new THREE.Object3D(),[]);const rocks=useMemo(waterfallRocks,[]);
