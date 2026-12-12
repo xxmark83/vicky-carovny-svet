@@ -497,7 +497,7 @@ test('new costume, fur and scale pieces remain indexed, coloured and inside per-
  }
 });
 
-import {lanternRoute,hosts,wolfResponse,shotLength} from './lantern.ts';
+import {lanternRoute,hosts,wolfResponse,shotLength,masksSpeaker} from './lantern.ts';
 import {lightWeather,noiseTile,breezeAt,sampleCount} from './mist.ts';
 
 test('forest handoffs survive reload, do not claim shrine progress and need no extra save slot',()=>{
@@ -593,4 +593,11 @@ test('wind and wolf gestures are deterministic, bounded and react to petting and
  assert.equal(wolfResponse(2,1,false,0).rub,1);
  assert.equal(wolfResponse(7,0,true,1).shake,1);
  assert.equal(wolfResponse(7,0,true,0).shake,0);
+});
+
+test('portrait cutaway clears a restored wolf without hiding figures behind the host',()=>{
+ const eye={x:-3.21,z:5.4};
+ assert.ok(masksSpeaker(eye,hosts.lipa,{x:-2.4,z:4.2},1.06));
+ assert.ok(!masksSpeaker(eye,hosts.lipa,{x:1.1,z:4.7},.84));
+ assert.ok(!masksSpeaker(eye,hosts.lipa,{x:-2.06,z:.8},1.06));
 });

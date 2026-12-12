@@ -4,7 +4,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js';
 import type {Game} from './game';
-import {hosts,lanternRoute,smooth} from './lantern';
+import {hosts,lanternRoute,smooth,masksSpeaker} from './lantern';
 import type {Neighbor} from './lantern';
 import {halo} from './glowTextures';
 import {distance} from './map';
@@ -120,10 +120,11 @@ function Firefly({game,calm,low}:{game:Game;calm:boolean;low:boolean}){
   const k=shot?smooth((t-shot.at-.55)/2.45):1;
   const origin=shot?.host==='lipa'?hosts.lipa:game.wolf;
   const end=carried?game.wolf:at;
-  const startHeight=game.standing(origin)+(shot?.host==='lipa'?1.5:1.88);
+  const startHeight=game.standing(origin)+(shot?.host==='lipa'?2.04:1.88);
   const y=game.standing(end)+(carried?1.86:stage===0?2.4:2.55);
   const lift=calm?0:Math.sin(k*Math.PI);
-  orb.position.set(T.MathUtils.lerp(origin.x,end.x,k)+Math.sin(t*1.6)*.28,
+  const side=shot?.host==='lipa'?.77*(1-k):0;
+  orb.position.set(T.MathUtils.lerp(origin.x,end.x,k)+Math.sin(t*1.6)*.28+side,
    T.MathUtils.lerp(startHeight,y,k)+.92*lift+Math.cos(t*2.7)*.09,
    T.MathUtils.lerp(origin.z,end.z,k)+Math.sin(t)*.18);
   wings.current!.rotation.y=t*1.8;
@@ -161,4 +162,14 @@ export function LanternKeepers(props:{game:Game;calm:boolean;low:boolean}){
   <NeighborView name="knot" game={props.game} calm={props.calm}/>
   <Firefly {...props}/>
  </>;
+}
+
+export function StoryFraming({game,calm,wolf,children}:{game:Game;calm:boolean;wolf?:boolean;children:React.ReactNode}){
+ const ref=useRef<T.Group>(null);
+ useFrame(({camera})=>{
+  const shot=game.lantern.shot;
+  const close=shot&&!calm&&(game.mode==='playing'||game.mode==='paused')&&game.lantern.cameraWeight(game.elapsed)>.22;
+  ref.current!.visible=!close||!masksSpeaker(camera.position,hosts[shot.host],wolf?game.wolf:game.player,wolf?1.06:.84);
+ });
+ return <group ref={ref}>{children}</group>;
 }

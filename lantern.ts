@@ -75,3 +75,12 @@ export function wolfResponse(t:number,pet:number,waiting:boolean,wet:number){
  return {rub,tilt:.24*rub+idle*.17+.14*shake*Math.sin(t*35),
   twitch:Math.pow(Math.max(0,Math.cos(t*2.15)),16)*.19,shake};
 }
+
+// Foreground actors can end up between the eye and the speaker after a save
+// is restored. Only trim a silhouette while the conversation camera is active.
+export function masksSpeaker(eye:Vec,host:Vec,actor:Vec,radius:number){
+ const dx=host.x-eye.x,dz=host.z-eye.z;
+ const t=((actor.x-eye.x)*dx+(actor.z-eye.z)*dz)/Math.max(.001,dx*dx+dz*dz);
+ if(t>=1.02||t<-.35)return false;
+ return Math.hypot(actor.x-eye.x-dx*t,actor.z-eye.z-dz*t)<radius;
+}
