@@ -14,23 +14,27 @@ try{
   const {data}=await cdp('Page.captureScreenshot',{format:'png'});
   await writeFile(dir+'/'+label+'.png',Buffer.from(data,'base64'));
  };
+ if(!process.env.PANEL_ONLY){
  await go('engine=benchmark&frames=30&profile=performance');
  await wait("!!document.querySelector('#benchmark button')");
  console.log(await run("document.querySelector('#benchmark').innerText"));
  assert.match(await run("document.querySelector('#benchmark').innerText"),/Hotovo/);
  await shot('benchmark');
+ }
+ if(process.env.FAST)await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('vicky-quality-v21','low')"});
  await go('perf=1');
  await wait("document.querySelector('#perf-panel pre')?.textContent.includes('Draws')");
  const views=await run("[...document.querySelectorAll('#perf-panel option')].map(o=>o.value)");
  assert.equal(views.length,8);
  for(const view of [...views,views[0]]){
   await run("(()=>{const s=document.querySelector('#perf-panel select');s.value="+JSON.stringify(view)+";s.dispatchEvent(new Event('change'))})()");
-  await frame(4);
+  await frame(process.env.FAST?3:4);
   console.log(view,await run("document.querySelector('#perf-panel pre').textContent.split('\\n').slice(0,8).join(' ')"));
   await shot(view.replaceAll(' ','-'));
   assert.deepEqual(errors,[]);
  }
  const toggle=()=>run("window.dispatchEvent(new KeyboardEvent('keydown',{code:'F8'}))");
+ await run("window.dispatchEvent(new KeyboardEvent('keyup',{code:'F8'}))");
  await toggle();
  await wait("!document.querySelector('#perf-panel')");
  await frame(4);
