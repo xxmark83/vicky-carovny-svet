@@ -1,9 +1,8 @@
-import {surfaceDetail} from './surfaceDetail';
-import {atmosphereForWorld} from './weather';
+import {wetStone} from './rainSurface';
+import {atmosphereForWorld,weatherForWorld} from './weather';
 import {memo,useEffect,useLayoutEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {forestLookLayout} from './forestLookLayout';
 import type {LookPlacement} from './forestLookLayout';
@@ -24,16 +23,53 @@ function leafGeometry(){const g=new THREE.BufferGeometry(),v:number[]=[],uv:numb
  for(let i=0;i<=6;i++){const t=i/6,width=Math.sin(t*Math.PI)*.24;for(const side of [-1,0,1]){v.push(width*side,t*.19+Math.sin(t*Math.PI)*.08*(side===0?1:.3),t);uv.push(side*.5+.5,t);}}
  for(let i=0;i<6;i++)for(let j=0;j<2;j++){const a=i*3+j;ids.push(a,a+3,a+1,a+1,a+3,a+4);}
  g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ids);g.computeVertexNormals();return g;}
-function fernGeometry(){const leaf=leafGeometry(),parts:THREE.BufferGeometry[]=[];
+// Keep all sixty folded leaflets but share a vertex at each tip. Each pair
+// grows from the curved rachis. The material lights both faces of the ribbon.
+function fernGeometry(){
+ const g=new THREE.BufferGeometry(),v:number[]=[],uv:number[]=[],ids:number[]=[];
  for(let frond=0;frond<5;frond++){
-  const yaw=frond*Math.PI*2/5;
-  for(let i=1;i<=6;i++)for(const side of [-1,1]){
-   const t=i/7,length=(1-t)*.38+.06,o=new THREE.Object3D();
-   o.position.set(Math.sin(yaw)*t*.85,Math.sin(t*2.1)*.65,Math.cos(yaw)*t*.85);
-   o.rotation.set(-.23,yaw+side*(1.05-t*.4),side*.15);o.scale.set(length*1.45,length,length);o.updateMatrix();parts.push(leaf.clone().applyMatrix4(o.matrix));
+  const yaw=frond*Math.PI*2/5,dx=Math.sin(yaw),dz=Math.cos(yaw);
+  let stem=-1;
+  for(let i=0;i<=7;i++){
+   const t=i/7,x=dx*t*.85,y=Math.sin(t*2.1)*.65,z=dz*t*.85,r=.015-.012*t;
+   const k=v.length/3;
+   v.push(x-dz*r,y,z+dx*r,x+dz*r,y,z-dx*r);uv.push(0,t,1,t);
+   if(stem>=0)ids.push(stem,k,stem+1,stem+1,k,k+1);
+   stem=k;
+   if(i===0||i===7)continue;
+   for(const side of [-1,1]){
+    const a=yaw+side*(1.05-t*.4),sx=Math.sin(a),sz=Math.cos(a),length=(1-t)*.38+.06;
+    const j=v.length/3;
+    for(const [u,w,h] of [[0,0,0],[.44,-.32,.19],[.48,0,.33],[.44,.32,.19],[1,0,.4]]){
+     v.push(x+(sx*u+sz*w)*length,y+h*length,z+(sz*u-sx*w)*length);
+     uv.push(.5+w*1.5,u);
+    }
+    ids.push(j,j+1,j+2,j,j+2,j+3,j+1,j+4,j+2,j+2,j+4,j+3);
+   }
   }
  }
- const merged=mergeGeometries(parts)!;parts.forEach(g=>g.dispose());leaf.dispose();return merged;}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ids);g.computeVertexNormals();return g;
+}
+
+// Bevel only the visible shoulder of each paving stone. The inset lid stays
+// flat for the rain highlights, even when the outside edge is irregular.
+function pavingStone(){
+ const g=new THREE.BufferGeometry(),v:number[]=[],uv:number[]=[],ids:number[]=[];
+ const rim=[[.5,.4],[.5,-.4],[.39,-.525],[-.39,-.525],[-.5,-.4],[-.5,.4],[-.39,.525],[.39,.525]];
+ for(const [scale,y] of [[.98,-.06],[1,.018],[.93,.06],[.89,.06]]){
+  const k=v.length/3;
+  for(const [i,[x,z]] of rim.entries()){
+   const u=x*scale*(1+.065*Math.sin(z*8+x*4)),w=z*scale*(1+.055*Math.cos(x*9+z*3));
+   v.push(u,y,w);uv.push(.5+u,.5+w);
+   const a=k+i,b=k+(i+1)%8;
+   if(k)ids.push(a-8,b-8,a,b-8,b,a);
+  }
+ }
+ for(let i=1;i<7;i++)ids.push(24,24+i,25+i,0,i+1,i);
+ g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ids);g.computeVertexNormals();return g;
+}
 function grassGeometry(){const parts:THREE.BufferGeometry[]=[],leaf=leafGeometry();for(let i=0;i<9;i++){const g=leaf.clone();g.scale(.2,.8,.8+(i%3)*.17);g.rotateX(-1.05+(i%3)*.15);g.rotateY(i*2.399);parts.push(g);}const result=mergeGeometries(parts)!;parts.forEach(g=>g.dispose());leaf.dispose();return result;}
 function flowerGeometry(){const petal=new THREE.SphereGeometry(1,6,4),parts:THREE.BufferGeometry[]=[];
  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,g=petal.clone();g.scale(.12,.045,.24);g.rotateY(a);g.translate(Math.sin(a)*.16,.65,Math.cos(a)*.16);parts.push(g);}
@@ -52,17 +88,19 @@ function Instances({items,geometry,material,slope=false,colors,scale=[1,1,1]}:{i
 }
 export const ForestLook=memo(function ForestLook({game,low}:{game:Game;low:boolean}){
  const root=useRef<THREE.Group>(null),data=useMemo(()=>forestLookLayout(low),[low]);
- const pavers=useMemo(()=>surfaceDetail('stone'),[]);
+ const pavers=useMemo(()=>wetStone(low),[low]);
  useEffect(()=>()=>pavers.dispose(),[pavers]);
  useFrame((_,dt)=>{
   const material=pavers.material;
   const rain=atmosphereForWorld(game).rain;
-  material.roughness=THREE.MathUtils.damp(material.roughness,.95-rain*.67,1.5,dt);
-  material.color.set('#e5d7c6').multiplyScalar(.69+.32*material.roughness);
+  pavers.wet.value=THREE.MathUtils.damp(pavers.wet.value,rain,rain>pavers.wet.value?2:.38,Math.min(dt,.25));
+  pavers.time.value=game.elapsed+game.portalTime;
+  pavers.light.value=.35+.65*weatherForWorld(game).daylight;
+  material.color.set('#ecd6ba').multiplyScalar(.99-.24*pavers.wet.value);
  });
  const assets=useMemo(()=>{
   const grain=surfaceGrain(),green=new THREE.MeshStandardMaterial({color:'#7bac45',roughness:.82,side:THREE.DoubleSide,bumpMap:grain,bumpScale:.025,emissive:'#52792a',emissiveIntensity:.09}),petals=new THREE.MeshStandardMaterial({roughness:.68,side:THREE.DoubleSide}),gold=new THREE.MeshStandardMaterial({color:'#ffc957',roughness:.8}),rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,bumpMap:grain,bumpScale:.14});
-  const cobble=new RoundedBoxGeometry(1,.12,1.05,1,.055);const cp=cobble.getAttribute('position');for(let i=0;i<cp.count;i++){const x=cp.getX(i),z=cp.getZ(i);cp.setX(i,x*(1+.065*Math.sin(z*8+x*4)));cp.setZ(i,z*(1+.055*Math.cos(x*9+z*3)));}cobble.computeVertexNormals();const fern=fernGeometry(),flower=flowerGeometry(),leaf=leafGeometry(),center=new THREE.SphereGeometry(.085,6,4);center.translate(0,.68,0);const stem=new THREE.CylinderGeometry(.018,.025,.62,4);stem.translate(0,.31,0);
+  const cobble=pavingStone(),fern=fernGeometry(),flower=flowerGeometry(),leaf=leafGeometry(),center=new THREE.SphereGeometry(.085,6,4);center.translate(0,.68,0);const stem=new THREE.CylinderGeometry(.018,.025,.62,4);stem.translate(0,.31,0);
   return {grain,green,petals,gold,rock,cobble,fern,flower,leaf,center,stem,grass:grassGeometry(),boulder:rockGeometry()};
  },[]);
  const cells=useMemo(()=>{const cells=new Map<string,{stones:LookPlacement[];rocks:LookPlacement[];plants:LookPlacement[]}>();for(const name of ['stones','rocks','plants'] as const)for(const p of data[name]){const key=`${Math.floor(p.x/40)}:${Math.floor(p.z/40)}`;if(!cells.has(key))cells.set(key,{stones:[],rocks:[],plants:[]});cells.get(key)![name].push(p);}return [...cells.entries()];},[data]);

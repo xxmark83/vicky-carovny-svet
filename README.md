@@ -1,6 +1,22 @@
-# Vikoušek a kouzelný svět — 3.26.0
+# Vikoušek a kouzelný svět — 3.27.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.27.0 · Živé údolí
+
+U první brány se podívej doprava mezi květiny. Jelen se zlatým parožím sleduje Vikouška a při přiblížení se rozplyne ve světluškách. Potkáš ho i v háji, u mostu a u vody. V boji ustoupí. Nic neblokuje, pohyb a pravidla hry zůstávají stejné.
+
+- Čtyři chaloupky zdobí zavěšená světla, rozety a větrné růžice. Po návratu světlušky svítí lucerny u první dílny jasněji. Omezení efektů zklidní pohyb.
+- U čtyř vodopádů přibyly skalní římsy, převislé rostliny a za slunce duha v tříšti. Mělčiny a hlubší voda se liší barvou. Déšť mění odlesky na hladině a na kamenné cestě.
+- Na vyšších profilech WebGPU vrhají mezery v korunách světelné skvrny do obrazu podle hloubky scény. Pro paprsky a osvětlení povrchu se používá společná procedurální maska. Dva nejlehčí profily vynechávají jednotlivé kruhy kapek.
+- Každá kapradina má stále 60 lístků, ale nová skládaná geometrie včetně stonků vyžaduje jen 310 trojúhelníků místo 1 440. Dlaždice má zkosené horní hrany a plochý střed, celkem 60 místo 300 trojúhelníků.
+
+Kontrola prostředí v lokálním sestavení s `VICKY_LAB=1` a spuštěným testovacím Chromiem používá `CDP_PORT` pro port ladění. Číslo 3078 níže označuje HTTP port sestavení. Pomocné ovládání scén je dostupné jen v testovacím sestavení.
+
+```sh
+GEOMETRY=1 POSTCARDS=1 CDP_PORT=9365 node qa/valley.mjs /tmp/udoli 3078 webgpu ultra gate fern shower lamps morning shore bank bridge
+CDP_PORT=9361 node qa/trail.mjs /tmp/vyprava 3078 entrance webgpu 84 valley
+```
 
 ## Verze 3.26.0 · Pohádkové postavy
 

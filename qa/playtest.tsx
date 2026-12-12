@@ -8,6 +8,8 @@ import {Game} from '../game';
 import type {Input} from '../game';
 import {CASTLE,CASCADES,BRIDGE} from '../valleyLayout';
 import {CAVE} from '../adventure';
+import {trackGeometry} from './geometryAudit';
+if(new URLSearchParams(location.search).has('geometry'))trackGeometry();
 function Review(){
  const [g,setGame]=useState(()=>new Game()),[low,setLow]=useState(false),[,refresh]=useState(0),[error,setError]=useState('');const input=useRef<Input>({x:0,z:0,attack:false,jump:false,magic:false,interact:false});
  useEffect(()=>{const t=setInterval(()=>refresh(n=>n+1),500);return()=>clearInterval(t);},[]);

@@ -5,6 +5,8 @@ import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const shots={
+ hart:[1.2,11.3,12,Math.PI,-.39],rainy:[31.25,-8.7,111],creek:[21.88,-36.3,32],
+ festival:[31.25,-8.7,212],
  pet:[31.25,-8,8,0,0,-.96],joy:[31.25,-8,8,0,0,-1.28],
  bestiar:[0,9,10],auri:[0,9,10],step:[0,12,10],
  lipa:[-.4,4.7,10],knot:[31.25,-10,220],delivered:[31.25,-9.6,210],
@@ -19,7 +21,7 @@ await mkdir(dir,{recursive:true});
 try{
  await cdp('Runtime.enable');await cdp('Log.enable');await cdp('Page.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+profile+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+profile+'&backend='+backend+(process.env.GEOMETRY?'&geometry=1':'')});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='entrance').click()");
  await wait("qa.mode==='playing'");
@@ -60,6 +62,7 @@ try{
     if(step===0){
      position=place(coords);
      qa.auriLanding=null;
+     if(name==='festival')qa.lantern.stage=2;
      if(name==='pet'){qa.petTime=1.3;qa.wolfMood='pet';}
      if(name==='joy'){qa.react('joy',1.2);qa.heroGesture='gem';qa.heroGestureTime=1.2;qa.wolfMood='happy';}
      if(name==='step'){qa.heroSpeed=5;qa.heroGait=2;qa.wolfGait=1;qa.wolfSpeed=5;}
@@ -80,7 +83,7 @@ try{
      queueMicrotask(()=>{
       ctx.drawImage(src,0,0,960,540);
       const data=JSON.parse(document.querySelector('output').textContent);
-      postcards[name]={...data,position,stage:qa.lantern.stage,png:out.toDataURL().split(',')[1]};
+      postcards[name]={...data,position,audit:window.geometryAudit?.(),stage:qa.lantern.stage,png:out.toDataURL().split(',')[1]};
       scenes.shift();step=0;
      });
     }
@@ -88,12 +91,13 @@ try{
   `);
   for(const name of wanted){
    await wait('!!postcards.'+name);
-   const {position,stage,drawCalls,triangles,width,height,backend:actual,png}=await run('postcards.'+name);
+   const {position,stage,drawCalls,triangles,width,height,backend:actual,png,audit}=await run('postcards.'+name);
    assert.ok(position.canWalk);
    if(name==='lipa'||name==='knot'||name==='delivered')assert.equal(stage,name==='lipa'?1:2);
    assert.equal(actual,backend==='webgl'?'WebGL2':'WebGPU');
    await writeFile(dir+'/'+name+'.png',Buffer.from(png,'base64'));
    log[name]={position,drawCalls,triangles,width,height,backend:actual};
+   if(audit)await writeFile(dir+'/'+name+'-geometry.json',JSON.stringify(audit,null,2));
    console.log(name,drawCalls,triangles);assert.deepEqual(errors,[]);
    await writeFile(dir+'/views.json',JSON.stringify(log,null,2));
   }

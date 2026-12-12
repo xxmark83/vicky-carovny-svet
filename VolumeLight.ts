@@ -17,7 +17,7 @@ export function volumeLight(samples:number){
  const noise=texture(tile);
  const axis=()=>uniform(new Vector3());
  const origin=axis(),right=axis(),up=axis(),forward=axis(),sun=axis();
- const drift=uniform(0),extinction=uniform(0),lit=uniform(0);
+ const drift=uniform(0),extinction=uniform(0),lit=uniform(0),sunPatch=uniform(0);
  const tint=uniform(new Color()),beam=uniform(new Color());
  function composite(color:Node,depth:Node){
   const limit=float(depth).min(62);
@@ -31,14 +31,25 @@ export function volumeLight(samples:number){
    const p=origin.add(ray.mul(range));
    const bank=noise.sample(p.xz.add(p.y.mul(.35)).mul(.028).add(breeze)).r;
    const roof=p.xz.add(sun.xz.mul(float(11).sub(p.y).div(sun.y.max(.26))));
-   const gap=smoothstep(.48,.72,noise.sample(roof.mul(.071).add(breeze.mul(.46))).r);
+   const gap=smoothstep(.50,.659,noise.sample(roof.mul(.071).add(breeze.mul(.46))).r);
    const density=smoothstep(-1,7, p.y.sub(bank.mul(3))).oneMinus()
     .mul(bank.mul(1.4).add(.08)).mul(smoothstep(3,14,range));
    const attenuation=exp(density.mul(length).mul(extinction).negate());
    glow=glow.add(trans.mul(attenuation.oneMinus()).mul(gap));
    trans=trans.mul(attenuation);
   }
-  return mix(tint,vec3(color),trans).add(beam.mul(glow).mul(lit).mul(forwardScatter));
+  // Project the same canopy along the light direction onto the depth
+  // surface. Limit the effect to the valley, fading before the far plane.
+  const at=origin.add(ray.mul(limit));
+  const roof=at.xz.add(sun.xz.mul(float(11).sub(at.y).div(sun.y.max(.26))));
+  const field=noise.sample(roof.mul(.071).add(breeze.mul(.46))).r;
+  const leaves=noise.sample(roof.mul(.38).sub(breeze.mul(.16))).r.sub(.5);
+  const gap=smoothstep(.485,.665,field.add(leaves.mul(.4)));
+  const weight=sunPatch.mul(smoothstep(4,10,limit))
+   .mul(smoothstep(35,59,limit).oneMinus()).mul(smoothstep(3,10,at.y).oneMinus());
+  const patch=mix(vec3(.64,.76,.87),vec3(1.47,1.29,1.045),gap);
+  const shaded=vec3(color).mul(mix(vec3(1),patch,weight));
+  return mix(tint,shaded,trans).add(beam.mul(glow).mul(lit).mul(forwardScatter));
  }
  function update(game:Game,camera:Camera,dt:number){
   const w=weatherForWorld(game),air=lightWeather(game);
@@ -54,8 +65,10 @@ export function volumeLight(samples:number){
   sun.value.set(w.sunX,w.sunY,w.sunZ+10).normalize();
   drift.value=(game.mode==='intro'?game.introTime:game.elapsed+game.portalTime)*.009;
   extinction.value=MathUtils.damp(extinction.value,air.falloff,3,Math.min(dt,.1));
-  lit.value=air.sunlight*1.65;
-  tint.value.setRGB(.22+w.daylight*.45,.32+w.daylight*.48,.49+w.daylight*.35);
+  lit.value=air.sunlight*1.84;
+  sunPatch.value=air.open&&!game.flying?air.sunlight*(1-air.rain):0;
+  tint.value.setRGB(.115+w.daylight*.29,.16+w.daylight*.425,.31+w.daylight*.38);
+  tint.value.multiplyScalar(1-.17*air.rain);
   beam.value.set(w.sun);
  }
  return {composite,update,dispose:()=>tile.dispose()};

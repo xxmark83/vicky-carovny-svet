@@ -601,3 +601,72 @@ test('portrait cutaway clears a restored wolf without hiding figures behind the 
  assert.ok(!masksSpeaker(eye,hosts.lipa,{x:1.1,z:4.7},.84));
  assert.ok(!masksSpeaker(eye,hosts.lipa,{x:-2.06,z:.8},1.06));
 });
+
+import {gladeRadius,glades,hartMeshes,spiritPose} from './gladeSpirit.ts';
+import {cascadeCraft,sprayArc} from './cascadeCraft.ts';
+import {workshop,windAngle,drops,hub} from './villageWorkshop.ts';
+import {CASCADES} from './valleyLayout.ts';
+
+test('forest spirit stays out of the walking line and the gaze never snaps around backwards',()=>{
+ const game=new Game();
+ assert.equal(glades.length,4);
+ for(const p of glades){
+  assert.ok(game.canMove(p));
+  assert.equal(valleyWaterSurface(p),undefined);
+  assert.equal(spiritPose(0,0,p.yaw,0,false).visibility,0);
+  assert.equal(spiritPose(0,3,p.yaw,0,false).visibility,1);
+  assert.equal(spiritPose(0,gladeRadius,p.yaw,0,false).visibility,0);
+  let previousTurn:number|undefined;
+  for(let i=0;i<720;i++){
+   const yaw=i*Math.PI/360;
+   const args=[Math.cos(yaw)*6,Math.sin(yaw)*6,p.yaw,i/30,false] as const;
+   const pose=spiritPose(...args);
+   assert.deepEqual(pose,spiritPose(...args));
+   if(previousTurn!==undefined)assert.ok(Math.abs(pose.turn-previousTurn)<.04);
+   previousTurn=pose.turn;
+   assert.ok(Math.abs(pose.turn)<.94&&Math.abs(pose.tilt)<.52);
+   assert.ok(pose.approach>=0&&pose.approach<=1);
+  }
+  for(const other of glades)if(other!==p)assert.ok(Math.hypot(p.x-other.x,p.z-other.z)>2*gladeRadius);
+ }
+});
+
+test('cascade gardens, workshops and spirit geometry fit both detail budgets',()=>{
+ const game=new Game(),before=JSON.stringify(game.layout.obstacles);
+ for(const low of [false,true]){
+  const pieces=[
+   ...hartMeshes(),
+   ...CASCADES.flatMap((c,i)=>[cascadeCraft(i,low),sprayArc(c.width)]),
+   ...FOREST_COTTAGES.flatMap((_,i)=>workshop(i,low))
+  ];
+  let tris=0,bytes=0;
+  for(const g of pieces){
+   const n=g.attributes.position.count;
+   assert.ok(g.boundingSphere&&g.boundingSphere.radius>0);
+   assert.equal(g.attributes.normal.count,n);
+   assert.ok(g.index&&g.index.count%3===0);
+   assert.ok(g.index.array.every(k=>k>=0&&k<n));
+   tris+=g.index.count/3;bytes+=g.index.array.byteLength;
+   for(const a of Object.values(g.attributes)){
+    assert.equal(a.count,n);
+    assert.ok(a.array.every(Number.isFinite));
+    bytes+=a.array.byteLength;
+   }
+   g.dispose();
+  }
+  assert.ok(tris<(low?60000:100000));
+  assert.ok(bytes<(low?5.5:7.8)*1024*1024);
+ }
+ assert.equal(JSON.stringify(game.layout.obstacles),before);
+});
+
+test('workshop mechanisms clear the route and calm motion remains continuous',()=>{
+ for(const [x,y] of drops)assert.ok(Math.abs(x)>4&&y>.71+1.6);
+ assert.ok(hub[0]-1.25>4&&hub[1]-1.25>1.65);
+ for(let i=0;i<4;i++)for(let j=0;j<600;j++){
+  const t=j*.6;
+  const speed=(calm:boolean)=>Math.abs(windAngle(t+1/60,i,calm)-windAngle(t,i,calm))*60;
+  assert.ok(speed(false)<1&&speed(true)<speed(false)*.3);
+  assert.equal(windAngle(t,i,false),windAngle(t,i,false));
+ }
+});

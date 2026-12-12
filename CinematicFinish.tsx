@@ -67,7 +67,7 @@ export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profi
   if(chain){
    chain.mist?.update(game,camera,dt);
    chain.air.value.set(game.inCave?'#6c8ccc':game.desert?'#ffe1bc':'#b0d1ea');
-   chain.density.value=MathUtils.damp(chain.density.value,game.inCave?.035:game.flying?.001:game.desert?.005:.009,4,dt);
+   chain.density.value=MathUtils.damp(chain.density.value,game.inCave?.035:game.flying?.001:game.desert?.005:chain.mist?.004:.009,4,dt);
    chain.halo.strength.value=strength;
    chain.output.render();
   }else renderer.render(scene,camera);

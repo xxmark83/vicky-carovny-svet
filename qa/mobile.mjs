@@ -14,8 +14,13 @@ try{
  const origin='http://127.0.0.1:'+(Number(process.argv[2])||3013);
  const snap=async label=>{
   if(!process.env.OUT)return;
-  await run("document.querySelector('#render-metrics').style.display='none'");
+  const sample=await run(`(()=>{
+   const metrics=document.querySelector('#render-metrics');
+   metrics.style.display='none';
+   try{return JSON.parse(metrics.textContent);}catch{return null;}
+  })()`);
   await mkdir(process.env.OUT,{recursive:true});
+  if(sample)await writeFile(process.env.OUT+'/'+label+'.json',JSON.stringify(sample,null,2));
   const image=await cdp('Page.captureScreenshot',{format:'png'});
   await writeFile(process.env.OUT+'/'+label+'.png',Buffer.from(image.data,'base64'));
  };

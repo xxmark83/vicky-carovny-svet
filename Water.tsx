@@ -1,3 +1,6 @@
+import {rainRipples} from './rainSurface';
+import {weatherForWorld,atmosphereForWorld} from './weather';
+import type {Game} from './game';
 import {MeshStandardNodeMaterial} from 'three/webgpu';
 import {attribute,uv,dot,mix,normalView,normalize,positionViewDirection,positionWorld,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {useEffect,useMemo} from 'react';
@@ -6,7 +9,8 @@ import * as THREE from 'three';
 import {waterGeometry,type WaterPatch} from './waterGeometry';
 export type {WaterPatch} from './waterGeometry';
 // One animated material and one merged mesh per body of water, including its cascades.
-export function Water({patches,storybook=false}:{patches:WaterPatch[];storybook?:boolean}){
+export function Water({patches,storybook=false,game,low=false}:{patches:WaterPatch[];storybook?:boolean;game?:Game;low?:boolean}){
+ const rain=useMemo(()=>uniform(0),[]),skyLight=useMemo(()=>uniform(1),[]);
  const time=useMemo(()=>uniform(0),[]),geometry=useMemo(()=>waterGeometry(patches),[patches]);
  const material=useMemo(()=>{
   const m=new MeshStandardNodeMaterial({metalness:storybook?.12:.22,roughness:storybook?.19:.25,transparent:true,side:THREE.DoubleSide,depthWrite:false});
@@ -19,32 +23,42 @@ export function Water({patches,storybook=false}:{patches:WaterPatch[];storybook?
    const fleck=sin(x.mul(4.7).sub(z.mul(1.7)).add(drift.mul(2)).add(time.mul(1.55)));
    const caustic=wave.mul(.55).add(current.mul(.28)).add(fleck.mul(.17));
    // Reflections of the sky on the ripples. Keep long, broken highlights.
-   const normal=normalize(normalView.add(vec3(fleck.mul(.085),caustic.mul(.16),0).mul(falling.oneMinus())));
+   const ripple=game&&!low?rainRipples(time).mul(rain):rain.mul(0);
+   const rippled=caustic.mul(.087).add(ripple.mul(.18)).mul(rain.mul(.5).add(1));
+   const normal=normalize(normalView.add(vec3(fleck.mul(.061),rippled,0).mul(falling.oneMinus())));
    const fresnel=dot(normal,positionViewDirection).clamp(0,1).oneMinus().pow(3);
-   const glint=smoothstep(.72,.99,caustic);
-   const water=mix(vec3(.008,.108,.18),vec3(.023,.52,.45),drift.mul(.27).add(current.mul(.09)).add(.44));
+   const glint=smoothstep(.76,.97,caustic).mul(smoothstep(-.4,.7,sin(z.mul(17).add(fleck.mul(3)))));
+   const shore=flow.z.sub(local.x.abs()).add(drift.mul(.48)).add(wave.mul(.23));
+   const shallows=smoothstep(.16,4.35,shore).oneMinus().mul(flow.y);
+   const depthTint=mix(vec3(.006,.061,.14),vec3(.013,.29,.315),drift.mul(.19).add(current.mul(.08)).add(.43));
+   const water=mix(depthTint,vec3(.038,.57,.45),shallows);
+   const lace=smoothstep(.8,.98,sin(x.mul(3.55).add(drift.mul(1.64)).add(wave.mul(.76)))
+    .mul(sin(z.mul(4.5).sub(current.mul(2.16))).abs()));
+   const margin=smoothstep(.035,.49,shore).oneMinus().mul(flow.y);
    const arc=local.y.add(local.x.mul(local.x).div(flow.z).mul(.42)).add(caustic.mul(.43));
    const ring=sin(arc.mul(4.2).sub(time.mul(5.6))).max(0).pow(9).mul(smoothstep(1,7,arc).oneMinus());
    const surf=smoothstep(.16,1.58,arc).oneMinus().add(ring.mul(.68)).mul(flow.y).min(1);
-   const pool=mix(water,vec3(.72,.96,.93),surf);
+   const pool=mix(water.add(vec3(.092,.21,.165).mul(lace.mul(shallows))),
+    vec3(.71,.95,.94),surf.max(margin.mul(.64)));
    // Positive vertical phase moves down the curtain, gathering into
    // turbulent white water at the foot of the falls.
    const sweep=x.add(sin(y.mul(.7).add(time.mul(1.8)).add(x.mul(1.5))).mul(.092));
    const stream=sin(sweep.mul(4.5).add(sin(x.mul(1.72)).mul(2.35))).mul(.5).add(.5);
    const line=sin(sweep.mul(12.4).add(x.cos().mul(4))).max(0).pow(5);
    const streak=sin(y.mul(1.9).add(time.mul(8.7)).add(sweep.mul(3.1))).max(0).pow(4).mul(stream);
-   const veil=stream.mul(.44).add(line.mul(.28)).add(streak.mul(.34));
+   const ribbons=sin(sweep.mul(1.14).add(sin(y.mul(.37).add(time.mul(1.86))).mul(.36))).mul(.5).add(.5);
+   const veil=stream.mul(.48).add(line.mul(.4)).add(streak.mul(.32)).mul(ribbons.mul(.57).add(.58));
    const foot=smoothstep(.3,2.1,local.y.add(fleck.mul(.58))).oneMinus();
    const edge=smoothstep(.015,.42,flow.z.sub(local.x.abs())).oneMinus();
    const foam=foot.max(edge).max(veil);
-   const curtain=mix(vec3(.025,.31,.43),vec3(.86,1,.98),foam);
+   const curtain=mix(vec3(.016,.16,.29),vec3(.76,.98,1),foam);
    m.colorNode=mix(pool,curtain,falling);
    m.opacityNode=mix(.96,foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
    // A low-cost broken sky reflection also runs on the two lighter profiles.
    const sky=mix(vec3(.045,.16,.19),vec3(.34,.55,.72),current.mul(.17).add(drift.mul(.16)).add(.52));
-   const light=vec3(.83,.94,.98).mul(glint.mul(.78).add(surf.mul(.24))).add(sky.mul(fresnel));
-   m.emissiveNode=mix(light,vec3(.18,.37,.44).mul(foam.add(.12)),falling);
+   const light=vec3(.96,.96,.82).mul(glint.mul(.96).add(surf.mul(.2)).add(ripple.mul(.74))).add(sky.mul(fresnel.mul(.69)));
+   m.emissiveNode=mix(light,vec3(.18,.37,.44).mul(foam.add(.09)),falling).mul(skyLight);
   }else{
    const ripple=sin(x.mul(2.1).add(z.mul(1.6)).add(time.mul(1.4))).mul(sin(z.mul(3.2).sub(time.mul(1.8))));
    const foam=sin(x.mul(5).add(y.mul(1.5)).add(z.mul(2.5)).sub(time.mul(3))).max(0).pow(18).mul(.33);
@@ -52,6 +66,12 @@ export function Water({patches,storybook=false}:{patches:WaterPatch[];storybook?
    m.opacity=.9;
   }
   return m;
- },[time,storybook]);
- useFrame(({clock})=>{time.value=clock.elapsedTime;});useEffect(()=>()=>{geometry.dispose();material.dispose();},[geometry,material]);return <mesh geometry={geometry} material={material} receiveShadow/>;
+ },[time,storybook,game,low,rain,skyLight]);
+ useFrame(({clock})=>{
+  if(!game){time.value=clock.elapsedTime;return;}
+  time.value=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;
+  rain.value=atmosphereForWorld(game).rain;
+  skyLight.value=.28+.73*weatherForWorld(game).daylight-.13*rain.value;
+ });
+ useEffect(()=>()=>{geometry.dispose();material.dispose();},[geometry,material]);return <mesh geometry={geometry} material={material} receiveShadow/>;
 }
