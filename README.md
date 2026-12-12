@@ -1,6 +1,15 @@
-# Vikoušek a kouzelný svět — 3.24.0
+# Vikoušek a kouzelný svět — 3.25.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.25.0 · Světluška na cestě domů
+
+V lese se u levého sloupu vstupní brány zastav u Lípy. Klepni na **Oslovit Lípu** nebo stiskni **E**. Sleduj s vlkem zlatá světla. Za bránou se dej doprava k první chaloupce. U Knotka zvol **Vrátit světlušku**. Rozsvítí se okna i lucerny a vlk získá zlatou ozdobu. Rozhovor ukončí pohyb nebo opakované stisknutí tlačítka. Volba pro omezení pohybu vypíná přiblížení kamery. Úkol je dobrovolný a jeho stav se ukládá s běžným postupem.
+
+- Dva původní návrhy postav byly vytvořeny a opatřeny kostrou v Meshy. Zkomprimované GLB v `public/cast` obsahují textury i animace Idle, Big Wave Hello a Happy Jump. Skript `node scripts/pack-neighbor.mjs vstup.glb vystup.glb` upraví vložený atlas z exportu pomocí ImageMagick. Na hraní i sestavení stačí lokální soubory v repozitáři. Hra ke službě Meshy nepřistupuje.
+- WebGPU při kvalitě High, Ultra a Cinematic Extreme počítá přízemní mlhu v 5, 8 nebo 12 vzorcích podél pohledového paprsku až k hloubce scény. Prostup slunce korunami je aproximovaný šumovou texturou. WebGL2 a úsporné profily si ponechávají původní mlhu. Vítr, déšť, stíny a kouř z komínů používají herní čas.
+- `npm test` zahrnuje předávání světlušky a kompatibilitu uložených her. `npm run test:assets` ověří také obě kostry. `node --import tsx qa/light-route.mjs` odehraje úkol od startu v obou obtížnostech při třech časových krocích.
+- V lokálním testovacím sestavení lze příběhové záběry zkontrolovat pomocí `node qa/valley.mjs /tmp/les 3051 webgpu ultra keeper lipa knot delivered` a natočit obě setkání přes `node qa/trail.mjs /tmp/film 3051 entrance webgpu 64 keepers`. Používej vlastní testovací prohlížeč s CDP a nastav jeho port v `CDP_PORT`. Pro film se úseky skládají v 10 snímcích za sekundu.
 
 ## Verze 3.24.0
 

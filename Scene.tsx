@@ -1,3 +1,7 @@
+import {ForestBreeze} from './ForestBreeze';
+import {lightWeather} from './mist';
+import {LanternKeepers} from './LanternKeepers';
+import {hosts} from './lantern';
 import {MirrorSource} from './MirrorSource';
 import {shadowRig} from './shadowLight';
 import {PondMirror} from './PondMirror';
@@ -128,6 +132,18 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  const focus=portrait&&!air?-.22:0;
  desiredLook.set(game.player.x-Math.sin(a)*(air?3:3.3)+Math.cos(a)*focus,h+(air?4.8:portrait?1.3:1.12),game.player.z-Math.cos(a)*(air?3:3.3)-Math.sin(a)*focus);}
  if(!['menu','intro','won'].includes(game.mode)&&!game.inCave){pos.x=THREE.MathUtils.clamp(pos.x,game.bounds.minX+4,game.bounds.maxX-4);pos.z=THREE.MathUtils.clamp(pos.z,game.bounds.minZ+4,game.bounds.maxZ-4);}
+ if(game.lantern.shot&&game.mode==='playing'&&!calm&&!game.inCave&&!game.flying){
+  const at=hosts[game.lantern.shot.host],y=game.standing(at);
+  const w=game.lantern.cameraWeight(game.elapsed);
+  const pan=(game.elapsed-game.lantern.shot.at)*.09;
+  const offset=(game.lantern.shot.host==='lipa'?-1:1)*(1.42-pan);
+  pos.x+=(at.x+offset-pos.x)*w;
+  pos.y+=(y+1.53+pan*.27-pos.y)*w;
+  pos.z+=(at.z+(portrait?3.9:3.18)-pan*.48-pos.z)*w;
+  desiredLook.x+=(at.x-desiredLook.x)*w;
+  desiredLook.y+=(y+1.13-desiredLook.y)*w;
+  desiredLook.z+=(at.z-desiredLook.z)*w;
+ }
  const scenic=game.desert||game.inCave?0:Math.max(Math.max(0,1-distance(game.player,CASTLE)/100),...CASCADES.map(p=>Math.max(0,1-distance(game.player,p)/85)));
  if(camera instanceof THREE.PerspectiveCamera){camera.fov=THREE.MathUtils.damp(camera.fov,game.mode==='intro'?58:game.flying?64:portrait?59:52+scenic*10+Math.min(2,game.heroSpeed*.55),3,dt);camera.far=1050;camera.updateProjectionMatrix();}
  if(scene.fog instanceof THREE.Fog){scene.fog.near=THREE.MathUtils.damp(scene.fog.near,game.inCave?8:game.desert?30-sandForWorld(game)*(game.flying||game.landing?8:25):game.mode==='intro'||game.flying?155:16,2,dt);scene.fog.far=THREE.MathUtils.damp(scene.fog.far,game.inCave?24:game.desert?305-sandForWorld(game)*(game.flying||game.landing?60:200):game.mode==='intro'||game.flying?700:245,2,dt);}
@@ -145,6 +161,12 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  }
  if(sun.current){sun.current.intensity=(game.inCave?.2:weather.intensity)*(1-night*.32);sun.current.color.set(weather.sun).lerp(new THREE.Color('#ffcd98'),.35).lerp(new THREE.Color('#b9c8ff'),night*.65);const p=game.mode==='intro'?{x:desiredLook.x,z:desiredLook.z}:game.player,h=game.mode==='intro'?game.floor(p):game.floor(game.player);const span=game.flying?70:game.mode==='intro'?65:low?25:29;
   alignShadow(sun.current,p,h,weather,span,shadowSize);
+  if(!game.desert&&!game.inCave){
+   const skyLight=lightWeather(game);
+   sun.current.shadow.radius*=skyLight.shadowSoftness;
+   sun.current.shadow.intensity=1-.29*weather.overcast-.18*skyLight.rain;
+   sun.current.intensity*=1-.15*skyLight.rain;
+  }else sun.current.shadow.intensity=1;
  }
  },-3);
  // Replace the shadow owner when its resolution changes. On r180 the WebGL2
@@ -154,7 +176,7 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
 
 function GameScene({game,input,profile,reduced}:{game:Game;input:React.RefObject<Input>;profile:Profile;reduced:boolean}){
  const low=!profiles[profile].detail;
- return <><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/><Simulation game={game} input={input}/><CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><SkyWeather game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><ValleyWorld low={low} game={game}/><PondMirror game={game} profile={profile}/><ForestVillage game={game} low={low}/><CreativeMeadow game={game}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><SkyWeather game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><Arches game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<SunGate game={game}/><FlightDetails game={game}/>{game.layout.gems.map((p,i)=><Diamond key={i} p={p} collected={game.gems.has(i)} game={game}/>)}{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}{game.layout.heals.map((p,i)=>!game.heals.has(i)&&<group key={i} position={[p.x,game.floor(p)+.3,p.z]}><Box s={[.45,.45,.45]} c="#e69caa"/><Box p={[0,.3,0]} s={[.3,.15,.3]} c="#5c8753"/></group>)}<Treasure game={game}/><CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><Vicky game={game} low={low} hero={game.mode==='menu'}/><Wolf game={game} low={low} hero={game.mode==='menu'}/></MirrorSource><Effects game={game}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></>;}
+ return <><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/><Simulation game={game} input={input}/><CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><SkyWeather game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><ValleyWorld low={low} game={game}/><PondMirror game={game} profile={profile}/><ForestVillage game={game} low={low}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><SkyWeather game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><Arches game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<SunGate game={game}/><FlightDetails game={game}/>{game.layout.gems.map((p,i)=><Diamond key={i} p={p} collected={game.gems.has(i)} game={game}/>)}{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}{game.layout.heals.map((p,i)=>!game.heals.has(i)&&<group key={i} position={[p.x,game.floor(p)+.3,p.z]}><Box s={[.45,.45,.45]} c="#e69caa"/><Box p={[0,.3,0]} s={[.3,.15,.3]} c="#5c8753"/></group>)}<Treasure game={game}/><CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><Vicky game={game} low={low} hero={game.mode==='menu'}/><Wolf game={game} low={low} hero={game.mode==='menu'}/></MirrorSource><Effects game={game}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></>;}
 function RendererHealth({onError}:{onError:()=>void}){const {gl}=useThree();useEffect(()=>{const lost=(e:Event)=>{e.preventDefault();onError();};gl.domElement.addEventListener('webglcontextlost',lost);return ()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;}
 let webGPUDeviceFailed=false;
 
@@ -191,6 +213,6 @@ export default function Scene({game,input,profile,reduced=calm,onReady,onError,o
   {metricsEnabled&&<RenderMetrics/>}
   <AdaptiveQuality game={game} profile={profile} onSlow={onSlow}/>
   <GameScene game={game} input={input} profile={profile} reduced={reduced}/>
-  <CinematicFinish game={game} strength={reduced?0:profiles[profile].bloom} onReady={onReady}/>
+  <CinematicFinish game={game} profile={profile} strength={reduced?0:profiles[profile].bloom} onReady={onReady}/>
  </Canvas>;
 }

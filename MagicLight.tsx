@@ -1,3 +1,6 @@
+import {hosts} from './lantern';
+import {FOREST_COTTAGES} from './forestPlaces';
+import {lightWeather} from './mist';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import * as T from 'three';
@@ -79,6 +82,25 @@ export function MagicLight({game,count,reduced}:{game:Game;count:number;reduced:
    light.current!.position.set(portrait?0:4.7,4.1,13.2);
    light.current!.color.set('#fff2d6');
    light.current!.intensity=17;
+  }
+  // Reuse the spell light between casts. Keep shader light counts stable.
+  if(!active&&!game.inCave&&!game.desert&&(game.mode==='playing'||game.mode==='paused')){
+   const lamp=light.current!,story=game.lantern;
+   const near=FOREST_COTTAGES.find(p=>Math.hypot(p.x-game.player.x,p.z-game.player.z)<21);
+   const person=story.shot?hosts[story.shot.host]:null;
+   if(person){
+    lamp.color.set('#ffda94');
+    lamp.position.set(person.x,game.standing(person)+2.12,person.z+1.37);
+    lamp.intensity=4.2;
+   }else if(near){
+    lamp.color.set('#ffb15e');
+    lamp.position.set(near.x,game.standing(near)+2.95,near.z+4.38);
+    lamp.intensity=(story.stage===2?24:9)*lightWeather(game).lamp;
+   }else if(story.stage===1&&!game.flying){
+    lamp.color.set('#ffcc68');
+    lamp.position.set(game.wolf.x,game.standing(game.wolf)+2.16,game.wolf.z);
+    lamp.intensity=1.6;
+   }
   }
   const wave=ring.current!;
   wave.visible=active&&!reduced;

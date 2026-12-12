@@ -1,3 +1,6 @@
+import type {Profile} from './graphics';
+import {volumeLight} from './VolumeLight';
+import {sampleCount} from './mist';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import {Color,MathUtils} from 'three';
@@ -8,10 +11,11 @@ import {dot,mix,pass,screenUV,smoothstep,uniform,vec3,vec4} from 'three/tsl';
 import type {Game} from './game';
 
 // r180 calls its render pipeline PostProcessing. Reuse the scene depth texture for aerial perspective.
-export function CinematicFinish({game,strength,onReady}:{game:Game;strength:number;onReady:(backend:string)=>void}){
+export function CinematicFinish({game,profile,strength,onReady}:{game:Game;profile:Profile;strength:number;onReady:(backend:string)=>void}){
  const {gl,scene,camera}=useThree();
  const renderer=gl as unknown as WebGPURenderer;
  const enabled=strength>0;
+ const steps=sampleCount(profile,renderer.domElement.dataset.renderer==='WebGPU',!game.desert&&!game.inCave);
  const ready=useRef(false);
  const warming=useRef<'cold'|'busy'|'ready'>('cold');
  const chain=useMemo(()=>{
@@ -23,7 +27,9 @@ export function CinematicFinish({game,strength,onReady}:{game:Game;strength:numb
   const air=uniform(new Color()),density=uniform(0);
   const haze=depth.mul(density).negate().exp().oneMinus().mul(.37)
    .mul(smoothstep(3,18,depth)).mul(smoothstep(420,670,depth).oneMinus());
-  const color=mix(sceneColor.rgb,air,haze).add(halo.rgb);
+  const mist=steps?volumeLight(steps):null;
+  const base=mix(sceneColor.rgb,air,haze);
+  const color=(mist?mist.composite(base,depth):base).add(halo.rgb);
   const luma=dot(color,vec3(.2126,.7152,.0722));
   const edge=screenUV.sub(.5);
   const vignette=smoothstep(.22,.96,dot(edge,edge).mul(2)).mul(.16).oneMinus();
@@ -31,9 +37,9 @@ export function CinematicFinish({game,strength,onReady}:{game:Game;strength:numb
   const graded=mix(vec3(luma),color,1.025).max(0).mul(vignette)
    .add(vec3(.006,.013,.024).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
-  return {scenePass,halo,output,air,density};
- },[renderer,scene,camera,enabled]);
- useEffect(()=>()=>{chain?.output.dispose();chain?.halo.dispose();chain?.scenePass.dispose();},[chain]);
+  return {scenePass,halo,output,air,density,mist};
+ },[renderer,scene,camera,enabled,steps]);
+ useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();chain?.halo.dispose();chain?.scenePass.dispose();},[chain]);
  useEffect(()=>{
   const autoReset=renderer.info.autoReset;
   renderer.info.autoReset=false;
@@ -59,6 +65,7 @@ export function CinematicFinish({game,strength,onReady}:{game:Game;strength:numb
   if(warming.current==='busy')return;
   renderer.info.reset();
   if(chain){
+   chain.mist?.update(game,camera,dt);
    chain.air.value.set(game.inCave?'#6c8ccc':game.desert?'#ffe1bc':'#b0d1ea');
    chain.density.value=MathUtils.damp(chain.density.value,game.inCave?.035:game.flying?.001:game.desert?.005:.009,4,dt);
    chain.halo.strength.value=strength;

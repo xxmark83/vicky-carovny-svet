@@ -1,3 +1,5 @@
+import {breezeAt} from './mist';
+import {atmosphereForWorld} from './weather';
 import {MirrorSource} from './MirrorSource';
 import {positionGeometry,positionLocal,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {BRIDGE,forestPoint} from './valleyLayout';
@@ -50,17 +52,17 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low}:{ga
  const [assets,setAssets]=useState<Asset[]>(),fallback=useMemo(fallbackAsset,[]),strata=useMemo(layeredRock,[]);
  useEffect(()=>{let mounted=true;loadAssets().then(a=>{if(mounted)setAssets(a);}).catch(()=>{/* Original local geometry remains playable if a model fails to load. */});return()=>{mounted=false;};},[]);
  useEffect(()=>()=>{fallback.near.dispose();strata.near.dispose();},[fallback,strata]);
- const wind=useMemo(()=>uniform(0),[]);
- useFrame(()=>{wind.value=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;});
+ const wind=useMemo(()=>uniform(0),[]),force=useMemo(()=>uniform(1),[]);
+ useFrame(()=>{wind.value=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;force.value=breezeAt(wind.value)+atmosphereForWorld(game).rain*.73;});
  const treeMaterial=useMemo(()=>{
   const m=material.clone();m.map=null;m.vertexColors=true;m.roughness=.91;m.side=THREE.DoubleSide;
   // positionGeometry is in model space. positionLocal already includes the instance transform.
   const exposure=smoothstep(2.8,9,positionGeometry.y);
   const gust=sin(positionLocal.x.mul(.27).add(positionLocal.z.mul(.19)).add(wind.mul(1.22)));
   const flutter=sin(positionLocal.z.mul(2.3).add(wind.mul(2.65)));
-  m.positionNode=positionLocal.add(vec3(gust.mul(.13),flutter.mul(.038),gust.mul(.07)).mul(exposure));
+  m.positionNode=positionLocal.add(vec3(gust.mul(.13),flutter.mul(.038),gust.mul(.07)).mul(exposure).mul(force));
   return m;
- },[material,wind]);
+ },[material,wind,force]);
  useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
  const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [i,o] of OBSTACLES.entries()){
  if(o.kind==='rock'&&distance(o,forestPoint({x:17,z:-52}))<.01)continue;const theme=SCENES.findIndex(p=>distance(p,o)<p.r+9),kind=o.kind==='rock'?(o.z>=BRIDGE.z&&pathDistance(o)<23?4:3):theme===7||CHERRY_TREES.some(p=>distance(p,o)<.1)?2:theme===1||theme===4?1:0;

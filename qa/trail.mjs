@@ -5,6 +5,10 @@ import {connect} from './chromium.mjs';
 const [dir,port,place='desert',backend='webgpu',length='116',effect]=process.argv.slice(2);
 const count=Number(length);
 const spellAt=effect==='spell'?16:-1;
+// 'keepers' records two short excerpts of the playable handoffs with a cut between them.
+const chapter=effect==='keepers';
+const fps=chapter?10:20;
+if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
 await mkdir(dir,{recursive:true});
 const {cdp,run,wait,frame,errors,close}=await connect();
@@ -12,7 +16,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile=ultra&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chapter?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -28,6 +32,10 @@ try{
   qa.cameraYaw=-heading;qa.wolfHeading=qa.player.yaw;
   qa.velocity={x:0,z:0};qa.heroSpeed=qa.heroGait=qa.wolfGait=qa.wolfSpeed=0;
   Object.assign(qa.wolf,{x:qa.player.x-1.6,z:qa.player.z+2,yaw:qa.player.yaw});
+  if(${chapter}){
+   Object.assign(qa.player,{x:-.4,z:4.7});
+   Object.assign(qa.wolf,{x:-1.84,z:5.7});
+  }
   qa.elapsed=12;qa.invulnerable=0;qa.guide.until=0;
   if(qa.tracks)qa.tracks.length=0;
   qa.soundQueue.clear();
@@ -35,14 +43,23 @@ try{
   const draw=document.createElement('canvas'),source=document.querySelector('canvas');
   draw.width=960;draw.height=540;
   const ctx=draw.getContext('2d');
-  let last=-1,frame=0;
+  let last=-1,frame=0,cut=false;
   window.replay=()=>{
    const stamp=document.timeline.currentTime;
    if(stamp===last||frame>=${count})return;
    last=stamp;
    const move=frame<80;
    const turn=frame>=80&&frame<112?-1:0;
-   sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
+   if(${chapter}){
+    if(!cut&&frame===${count/2}){
+     qa.elapsed=210;
+     Object.assign(qa.player,{x:31.25,z:-10});
+     Object.assign(qa.wolf,{x:29.65,z:-9});
+     qa.mode='paused';cut=true;
+     return void queueMicrotask(()=>{qa.mode='playing';});
+    }
+    for(let i=0;i<2;i++)sim(.05,{x:0,z:0,jump:false,attack:false,magic:false,interact:i===0&&(frame===0||frame===${count/2})});
+   }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
    log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
@@ -59,17 +76,18 @@ try{
   const frames=await run('film.slice('+i+','+end+')');
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
- const report=await run('({events,log})');
+ const report=await run('({events,log,stage:qa.lantern?.stage})');
+ if(chapter)assert.equal(report.stage,2);
  assert.ok(Math.abs(report.log[0][2]-report.log.at(-1)[2])>1);
  if(spellAt>=0)assert.ok(report.events.some(({event})=>event.kind==='magic'),'Spell must actually fire');
  assert.deepEqual(errors,[]);
- await writeFile(dir+'/run.json',JSON.stringify({renderer,...report},null,2));
+ await writeFile(dir+'/run.json',JSON.stringify({renderer,fps,...report},null,2));
  const samples=await run(`(async()=>{
-  const ac=new OfflineAudioContext(1,(film.length+10)*1200,24000);
+  const ac=new OfflineAudioContext(1,(film.length+10)*${24000/fps},24000);
   const buffer=ac.createBuffer(1,48000,24000);
   let seed=5;const noise=buffer.getChannelData(0);
   for(let i=0;i<noise.length;i++){seed=(seed*16807)%2147483647;noise[i]=seed/1073741824-1;}
-  events.forEach(({event,frame},i)=>synthesizeEffect(ac,ac.destination,buffer,event,i,frame/20));
+  events.forEach(({event,frame},i)=>synthesizeEffect(ac,ac.destination,buffer,event,i,frame/${fps}));
   return [...(await ac.startRendering()).getChannelData(0)];
  })()`);
  await writeFile(dir+'/sound.raw',Buffer.from(new Float32Array(samples).buffer));

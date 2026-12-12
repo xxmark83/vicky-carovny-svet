@@ -5,6 +5,9 @@ import {connect} from './chromium.mjs';
 const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2);
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const shots={
+ lipa:[-.4,4.7,10],knot:[31.25,-10,220],delivered:[31.25,-9.6,210],
+ keeper:[-.4,5.1,10],keeperNear:[.8,3.8,10,3.14,.21],lamps:[31.25,-8.7,210],morning:[31.25,-8.7,12],
+ shower:[0,7,111],fern:[0,-22,14,3.14,1.26],square:[24.7,-199,204],
  pair:[31.25,-8,6,0,0,-.96],friends:[31.25,-8,6,0],oaks:[-7,-15,6,3.14,.28],glade:[0,-22,6,3.14,1.26],shore:[137,-320,6,3.14,-1.25],
  gate:[0,12],grove:[0,-4],house:[31.25,-8],bridge:[60.8,-222],
  castle:[0,-443],night:[31.25,-8,221],magic:[0,8],bank:[144,-310],pool:[21.88,-36.3]
@@ -29,15 +32,71 @@ try{
   qa.elapsed=t;qa.cameraYaw=look;qa.magicCooldown=0;qa.invulnerable=0;qa.lightPulse.start=-1;
   qa.velocity.x=qa.velocity.z=qa.heroGait=qa.heroSpeed=qa.wolfGait=qa.wolfSpeed=0;
   qa.tracks.length=0;qa.particles=[];qa.guide.until=0;
+  qa.wolfMood='follow';qa.wolfMoodTime=0;qa.heroGesture='none';qa.heroGestureTime=0;
+  qa.heroReaction='calm';qa.heroReactionTime=0;qa.petTime=0;
+  if(qa.lantern){qa.lantern.stage=0;qa.lantern.shot=null;}
   return {x,z,yaw,look,canWalk:qa.canMove(qa.player)};
  };
  `);
  const log={};
+ // Step through postcard views in the simulation's own frame callback. Read back the
+ // canvas before the browser discards it. No browser extension or production flag.
+ if(process.env.POSTCARDS){
+  const route=wanted.map(name=>({name,coords:shots[name]}));
+  assert.ok(route.length&&route.every(r=>!!r.coords));
+  await run(`
+   window.postcards={};
+   const scenes=${JSON.stringify(route)};
+   const src=document.querySelector('canvas'),out=document.createElement('canvas');
+   out.width=960;out.height=540;
+   const ctx=out.getContext('2d');
+   let last=-1,step=0,position;
+   qa.update=()=>{
+    if(last===document.timeline.currentTime||!scenes.length)return;
+    last=document.timeline.currentTime;
+    const {name,coords}=scenes[0];
+    if(step===0){
+     position=place(coords);
+    }
+    if(step===1){
+     qa.mode='playing';
+     if(['lipa','knot','delivered'].includes(name)){
+      qa.lantern.stage=name==='lipa'?0:1;qa.interact();qa.elapsed+=name==='delivered'?7:2.1;
+     }
+    }
+    step++;
+    if(step===(name==='shower'||name==='gate'?8:6)){
+     queueMicrotask(()=>{
+      ctx.drawImage(src,0,0,960,540);
+      const data=JSON.parse(document.querySelector('output').textContent);
+      postcards[name]={...data,position,stage:qa.lantern.stage,png:out.toDataURL().split(',')[1]};
+      scenes.shift();step=0;
+     });
+    }
+   };true;
+  `);
+  for(const name of wanted){
+   await wait('!!postcards.'+name);
+   const {position,stage,drawCalls,triangles,width,height,backend:actual,png}=await run('postcards.'+name);
+   assert.ok(position.canWalk);
+   if(name==='lipa'||name==='knot'||name==='delivered')assert.equal(stage,name==='lipa'?1:2);
+   assert.equal(actual,backend==='webgl'?'WebGL2':'WebGPU');
+   await writeFile(dir+'/'+name+'.png',Buffer.from(png,'base64'));
+   log[name]={position,drawCalls,triangles,width,height,backend:actual};
+   console.log(name,drawCalls,triangles);assert.deepEqual(errors,[]);
+   await writeFile(dir+'/views.json',JSON.stringify(log,null,2));
+  }
+ }else{
  for(const name of wanted.length?wanted:Object.keys(shots)){
   assert.ok(name in shots);
   const position=await run('place('+JSON.stringify(shots[name])+')');
   assert.ok(position.canWalk,"Review location must be walkable");
   await frame(2);await run("qa.mode='playing'");
+  if(['lipa','knot','delivered'].includes(name)){
+   await run("qa.lantern.stage="+(name==='lipa'?0:1)+";qa.interact();qa.elapsed+="+(name==='delivered'?7:2.1));
+   assert.equal(await run("qa.lantern.stage"),name==='lipa'?1:2);
+   await frame(7);
+  }
   if(name==='magic')await run("for(let i=0;i<8;i++)sim(.05,{x:0,z:0,jump:false,attack:false,magic:i===0,interact:false})");
   await frame(name==='gate'?6:4);
   const shot=await cdp('Page.captureScreenshot',{format:'png'});
@@ -47,5 +106,6 @@ try{
   log[name]={position,drawCalls:info.drawCalls,triangles:info.triangles,width:info.width,height:info.height,backend:info.backend};
   console.log(name,log[name]);assert.deepEqual(errors,[]);
   await writeFile(dir+'/views.json',JSON.stringify(log,null,2));
+ }
  }
 }finally{await close();}

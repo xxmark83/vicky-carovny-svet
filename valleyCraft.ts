@@ -1,3 +1,4 @@
+import {market} from './villageMarket';
 import {StoryMesh,type Point3} from './storybookMesh';
 import {FOREST_COTTAGES} from './forestPlaces';
 import {BRIDGE,CASTLE,valleyElevation} from './valleyLayout';
@@ -30,6 +31,7 @@ export function cottageCraft(index:number,low:boolean){
  const h=FOREST_COTTAGES[index],y=cottageBase(h);
  const m=new StoryMesh(h.x,y,h.z),glass=new StoryMesh(h.x,y,h.z),r=random(22233+index);
  const palette=cottageColors[index];
+ market(m,glass,index,palette,low);
  const box=(p:Point3,s:Point3,c:string,angle=0)=>m.piece('cube',p,s,c,0,0,angle);
  // Stepped ivory gable set behind a curve of overlapping shingles.
  for(let j=0;j<14;j++)box([0,3.43+j*.175,2.73],[6.68-j*.45,.195,.34],j%3?'#ffe5b8':'#f6d2a7');

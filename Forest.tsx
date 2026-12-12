@@ -34,7 +34,11 @@ export function Landscape({low,game}:{low:boolean;game:Game}){
    const moisture=uniforms.wet.mul(smoothstep(-.9,.65,mottling)).mul(cliff.oneMinus());
    const grass=materialColor.rgb.mul(vec3(.69,.88,1.04)).mul(mottling.mul(.17).add(.93));
    m.roughnessNode=moisture.mul(.67).oneMinus();
-   m.colorNode=mix(grass.mul(moisture.mul(.26).oneMinus()),vec3(.32,.39,.39).mul(strata),cliff);
+   // Soft moving pools of shade; the ordinary PCF map still handles nearby occluders.
+   const cloud=sin(positionWorld.x.mul(.124).add(uniforms.time.mul(.19)))
+    .add(sin(positionWorld.z.mul(.22).add(positionWorld.x.mul(.083)).add(uniforms.time.mul(.16))));
+   const cover=smoothstep(.03,1.65,cloud).mul(uniforms.wet.mul(.12).add(.135)).oneMinus();
+   m.colorNode=mix(grass.mul(moisture.mul(.36).oneMinus()),vec3(.32,.39,.39).mul(strata),cliff).mul(cover);
   }
   const sources=uniforms.blooms.map(source=>distance(positionWorld.xz,source.xz).div(12).oneMinus().max(0).mul(source.w)
    .mul(smoothstep(3,18,abs(positionWorld.y.sub(source.y))).oneMinus()));

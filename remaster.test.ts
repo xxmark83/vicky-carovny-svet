@@ -496,3 +496,101 @@ test('new costume, fur and scale pieces remain indexed, coloured and inside per-
   assert.ok(triangles<[7500,16000,9000][i]);
  }
 });
+
+import {lanternRoute,hosts,wolfResponse,shotLength} from './lantern.ts';
+import {lightWeather,noiseTile,breezeAt,sampleCount} from './mist.ts';
+
+test('forest handoffs survive reload, do not claim shrine progress and need no extra save slot',()=>{
+ const g=new Game();g.mode='playing';
+ const old=g.save();
+ assert.ok(!('lantern' in old)&&validateSave(old));
+ assert.equal(new Game(old).lantern.stage,0);
+ assert.ok(!validateSave({...old,lantern:3}));
+ assert.ok(!validateSave({...old,lantern:'1'}));
+ Object.assign(g.player,{x:-.4,z:4.7});
+ assert.equal(g.nearbyAction,'Oslovit Lípu');
+ g.interact();
+ assert.equal(g.lantern.stage,1);
+ assert.equal(g.lantern.shot?.host,'lipa');
+ assert.equal(g.lantern.cameraWeight(g.elapsed),0);
+ assert.equal(g.lantern.cameraWeight(g.elapsed+2),1);
+ assert.equal(g.lantern.cameraWeight(g.elapsed+shotLength),0);
+ for(let i=0;i<55;i++)g.update(.05,idle());
+ assert.match(g.message,/^Vlk: Haf!/);
+ assert.equal(g.nearbyAction,'Přeskočit rozhovor');
+ g.interact();
+ assert.equal(g.lantern.shot,null);
+ const mid=g.save();assert.ok(validateSave(mid));
+ const loaded=new Game(mid);loaded.mode='playing';
+ assert.equal(loaded.lantern.stage,1);
+ assert.equal(loaded.lantern.shot,null);
+ Object.assign(loaded.player,{x:31.25,z:-10});
+ assert.equal(loaded.nearbyAction,'Vrátit světlušku');
+ loaded.interact();
+ assert.equal(loaded.lantern.stage,2);
+ assert.equal(loaded.lantern.shot?.host,'knot');
+ for(let i=0;i<116;i++)loaded.update(.05,idle());
+ assert.equal(loaded.lantern.shot,null);
+ assert.notEqual(loaded.nearbyAction,'Vrátit světlušku');
+ assert.equal(new Game(loaded.save()).lantern.stage,2);
+ assert.deepEqual(loaded.save().gems,old.gems);
+ assert.deepEqual(loaded.save().shrines,old.shrines);
+ assert.deepEqual(loaded.save().checkpoint,old.checkpoint);
+});
+
+test('firefly route stays on accessible ground and does not compete with danger or flight',()=>{
+ const g=new Game();g.mode='playing';
+ for(let i=1;i<lanternRoute.length;i++)for(let j=0;j<=60;j++){
+  const a=lanternRoute[i-1],b=lanternRoute[i],f=j/60;
+  assert.ok(g.canMove({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f}));
+ }
+ Object.assign(g.player,hosts.lipa);
+ assert.ok(g.lantern.action(g));
+ g.flying=true;assert.ok(!g.lantern.action(g));g.flying=false;
+ g.inCave=true;assert.ok(!g.lantern.action(g));g.inCave=false;
+ Object.assign(g.enemies[0],hosts.lipa);assert.ok(!g.lantern.action(g));
+ const d=new Game(undefined,'desert');d.mode='playing';
+ Object.assign(d.player,hosts.lipa);assert.ok(!d.lantern.action(d));
+});
+
+test('moving, panning and jumping immediately return control, pause freezes the shot',()=>{
+ for(const delta of [{z:-1},{turn:.7},{jump:true},{attackTap:true},{magicTap:true}]){
+  const g=new Game();g.mode='playing';Object.assign(g.player,{x:-.4,z:4.7});
+  g.interact();g.mode='paused';g.update(.05,idle());
+  assert.equal(g.lantern.shot?.host,'lipa');
+  g.mode='playing';g.update(.05,{...idle(),...delta});
+  assert.equal(g.lantern.shot,null);
+  assert.equal(g.lantern.stage,1);
+ }
+});
+
+test('volumetric sampling scales only on native forest profiles and follows the shower',()=>{
+ assert.deepEqual(profileKeys.map(p=>sampleCount(p,true,true)),[0,0,5,8,12]);
+ for(const p of profileKeys){
+  assert.equal(sampleCount(p,false,true),0);
+  assert.equal(sampleCount(p,true,false),0);
+ }
+ const g=new Game();g.mode='playing';
+ const clear=lightWeather(g);
+ g.elapsed=111;const rain=lightWeather(g);
+ assert.ok(rain.rain>.9&&rain.falloff>clear.falloff&&rain.sunlight<clear.sunlight);
+ assert.ok(rain.shadowSoftness>clear.shadowSoftness);
+ g.inCave=true;
+ assert.equal(lightWeather(g).falloff,0);
+ assert.equal(lightWeather(g).rain,0);
+ const n=noiseTile();
+ assert.equal(n.length,128**2);assert.deepEqual(noiseTile(),n);
+ assert.ok(Math.max(...n)-Math.min(...n)>120);
+});
+
+test('wind and wolf gestures are deterministic, bounded and react to petting and rain',()=>{
+ for(let i=0;i<3600;i++){
+  const t=i*.1;
+  assert.ok(breezeAt(t)>.2&&breezeAt(t)<1.5);
+  const a=wolfResponse(t,0,true,1);
+  assert.ok(Math.abs(a.tilt)<.34&&a.rub===0);
+ }
+ assert.equal(wolfResponse(2,1,false,0).rub,1);
+ assert.equal(wolfResponse(7,0,true,1).shake,1);
+ assert.equal(wolfResponse(7,0,true,0).shake,0);
+});

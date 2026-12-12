@@ -194,3 +194,9 @@
  .mode-menu .intro{background:linear-gradient(#102d27b5,#123c32bf 20%,#123c32ed 45%,#10382c 80%)}
  .mode-menu.level-desert .intro{background:linear-gradient(#40231ab5,#593922bf 20%,#493021ed 45%,#38231f 80%)}
 }
+
+/* The speaker stays with the subtitle on touch screens as well. */
+.app .game-message.gift-line{background:linear-gradient(110deg,#133d36f7,#102b38f7);border:1px solid #ffc97899;box-shadow:0 6px 24px #0f231e44;color:#fff4d8;text-align:center;line-height:1.42}
+.gift-line b{display:block;color:#ffda8b;font-size:.92em;letter-spacing:.12em;text-transform:uppercase}
+@media(min-width:700px){.app .game-message.gift-line{font-size:15px;max-width:min(620px,60vw);padding:10px 24px;bottom:15px}}
+@media(max-width:699px){.app .game-message.gift-line{font-size:12px;max-width:90%;width:max-content}}

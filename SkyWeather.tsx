@@ -1,3 +1,4 @@
+import {breezeAt} from './mist';
 import {MeshBasicNodeMaterial} from 'three/webgpu';
 import {atan,dot,float,floor,fract,mix,normalize,positionLocal,sin,smoothstep,uniform,vec2,vec3} from 'three/tsl';
 import type {Node} from 'three/webgpu';
@@ -15,12 +16,12 @@ function Rain({game,low}:{game:Game;low:boolean}){
  const total=low?360:800,mesh=useRef<THREE.InstancedMesh>(null),strength=useRef(0),o=useMemo(()=>new THREE.Object3D(),[]);
  const drops=useMemo(()=>{const r=random(311);return Array.from({length:800},()=>({x:r()*RAIN_BOX,z:r()*RAIN_BOX,phase:r()*RAIN_HEIGHT,speed:13+r()*5}));},[]);
  const material=useMemo(()=>new THREE.MeshBasicMaterial({color:'#e3f1ff',transparent:true,opacity:0,depthWrite:false}),[]);useEffect(()=>()=>material.dispose(),[material]);
- useFrame(({camera,clock},dt)=>{const m=mesh.current;if(!m)return;strength.current=THREE.MathUtils.damp(strength.current,atmosphereForWorld(game).rain,1.5,Math.min(dt,.1));const s=strength.current;m.visible=s>.02;if(!m.visible)return;
-  const t=clock.elapsedTime,count=Math.max(1,Math.round(total*Math.min(1,s*1.3))),wrap=(v:number,c:number)=>((v-c)%RAIN_BOX+RAIN_BOX)%RAIN_BOX-RAIN_BOX/2+c;
+ useFrame(({camera},dt)=>{const m=mesh.current;if(!m)return;strength.current=THREE.MathUtils.damp(strength.current,atmosphereForWorld(game).rain,1.5,Math.min(dt,.1));const s=strength.current;m.visible=s>.02;if(!m.visible)return;
+  const t=game.elapsed+game.portalTime,wind=.06+.155*breezeAt(t),count=Math.max(1,Math.round(total*Math.min(1,s*1.3))),wrap=(v:number,c:number)=>((v-c)%RAIN_BOX+RAIN_BOX)%RAIN_BOX-RAIN_BOX/2+c;
   // Drops right in front of the lens would look like thick bars, so the nearest ones are hidden.
   // Drops keep their place in the world while the box of rain travels with the camera.
-  for(let i=0;i<count;i++){const d=drops[i],fall=(t*d.speed+d.phase)%RAIN_HEIGHT;o.position.set(wrap(d.x,camera.position.x)+fall*.07,camera.position.y+RAIN_HEIGHT*.55-fall,wrap(d.z,camera.position.z));o.rotation.set(0,0,.07);const near=Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z);o.scale.set(near<4.5?0:.028,.7,.028);o.updateMatrix();m.setMatrixAt(i,o.matrix);}
-  m.count=count;m.instanceMatrix.needsUpdate=true;material.opacity=.5*Math.min(1,s*1.5);});
+  for(let i=0;i<count;i++){const d=drops[i],fall=(t*d.speed+d.phase)%RAIN_HEIGHT;o.position.set(wrap(d.x,camera.position.x)+fall*wind,camera.position.y+RAIN_HEIGHT*.55-fall,wrap(d.z,camera.position.z));o.rotation.set(0,0,wind);const near=Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z);const width=near<5?0:.014;o.scale.set(width,.31+d.phase*.008,width);o.updateMatrix();m.setMatrixAt(i,o.matrix);}
+  m.count=count;m.instanceMatrix.needsUpdate=true;material.opacity=.42*Math.min(1,s*1.5);});
  return <instancedMesh ref={mesh} args={[undefined,undefined,total]} material={material} frustumCulled={false} visible={false}><boxGeometry/></instancedMesh>;
 }
 const BANDS=['#ff5a5a','#ff9d42','#ffe35c','#7fdc6b','#5cc8f2','#6f86ee','#b07be6'];

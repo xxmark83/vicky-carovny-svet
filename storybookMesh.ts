@@ -6,7 +6,11 @@ const cube=new T.BoxGeometry(),stone=new T.IcosahedronGeometry(1,0);
 const round=new T.DodecahedronGeometry(1,0);
 const rod=new T.CylinderGeometry(.76,1,1,7,1,false);
 const peak=new T.ConeGeometry(1,1,8);
-const shapes={cube,stone,round,rod,peak};
+// The smallest flower centres and brass inlays are octahedra. Six-sided
+// stems meet foliage or a frame at both ends, so their hidden caps can go.
+const gem=new T.OctahedronGeometry(1,0);
+const stem=new T.CylinderGeometry(.76,1,1,6,1,true);
+const shapes={cube,stone,round,rod,peak,gem,stem};
 type Shape=keyof typeof shapes;
 
 // Bake the small, differently oriented pieces of a landmark into one indexed mesh.
@@ -27,11 +31,13 @@ export class StoryMesh {
   this.rgb.push(this.color.r*shade,this.color.g*shade,this.color.b*shade);
  }
  private bake(shape:Shape,x:number,y:number,z:number,w:number,h:number,d:number,tint:string){
+  if(shape==='stone'&&Math.max(w,h,d)<.116)shape='gem';
+  if(shape==='round'&&Math.max(w,h,d)<.14)shape='stone';
   const g=shapes[shape],v=g.getAttribute('position'),index=g.index,start=this.xyz.length/3;
   this.color.set(tint);
   for(let i=0;i<v.count;i++){
    const p=this.vertex.fromBufferAttribute(v,i);
-   const shade=shape==='stone'||shape==='round'?.84+.16*p.y:1;
+   const shade=shape==='stone'||shape==='round'||shape==='gem'?.84+.16*p.y:1;
    p.set(p.x*w,p.y*h,p.z*d).applyQuaternion(this.rotation);
    this.point(p.x+x,p.y+y,p.z+z,shade);
   }
@@ -46,7 +52,7 @@ export class StoryMesh {
   const dir=this.delta.set(b[0]-x,b[1]-y,b[2]-z),length=dir.length();
   if(length<.0001)return;
   this.rotation.setFromUnitVectors(up,dir.normalize());
-  this.bake(depth?'cube':'rod',(x+b[0])*.5,(y+b[1])*.5,(z+b[2])*.5,width,length,depth??width,tint);
+  this.bake(depth?'cube':width<.1?'stem':'rod',(x+b[0])*.5,(y+b[1])*.5,(z+b[2])*.5,width,length,depth??width,tint);
  }
  // A folded blade with a shaded base and raised midrib. Render both sides.
  leaf(p:Point3,yaw:number,reach:number,rise:number,width:number,tint:string,arch=.1){
