@@ -63,18 +63,33 @@ for(const [i,p] of CHERRY_TREES.entries())OBSTACLES.push({...p,kind:'tree',radiu
 // Scenic waterfall backing, outside the cave doorway and required routes.
 OBSTACLES.push({...forestPoint({x:17,z:-52}),kind:'rock',radius:5.4,height:18,variant:0});
 function obstacleIndex(obstacles:Obstacle[]){
- const cells=new Map<string,Obstacle[]>();
+ const cells=new Map<string,Obstacle[]>(),slide=new Map<string,Obstacle[]>();
  let radius=0;
  for(const o of obstacles){
   const key=Math.floor(o.x/8)+':'+Math.floor(o.z/8);
   if(!cells.has(key))cells.set(key,[]);
   cells.get(key)!.push(o);
   radius=Math.max(radius,o.radius);
+  // Insert into every cell touched by the padded trunk. Preserve insertion
+  // order, including for overlapping crowns, to keep the exact slide choice.
+  if(o.kind==='tree'){
+   const r=o.radius+.381;
+   for(let x=Math.floor((o.x-r)/8);x<=Math.floor((o.x+r)/8);x++)
+    for(let z=Math.floor((o.z-r)/8);z<=Math.floor((o.z+r)/8);z++){
+     const id=x+':'+z;
+     if(!slide.has(id))slide.set(id,[]);
+     slide.get(id)!.push(o);
+    }
+  }
  }
- return {cells,radius};
+ return {cells,radius,slide};
 }
 const forestGrid=obstacleIndex(OBSTACLES),desertGrid=obstacleIndex(DESERT_OBSTACLES);
 const obstacleCells=forestGrid.cells;
+const noTrees:Obstacle[]=[];
+export function slideTrees(desert:boolean,p:Vec){
+ return (desert?desertGrid:forestGrid).slide.get(Math.floor(p.x/8)+':'+Math.floor(p.z/8))??noTrees;
+}
 
 // Broad phase only. Keep the original segment projection, height and padding.
 // The largest rock in the desert spans several cells.
@@ -191,7 +206,7 @@ export class Game {
   }
   for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=1+Math.random()*3,life=.6+Math.random()*.6;this.particles.push({...p,y:floor+.5,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:2+Math.random()*4,life,max:life,color,size:.08+Math.random()*.15});}if(this.particles.length>160)this.particles.splice(0,this.particles.length-160);}
  canMove(p:Vec){if(this.inCave)return caveWalkable(p,this.caveBoards);if(p.x<this.bounds.minX||p.x>this.bounds.maxX||p.z>this.bounds.maxZ||p.z<this.bounds.minZ)return false;if(!this.desert&&Math.abs(p.z-BRIDGE.z)<7&&Math.abs(p.x-BRIDGE.x)>5.3)return false;return (this.desert||valleyWaterSurface(p)===undefined||!!onValleyFootbridge(p))&&!(this.desert?desertBlocked(p):obstacleBlocked(p))&&(this.desert||!this.build.blocksWalking(p));}
- move(p:Vec,dx:number,dz:number){const wanted={x:p.x+dx,z:p.z+dz};if(this.canMove(wanted)){Object.assign(p,wanted);return;}if(Math.hypot(dx,dz)>0){for(const o of this.layout.obstacles){if(o.kind!=='tree')continue;const d=distance(wanted,o),r=o.radius+.381;if(d>=r||d<.001)continue;const slide={x:o.x+(wanted.x-o.x)/d*r,z:o.z+(wanted.z-o.z)/d*r};if(distance(p,slide)<=Math.hypot(dx,dz)+.03&&this.canMove(slide)){Object.assign(p,slide);return;}}}if(this.canMove({x:p.x+dx,z:p.z}))p.x+=dx;if(this.canMove({x:p.x,z:p.z+dz}))p.z+=dz;}
+ move(p:Vec,dx:number,dz:number){const wanted={x:p.x+dx,z:p.z+dz};if(this.canMove(wanted)){Object.assign(p,wanted);return;}if(Math.hypot(dx,dz)>0){for(const o of slideTrees(this.desert,wanted)){const d=distance(wanted,o),r=o.radius+.381;if(d>=r||d<.001)continue;const slide={x:o.x+(wanted.x-o.x)/d*r,z:o.z+(wanted.z-o.z)/d*r};if(distance(p,slide)<=Math.hypot(dx,dz)+.03&&this.canMove(slide)){Object.assign(p,slide);return;}}}if(this.canMove({x:p.x+dx,z:p.z}))p.x+=dx;if(this.canMove({x:p.x,z:p.z+dz}))p.z+=dz;}
  hitEnemy(e:Enemy,amount:number,source:'sword'|'magic'|'wolf'|'charged'='sword'){
   if(e.hp<=0)return;if(e.type===2&&this.rootsActive){this.emitSound('shield');if(this.messageUntil<this.elapsed)this.say(this.desert?'Vikoušek: Štít ještě drží! Nejdřív rozbiju všechny tři sluneční pečeti.':'Vikoušek: Štít drží tři kořeny. Nejdřív je rozbiju mečem!');return;}
   if(enemyKind(e)==='panda'&&source==='sword'){const a=Math.atan2(this.player.x-e.x,this.player.z-e.z),front=Math.cos(a-e.yaw);if(front>.35){amount*=.3;e.guard=.4;if(this.messageUntil<this.elapsed)this.say('Panda má štít vpředu. Obejdi ji a zasáhni záda.');}else if(front<-.25){amount*=2;this.burst(e,'#ffe7a1',8);}}

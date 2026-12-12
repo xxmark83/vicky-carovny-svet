@@ -1,13 +1,15 @@
 import {useEffect,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import type {WebGPURenderer} from 'three/webgpu';
+import {canAdapt} from './engineMode';
+import type {Engine} from './engineMode';
 import {budgetRatio,frameStats,profiles,ResolutionBudget} from './graphics';
 import type {Profile} from './graphics';
 import type {Game} from './game';
 
 export const metricsEnabled=new URLSearchParams(location.search).get('qa')==='1';
 
-export function AdaptiveQuality({game,profile,onSlow}:{game:Game;profile:Profile;onSlow:()=>void}){
+export function AdaptiveQuality({game,profile,onSlow,engine}:{game:Game;engine:Engine;profile:Profile;onSlow:()=>void}){
  const {gl,size,setDpr}=useThree();
  const limit=Number(gl.domElement.dataset.maxTexture)||4096;
  const max=budgetRatio(profile,size.width,size.height,window.devicePixelRatio,limit);
@@ -17,9 +19,9 @@ export function AdaptiveQuality({game,profile,onSlow}:{game:Game;profile:Profile
   budget.current=new ResolutionBudget();
   atFloor.current=0;
   setDpr(max);
- },[max,profile,setDpr]);
+ },[max,profile,setDpr,engine]);
  useFrame(({viewport},dt)=>{
-  if(document.hidden||game.inDialog||game.mode!=='playing'||profile==='cinematic')return;
+  if(!canAdapt(engine)||document.hidden||game.inDialog||game.mode!=='playing'||profile==='cinematic')return;
   // Do not resize a frame buffer during a short cinematic close-up.
   if(game.dragon.shot||game.chimes.shot||game.trail.shot||game.lilies.shot||game.fair.visit)return;
   const ratio=budget.current.sample(dt,viewport.dpr,max,profile);

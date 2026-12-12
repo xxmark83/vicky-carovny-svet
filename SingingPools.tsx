@@ -58,7 +58,8 @@ export function SingingPools({game,low,calm}:{game:Game;low:boolean;calm:boolean
      j%2?'#ffde82':petals[j%3],1.28);
    }
   }
-  m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor!.needsUpdate=true;
+  m.visible=n>0;m.count=n;
+  if(n){m.instanceMatrix.needsUpdate=true;m.instanceColor!.needsUpdate=true;}
  });
  return <group ref={root} visible={false}>
   {kit.petals.map((g,i)=><mesh ref={o=>{pads.current[i]=o;}} key={g.uuid} args={[g,kit.paint]} dispose={null}/>)}

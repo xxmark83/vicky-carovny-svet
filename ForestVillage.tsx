@@ -1,3 +1,4 @@
+import {publishBatch} from './instanceWork';
 import {cottageBase} from './valleyCraft';
 import {forestPoint,BRIDGE} from './valleyLayout';
 import {useEffect,useMemo,useRef} from 'react';
@@ -81,14 +82,14 @@ export function ForestVillage({game,low}:{game:Game;low:boolean}){
     o.position.set(x,groundHeight({x,z})+.43+strength*.28,z);o.scale.set(.12+strength*.24,.06+strength*.08,.12+strength*.24);o.rotation.set(0,i,0);o.updateMatrix();blooms.current!.setMatrixAt(n,o.matrix);blooms.current!.setColorAt(n++,c.set(strength>.01?(i%2?'#ffd976':'#ffaad1'):'#95ac4f'));
    }
   }
-  blooms.current!.count=n;blooms.current!.instanceMatrix.needsUpdate=true;if(blooms.current!.instanceColor)blooms.current!.instanceColor.needsUpdate=true;
+  publishBatch(blooms.current!,n,true);
   n=0;
   for(let i=0;i<(low?20:56);i++){
    const tree=CHERRY_TREES[i%CHERRY_TREES.length],s=seeds[i];if(distance(tree,game.player)>70&&game.mode!=='intro'&&game.mode!=='menu')continue;
    const phase=(t*.13+s.y)%1,x=tree.x+Math.sin(s.a+phase)*s.r,z=tree.z+Math.cos(s.a+phase)*s.r;
    o.position.set(x,groundHeight(tree)+7*(1-phase)+.3,z);o.rotation.set(t*.3+i,i,t+i);o.scale.set(.14,.025,.21);o.updateMatrix();petals.current!.setMatrixAt(n++,o.matrix);
   }
-  petals.current!.count=n;petals.current!.instanceMatrix.needsUpdate=true;
+  publishBatch(petals.current!,n);
   for(let i=0;i<6;i++){const p=forestPoint(i<3?{x:38,z:4}:{x:-29,z:-278}),a=t*1.8+i*2.1;o.position.set(p.x+Math.sin(a)*1.3,groundHeight(p)+1.8+Math.sin(t*3+i)*.3,p.z+Math.cos(a)*1.1);o.rotation.set(0,-a,0);o.scale.set(.16,.12,.23);o.updateMatrix();bees.current!.setMatrixAt(i,o.matrix);}bees.current!.instanceMatrix.needsUpdate=true;
  });
  return <>{(Object.keys(blocks) as Craft[]).map(k=><Cubes key={k} blocks={blocks[k]} material={mats[k]} castShadow={!low||k!=='leaf'}/>)}

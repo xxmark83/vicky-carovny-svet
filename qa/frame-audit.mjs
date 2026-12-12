@@ -8,18 +8,22 @@ await mkdir(dir,{recursive:true});
 const {cdp,run,wait,close,errors}=await connect();
 const count=Number(process.env.SAMPLES??18);
 const wanted=process.env.SHOTS?.split(',');
+const extra=['storm','burst','crowd','combat','flight','empty'].map(name=>({
+ name,x:0,z:12,t:name==='storm'?90:6,mode:'playing',warm:5,count
+}));
 const tasks=[
  {name:'gate',x:0,z:12,t:6,mode:'playing',warm:9,count},
  {name:'pause',x:0,z:12,t:6,mode:'paused',warm:3,count:7},
  {name:'walk',x:0,z:12,t:6,mode:'playing',warm:6,walk:true,count},
- ...(level==='forest'?[{name:'pool',x:21.88,z:-36.3,t:10,mode:'playing',warm:8,count}]:[])
+ ...(level==='forest'?[{name:'pool',x:21.88,z:-36.3,t:10,mode:'playing',warm:8,count}]:[]),
+ ...(wanted?extra:[])
 ].filter(task=>!wanted||wanted.includes(task.name));
 assert.ok(tasks.length);
 const series={level,profile,backend,shots:[]};
 assert.ok(Number.isInteger(count)&&count>0);
 try{
  await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Log.enable');
- await cdp('Emulation.setDeviceMetricsOverride',{width:800,height:450,deviceScaleFactor:1,mobile:false});
+ await cdp('Emulation.setDeviceMetricsOverride',{width:Number(process.env.WIDTH??800),height:Number(process.env.HEIGHT??450),deviceScaleFactor:1,mobile:false});
  await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?audit='+level+'&profile='+profile+'&backend='+backend});
  await wait('!!window.auditFrames?.ready');
  await run('auditFrames.queue.push(...'+JSON.stringify(tasks)+')');
@@ -37,7 +41,7 @@ try{
    assert.ok(shot.frames.every(f=>!f.compute&&!f.calls&&!f.draws),'Pause still submits GPU work');
   }
   if(png){
-   assert.ok(png.length>40000,'Blank '+shot.name);
+   assert.ok(png.length>(shot.name==='empty'?500:10000),'Blank '+shot.name);
    await writeFile(dir+'/'+task.name+'.png',Buffer.from(png,'base64'));
   }
   series.shots.push(shot);

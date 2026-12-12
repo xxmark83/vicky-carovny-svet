@@ -1,0 +1,4937 @@
+{
+  "reference": "2f71b004283e80a406f3422283847c4acde1473f",
+  "renderRevision": "14b34d8b963a4f9d9ecda0063d4b09b2d8f8238b",
+  "scope": "HTML canvas, WebGPU on SwiftShader, no hardware GPU evidence. Timestamp pairs include render and compute passes in the separate detail frame.",
+  "method": "Deterministic game step 1/60. Real rAF intervals. Active summary excludes pause, empty, repeat, steady and lantern probes. Mean FPS is reciprocal mean interval. Low values need 100/1000 samples. Spikes exceed max(50ms, twice p50).",
+  "summary": {
+    "before": {
+      "pace": {
+        "samples": 66,
+        "fps": 0.969,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 1300,
+        "p95": 1516.6,
+        "p99": 1666.6,
+        "budget": 16.667,
+        "misses": 65,
+        "spikes": 0
+      },
+      "measuredFrames": 66,
+      "medianCpuSubmitMs": 28.25,
+      "avgCpuSubmitMs": 29.609,
+      "gpuHardwareMs": null,
+      "avgDraws": 494.303,
+      "avgTriangles": 1256460.182,
+      "avgUploads": 749.152,
+      "avgWriteBytes": 1264219.879,
+      "avgTextureWrites": 0,
+      "avgCompute": 0.909,
+      "peakEventParticles": 160
+    },
+    "after": {
+      "pace": {
+        "samples": 66,
+        "fps": 0.962,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 1316.6,
+        "p95": 1499.9,
+        "p99": 1549.9,
+        "budget": 16.667,
+        "misses": 66,
+        "spikes": 0
+      },
+      "measuredFrames": 66,
+      "medianCpuSubmitMs": 26.7,
+      "avgCpuSubmitMs": 28.417,
+      "gpuHardwareMs": null,
+      "avgDraws": 493.591,
+      "avgTriangles": 1251386.727,
+      "avgUploads": 592.03,
+      "avgWriteBytes": 345521.879,
+      "avgTextureWrites": 0,
+      "avgCompute": 0.909,
+      "peakEventParticles": 160
+    }
+  },
+  "repeatedMedians": {
+    "gate": {
+      "before": {
+        "fps": 0.785,
+        "cpuSubmitMs": 28.325,
+        "writeBytes": 1639758.667,
+        "draws": 519.5
+      },
+      "after": {
+        "fps": 0.816,
+        "cpuSubmitMs": 29.95,
+        "writeBytes": 451828,
+        "draws": 518.5
+      }
+    },
+    "walk": {
+      "before": {
+        "fps": 0.878,
+        "cpuSubmitMs": 29.2,
+        "writeBytes": 1404686.667,
+        "draws": 522.667
+      },
+      "after": {
+        "fps": 0.734,
+        "cpuSubmitMs": 31.4,
+        "writeBytes": 236899.333,
+        "draws": 521.667
+      }
+    }
+  },
+  "load": {
+    "before": {
+      "profile": "ultra",
+      "worlds": [
+        {
+          "name": "desert",
+          "firstSubmissionMs": 6234,
+          "compileMs": 1030
+        },
+        {
+          "name": "entrance",
+          "firstSubmissionMs": 11910,
+          "compileMs": 2163
+        },
+        {
+          "name": "desert",
+          "firstSubmissionMs": 14020,
+          "compileMs": 1022
+        },
+        {
+          "name": "entrance",
+          "firstSubmissionMs": 11852,
+          "compileMs": 1982
+        }
+      ],
+      "medianMs": 11881
+    },
+    "after": {
+      "profile": "ultra",
+      "worlds": [
+        {
+          "name": "desert",
+          "firstSubmissionMs": 7832,
+          "compileMs": 1114
+        },
+        {
+          "name": "entrance",
+          "firstSubmissionMs": 11925,
+          "compileMs": 2234
+        },
+        {
+          "name": "desert",
+          "firstSubmissionMs": 12950,
+          "compileMs": 796
+        },
+        {
+          "name": "entrance",
+          "firstSubmissionMs": 10408,
+          "compileMs": 1783
+        }
+      ],
+      "medianMs": 11166.5
+    }
+  },
+  "series": [
+    {
+      "world": "forest",
+      "profile": "ultra",
+      "backend": "webgpu",
+      "adapter": "swiftshader",
+      "canvas": [
+        640,
+        360
+      ],
+      "timestampFeature": [
+        "yes",
+        "yes"
+      ],
+      "startup": {
+        "before": {
+          "firstFrameMs": 13002,
+          "warmupMs": 5242
+        },
+        "after": {
+          "firstFrameMs": 10739,
+          "warmupMs": 4769
+        }
+      },
+      "active": {
+        "before": {
+          "pace": {
+            "samples": 48,
+            "fps": 0.788,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 1349.9,
+            "p95": 1550,
+            "p99": 1666.6,
+            "budget": 16.667,
+            "misses": 47,
+            "spikes": 0
+          },
+          "measuredFrames": 48,
+          "medianCpuSubmitMs": 33.15,
+          "avgCpuSubmitMs": 35.425,
+          "gpuHardwareMs": null,
+          "avgDraws": 567.563,
+          "avgTriangles": 1508192.875,
+          "avgUploads": 877.958,
+          "avgWriteBytes": 1613169,
+          "avgTextureWrites": 0,
+          "avgCompute": 0.875,
+          "peakEventParticles": 160
+        },
+        "after": {
+          "pace": {
+            "samples": 48,
+            "fps": 0.782,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 1383.3,
+            "p95": 1516.6,
+            "p99": 1549.9,
+            "budget": 16.667,
+            "misses": 48,
+            "spikes": 0
+          },
+          "measuredFrames": 48,
+          "medianCpuSubmitMs": 33.3,
+          "avgCpuSubmitMs": 34.785,
+          "gpuHardwareMs": null,
+          "avgDraws": 566.458,
+          "avgTriangles": 1501126.875,
+          "avgUploads": 683.417,
+          "avgWriteBytes": 435154.917,
+          "avgTextureWrites": 0,
+          "avgCompute": 0.875,
+          "peakEventParticles": 160
+        }
+      },
+      "pairs": [
+        {
+          "scene": "gate",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.711,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1316.7,
+              "p95": 1666.6,
+              "p99": 1666.6,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 33.25,
+            "avgCpuSubmitMs": 45.45,
+            "gpuHardwareMs": null,
+            "avgDraws": 520,
+            "avgTriangles": 1454602.333,
+            "avgUploads": 818.5,
+            "avgWriteBytes": 1641042.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 370,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 82,
+              "materials": 366,
+              "pipelines": 456,
+              "objects": 453,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1342.349,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.061
+                ],
+                [
+                  "PostProcessing",
+                  78.931
+                ],
+                [
+                  "main",
+                  885.56
+                ],
+                [
+                  "shadow",
+                  288.126
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  3.075
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  17.046
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  33.994
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  6.834
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  8.092
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  3.973
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  3.428
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.929
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.779
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.452
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.26
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  10.809
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.889,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1299.9,
+              "p95": 1466.6,
+              "p99": 1466.6,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 29.4,
+            "avgCpuSubmitMs": 29.117,
+            "gpuHardwareMs": null,
+            "avgDraws": 518,
+            "avgTriangles": 1448746.333,
+            "avgUploads": 608.5,
+            "avgWriteBytes": 451442,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 364,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 82,
+              "materials": 365,
+              "pipelines": 454,
+              "objects": 452,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1480.143,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  5.778
+                ],
+                [
+                  "PostProcessing",
+                  94.336
+                ],
+                [
+                  "main",
+                  1017.773
+                ],
+                [
+                  "shadow",
+                  278.406
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.459
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  17.425
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  17.233
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  23.323
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  6.774
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.553
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.655
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.986
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.921
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.351
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.257
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  8.912
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "pause",
+          "mode": "paused",
+          "before": {
+            "pace": null,
+            "measuredFrames": 7,
+            "medianCpuSubmitMs": 3,
+            "avgCpuSubmitMs": 3.3,
+            "gpuHardwareMs": null,
+            "avgDraws": 0,
+            "avgTriangles": 0,
+            "avgUploads": 0,
+            "avgWriteBytes": 0,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 371,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 0,
+              "computePasses": 0,
+              "main": 0,
+              "shadow": 0,
+              "post": 0,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 0,
+              "pipelines": 0,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": null,
+              "softwarePassMs": null
+            }
+          },
+          "after": {
+            "pace": null,
+            "measuredFrames": 7,
+            "medianCpuSubmitMs": 2.2,
+            "avgCpuSubmitMs": 2.4,
+            "gpuHardwareMs": null,
+            "avgDraws": 0,
+            "avgTriangles": 0,
+            "avgUploads": 0,
+            "avgWriteBytes": 0,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 365,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 0,
+              "computePasses": 0,
+              "main": 0,
+              "shadow": 0,
+              "post": 0,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 0,
+              "pipelines": 0,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": null,
+              "softwarePassMs": null
+            }
+          }
+        },
+        {
+          "scene": "walk",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.855,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1349.9,
+              "p95": 1516.5,
+              "p99": 1516.5,
+              "budget": 16.667,
+              "misses": 5,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 30.3,
+            "avgCpuSubmitMs": 31.867,
+            "gpuHardwareMs": null,
+            "avgDraws": 523.167,
+            "avgTriangles": 1467541.667,
+            "avgUploads": 960,
+            "avgWriteBytes": 1405970.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 372,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 82,
+              "materials": 371,
+              "pipelines": 457,
+              "objects": 455,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1453.696,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.039
+                ],
+                [
+                  "PostProcessing",
+                  70.929
+                ],
+                [
+                  "main",
+                  1022.884
+                ],
+                [
+                  "shadow",
+                  307.365
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.755
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  12.451
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.777
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.596
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.652
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.866
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.086
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.753
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.712
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.278
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.26
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  8.292
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.716,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1383.3,
+              "p95": 1466.6,
+              "p99": 1466.6,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 35.9,
+            "avgCpuSubmitMs": 38.633,
+            "gpuHardwareMs": null,
+            "avgDraws": 522.167,
+            "avgTriangles": 1461673.667,
+            "avgUploads": 765.5,
+            "avgWriteBytes": 237285.333,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 366,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 82,
+              "materials": 371,
+              "pipelines": 456,
+              "objects": 455,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1385.771,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.057
+                ],
+                [
+                  "PostProcessing",
+                  79.537
+                ],
+                [
+                  "main",
+                  951.479
+                ],
+                [
+                  "shadow",
+                  291.577
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.934
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  21.029
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  13.524
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.564
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  7.031
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.183
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.215
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.818
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.748
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.265
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.278
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.532
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "pool",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.776,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1283.3,
+              "p95": 1333.2,
+              "p99": 1333.2,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 27.1,
+            "avgCpuSubmitMs": 27,
+            "gpuHardwareMs": null,
+            "avgDraws": 511.333,
+            "avgTriangles": 1666901.333,
+            "avgUploads": 800.667,
+            "avgWriteBytes": 1577816,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 393,
+            "textureCount": 83,
+            "detail": {
+              "renderPasses": 16,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 1,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 71,
+              "materials": 358,
+              "pipelines": 422,
+              "objects": 368,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1298.898,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.055
+                ],
+                [
+                  "PostProcessing",
+                  51.884
+                ],
+                [
+                  "main",
+                  826.952
+                ],
+                [
+                  "shadow",
+                  264.295
+                ],
+                [
+                  "reflection",
+                  88.252
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.618
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.854
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  11.554
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.623
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.237
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.793
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.853
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.621
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.586
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.271
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.242
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  27.207
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.687,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1450,
+              "p95": 1483.3,
+              "p99": 1483.3,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 26.5,
+            "avgCpuSubmitMs": 27.75,
+            "gpuHardwareMs": null,
+            "avgDraws": 510.333,
+            "avgTriangles": 1649429.333,
+            "avgUploads": 611,
+            "avgWriteBytes": 356469.333,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 387,
+            "textureCount": 83,
+            "detail": {
+              "renderPasses": 16,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 1,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 71,
+              "materials": 358,
+              "pipelines": 421,
+              "objects": 369,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1424.506,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.057
+                ],
+                [
+                  "PostProcessing",
+                  74.011
+                ],
+                [
+                  "main",
+                  919.728
+                ],
+                [
+                  "shadow",
+                  268.915
+                ],
+                [
+                  "reflection",
+                  105.515
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.947
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  13.352
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  11.784
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.826
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.78
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.76
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.611
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.618
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.597
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.296
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.272
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  14.437
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "storm",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.691,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1433.3,
+              "p95": 1550,
+              "p99": 1550,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 31.2,
+            "avgCpuSubmitMs": 32.217,
+            "gpuHardwareMs": null,
+            "avgDraws": 517.5,
+            "avgTriangles": 1489236.667,
+            "avgUploads": 823.167,
+            "avgWriteBytes": 2072866.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 395,
+            "textureCount": 83,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 83,
+              "materials": 363,
+              "pipelines": 450,
+              "objects": 453,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1553.28,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.065
+                ],
+                [
+                  "PostProcessing",
+                  86.174
+                ],
+                [
+                  "main",
+                  1101.855
+                ],
+                [
+                  "shadow",
+                  283.623
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.398
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  16.919
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  16.74
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  21.926
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  7.004
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.591
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.432
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.907
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.969
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.285
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.518
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  8.875
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.845,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1399.9,
+              "p95": 1533.2,
+              "p99": 1533.2,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 29.15,
+            "avgCpuSubmitMs": 32.717,
+            "gpuHardwareMs": null,
+            "avgDraws": 515.667,
+            "avgTriangles": 1479352.667,
+            "avgUploads": 607.333,
+            "avgWriteBytes": 803696,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 389,
+            "textureCount": 83,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 83,
+              "materials": 362,
+              "pipelines": 448,
+              "objects": 453,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1404.129,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.075
+                ],
+                [
+                  "PostProcessing",
+                  64.301
+                ],
+                [
+                  "main",
+                  976.209
+                ],
+                [
+                  "shadow",
+                  306.173
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.526
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  16.293
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  14.622
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.523
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.254
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.121
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.78
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.733
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.715
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.274
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.257
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.274
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "burst",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.857,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1366.6,
+              "p95": 1483.2,
+              "p99": 1483.2,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 36.65,
+            "avgCpuSubmitMs": 38.083,
+            "gpuHardwareMs": null,
+            "avgDraws": 529.833,
+            "avgTriangles": 1485531.667,
+            "avgUploads": 927.167,
+            "avgWriteBytes": 1502884,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 160,
+            "geometryCount": 397,
+            "textureCount": 84,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 13,
+              "transparentDraws": 84,
+              "materials": 374,
+              "pipelines": 463,
+              "objects": 460,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1302.815,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.744
+                ],
+                [
+                  "PostProcessing",
+                  66.023
+                ],
+                [
+                  "main",
+                  887.719
+                ],
+                [
+                  "shadow",
+                  295.891
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.634
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  12.365
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.92
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.745
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.878
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.066
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.18
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.715
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.688
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.298
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.268
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.68
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.872,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1316.6,
+              "p95": 1516.6,
+              "p99": 1516.6,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 20.35,
+            "avgCpuSubmitMs": 24.167,
+            "gpuHardwareMs": null,
+            "avgDraws": 528.833,
+            "avgTriangles": 1479747.667,
+            "avgUploads": 738.333,
+            "avgWriteBytes": 312596,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 160,
+            "geometryCount": 391,
+            "textureCount": 84,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 84,
+              "materials": 374,
+              "pipelines": 462,
+              "objects": 460,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1501.167,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.059
+                ],
+                [
+                  "PostProcessing",
+                  50.893
+                ],
+                [
+                  "main",
+                  1056.358
+                ],
+                [
+                  "shadow",
+                  329.161
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.598
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.211
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  30.464
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.848
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.572
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.526
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.544
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.621
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.832
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.303
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.519
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.658
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "crowd",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.702,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1399.9,
+              "p95": 1616.6,
+              "p99": 1616.6,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 35.85,
+            "avgCpuSubmitMs": 34.633,
+            "gpuHardwareMs": null,
+            "avgDraws": 718,
+            "avgTriangles": 1656641,
+            "avgUploads": 837,
+            "avgWriteBytes": 1414500,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 430,
+            "textureCount": 86,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 81,
+              "materials": 479,
+              "pipelines": 573,
+              "objects": 564,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1323.993,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.062
+                ],
+                [
+                  "PostProcessing",
+                  51.076
+                ],
+                [
+                  "main",
+                  921.575
+                ],
+                [
+                  "shadow",
+                  285.569
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.94
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.947
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  11.556
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.733
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.778
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  20.23
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.856
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.642
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.591
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.257
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.315
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.865
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.695,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1400,
+              "p95": 1549.9,
+              "p99": 1549.9,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 32.45,
+            "avgCpuSubmitMs": 35.35,
+            "gpuHardwareMs": null,
+            "avgDraws": 717,
+            "avgTriangles": 1650805,
+            "avgUploads": 617,
+            "avgWriteBytes": 157738,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 424,
+            "textureCount": 86,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 81,
+              "materials": 479,
+              "pipelines": 572,
+              "objects": 564,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1429.863,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.503
+                ],
+                [
+                  "PostProcessing",
+                  74.403
+                ],
+                [
+                  "main",
+                  1005.426
+                ],
+                [
+                  "shadow",
+                  283.242
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.771
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.723
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  28.447
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.538
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.979
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.133
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.087
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.734
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.7
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.294
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.266
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.617
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "combat",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.696,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1433.3,
+              "p95": 1516.6,
+              "p99": 1516.6,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 33.7,
+            "avgCpuSubmitMs": 33.583,
+            "gpuHardwareMs": null,
+            "avgDraws": 731.5,
+            "avgTriangles": 1658247,
+            "avgUploads": 1149.333,
+            "avgWriteBytes": 1652432,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 120,
+            "geometryCount": 435,
+            "textureCount": 87,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 12,
+              "transparentDraws": 90,
+              "materials": 487,
+              "pipelines": 571,
+              "objects": 572,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1503.09,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.066
+                ],
+                [
+                  "PostProcessing",
+                  50.689
+                ],
+                [
+                  "main",
+                  1083.36
+                ],
+                [
+                  "shadow",
+                  307.981
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.823
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  12.2
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.458
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.133
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.026
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.787
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.594
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.632
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.701
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.276
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.264
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  19.099
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.705,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1416.7,
+              "p95": 1499.9,
+              "p99": 1499.9,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 41.2,
+            "avgCpuSubmitMs": 39.117,
+            "gpuHardwareMs": null,
+            "avgDraws": 730.5,
+            "avgTriangles": 1652419,
+            "avgUploads": 963.333,
+            "avgWriteBytes": 452336.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 120,
+            "geometryCount": 429,
+            "textureCount": 87,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 90,
+              "materials": 487,
+              "pipelines": 571,
+              "objects": 572,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1483.246,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.059
+                ],
+                [
+                  "PostProcessing",
+                  74.269
+                ],
+                [
+                  "main",
+                  1049.607
+                ],
+                [
+                  "shadow",
+                  307.695
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.915
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  12.449
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  13.122
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.512
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.599
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.033
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.202
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.71
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.688
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.282
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.248
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.854
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "flight",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 1.233,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 900,
+              "p95": 1083.3,
+              "p99": 1083.3,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 37.35,
+            "avgCpuSubmitMs": 40.567,
+            "gpuHardwareMs": null,
+            "avgDraws": 489.167,
+            "avgTriangles": 1186841.333,
+            "avgUploads": 707.833,
+            "avgWriteBytes": 1637840,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 568,
+            "textureCount": 90,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 0,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 15,
+              "transparentDraws": 49,
+              "materials": 339,
+              "pipelines": 345,
+              "objects": 451,
+              "newPipelines": 5,
+              "newBuffers": 39,
+              "newBufferBytes": 302312,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0.3,
+              "softwareTimestampSumMs": 947.09,
+              "softwarePassMs": [
+                [
+                  "PostProcessing",
+                  65.713
+                ],
+                [
+                  "main",
+                  666.784
+                ],
+                [
+                  "shadow",
+                  166.626
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.636
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.98
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.378
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.891
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.979
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.921
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.811
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.624
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.621
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.358
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.291
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.478
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.94,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1016.6,
+              "p95": 1216.7,
+              "p99": 1216.7,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 46.8,
+            "avgCpuSubmitMs": 51.433,
+            "gpuHardwareMs": null,
+            "avgDraws": 489.167,
+            "avgTriangles": 1186841.333,
+            "avgUploads": 556.333,
+            "avgWriteBytes": 709676,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 562,
+            "textureCount": 90,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 0,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 1,
+              "transparentDraws": 49,
+              "materials": 339,
+              "pipelines": 345,
+              "objects": 451,
+              "newPipelines": 5,
+              "newBuffers": 39,
+              "newBufferBytes": 302312,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0.1,
+              "softwareTimestampSumMs": 965.399,
+              "softwarePassMs": [
+                [
+                  "PostProcessing",
+                  89.316
+                ],
+                [
+                  "main",
+                  667.12
+                ],
+                [
+                  "shadow",
+                  153.134
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.022
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.967
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  15.497
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.933
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.768
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.235
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.204
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.772
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.747
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.306
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.289
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  8.089
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "empty",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 7.827,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 116.7,
+              "p95": 150,
+              "p99": 150,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 7.45,
+            "avgCpuSubmitMs": 10.933,
+            "gpuHardwareMs": null,
+            "avgDraws": 13,
+            "avgTriangles": 13,
+            "avgUploads": 24,
+            "avgWriteBytes": 5088,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 568,
+            "textureCount": 90,
+            "detail": {
+              "renderPasses": 14,
+              "computePasses": 0,
+              "main": 1,
+              "shadow": 0,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 13,
+              "pipelines": 13,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 120.806,
+              "softwarePassMs": [
+                [
+                  "PostProcessing",
+                  67.846
+                ],
+                [
+                  "main",
+                  2.771
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.196
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  13.349
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.621
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.981
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.862
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.784
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.726
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.687
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.612
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.279
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.319
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.773
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 8.182,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 116.7,
+              "p95": 250,
+              "p99": 250,
+              "budget": 16.667,
+              "misses": 5,
+              "spikes": 1
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 6.95,
+            "avgCpuSubmitMs": 7.933,
+            "gpuHardwareMs": null,
+            "avgDraws": 13,
+            "avgTriangles": 13,
+            "avgUploads": 20,
+            "avgWriteBytes": 2984,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 562,
+            "textureCount": 90,
+            "detail": {
+              "renderPasses": 14,
+              "computePasses": 0,
+              "main": 1,
+              "shadow": 0,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 13,
+              "pipelines": 13,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 112.554,
+              "softwarePassMs": [
+                [
+                  "PostProcessing",
+                  51.264
+                ],
+                [
+                  "main",
+                  3.358
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.715
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  14.058
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.497
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.636
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  12.218
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.775
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.567
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.626
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  1.263
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.339
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.267
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.971
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "images": [
+        {
+          "shot": "gate",
+          "mae": 0,
+          "p99": 0,
+          "identicalPct": 100,
+          "within8Pct": 100,
+          "ssim8": 1
+        },
+        {
+          "shot": "walk",
+          "mae": 0.06754,
+          "p99": 0,
+          "identicalPct": 99.9093,
+          "within8Pct": 99.9102,
+          "ssim8": 0.9978438
+        },
+        {
+          "shot": "pool",
+          "mae": 0.35715,
+          "p99": 0,
+          "identicalPct": 99.6059,
+          "within8Pct": 99.6068,
+          "ssim8": 0.9932145
+        },
+        {
+          "shot": "storm",
+          "mae": 0.15576,
+          "p99": 0,
+          "identicalPct": 99.8533,
+          "within8Pct": 99.8537,
+          "ssim8": 0.9953475
+        },
+        {
+          "shot": "burst",
+          "mae": 0.08952,
+          "p99": 0,
+          "identicalPct": 99.6897,
+          "within8Pct": 99.6901,
+          "ssim8": 0.9990855
+        },
+        {
+          "shot": "crowd",
+          "mae": 0.01729,
+          "p99": 0,
+          "identicalPct": 99.9779,
+          "within8Pct": 99.9818,
+          "ssim8": 0.9987465
+        },
+        {
+          "shot": "combat",
+          "mae": 0.6319,
+          "p99": 5,
+          "identicalPct": 70.8759,
+          "within8Pct": 98.6944,
+          "ssim8": 0.993738
+        },
+        {
+          "shot": "flight",
+          "mae": 0.00008,
+          "p99": 0,
+          "identicalPct": 99.9996,
+          "within8Pct": 99.9996,
+          "ssim8": 1
+        },
+        {
+          "shot": "empty",
+          "mae": 0,
+          "p99": 0,
+          "identicalPct": 100,
+          "within8Pct": 100,
+          "ssim8": 1
+        }
+      ]
+    },
+    {
+      "world": "desert",
+      "profile": "ultra",
+      "backend": "webgpu",
+      "adapter": "swiftshader",
+      "canvas": [
+        640,
+        360
+      ],
+      "timestampFeature": [
+        "yes",
+        "yes"
+      ],
+      "startup": {
+        "before": {
+          "firstFrameMs": 4573,
+          "warmupMs": 1384
+        },
+        "after": {
+          "firstFrameMs": 4765,
+          "warmupMs": 1277
+        }
+      },
+      "active": {
+        "before": {
+          "pace": {
+            "samples": 18,
+            "fps": 2.494,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 400,
+            "p95": 466.7,
+            "p99": 466.7,
+            "budget": 16.667,
+            "misses": 18,
+            "spikes": 0
+          },
+          "measuredFrames": 18,
+          "medianCpuSubmitMs": 13.45,
+          "avgCpuSubmitMs": 14.1,
+          "gpuHardwareMs": null,
+          "avgDraws": 298.944,
+          "avgTriangles": 585173,
+          "avgUploads": 405.667,
+          "avgWriteBytes": 333688.889,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 160
+        },
+        "after": {
+          "pace": {
+            "samples": 18,
+            "fps": 2.489,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 400,
+            "p95": 483.3,
+            "p99": 483.3,
+            "budget": 16.667,
+            "misses": 18,
+            "spikes": 0
+          },
+          "measuredFrames": 18,
+          "medianCpuSubmitMs": 11.15,
+          "avgCpuSubmitMs": 11.433,
+          "gpuHardwareMs": null,
+          "avgDraws": 299.278,
+          "avgTriangles": 585413,
+          "avgUploads": 348.333,
+          "avgWriteBytes": 106500.444,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 160
+        }
+      },
+      "pairs": [
+        {
+          "scene": "gate",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 2.553,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 383.4,
+              "p95": 433.4,
+              "p99": 433.4,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 13,
+            "avgCpuSubmitMs": 14.467,
+            "gpuHardwareMs": null,
+            "avgDraws": 297,
+            "avgTriangles": 584195,
+            "avgUploads": 338,
+            "avgWriteBytes": 318840,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 167,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 12,
+              "transparentDraws": 46,
+              "materials": 248,
+              "pipelines": 222,
+              "objects": 257,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 354.768,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.093
+                ],
+                [
+                  "PostProcessing",
+                  43.099
+                ],
+                [
+                  "main",
+                  191.286
+                ],
+                [
+                  "shadow",
+                  56.531
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.659
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  17.162
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  23.467
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.496
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.731
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.824
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.842
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.628
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.58
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.281
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.273
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.816
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 2.384,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 416.7,
+              "p95": 466.7,
+              "p99": 466.7,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 10.6,
+            "avgCpuSubmitMs": 11.05,
+            "gpuHardwareMs": null,
+            "avgDraws": 298,
+            "avgTriangles": 584915,
+            "avgUploads": 274,
+            "avgWriteBytes": 82675.333,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 162,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 46,
+              "materials": 249,
+              "pipelines": 223,
+              "objects": 258,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 364.625,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.672
+                ],
+                [
+                  "PostProcessing",
+                  55.991
+                ],
+                [
+                  "main",
+                  197.246
+                ],
+                [
+                  "shadow",
+                  60.962
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.394
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  13.265
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.617
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.708
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.715
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.65
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.893
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.778
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.648
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.281
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.274
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.532
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "pause",
+          "mode": "paused",
+          "before": {
+            "pace": null,
+            "measuredFrames": 7,
+            "medianCpuSubmitMs": 0.9,
+            "avgCpuSubmitMs": 1.029,
+            "gpuHardwareMs": null,
+            "avgDraws": 0,
+            "avgTriangles": 0,
+            "avgUploads": 0,
+            "avgWriteBytes": 0,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 167,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 0,
+              "computePasses": 0,
+              "main": 0,
+              "shadow": 0,
+              "post": 0,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 0,
+              "pipelines": 0,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": null,
+              "softwarePassMs": null
+            }
+          },
+          "after": {
+            "pace": null,
+            "measuredFrames": 7,
+            "medianCpuSubmitMs": 1.2,
+            "avgCpuSubmitMs": 1.529,
+            "gpuHardwareMs": null,
+            "avgDraws": 0,
+            "avgTriangles": 0,
+            "avgUploads": 0,
+            "avgWriteBytes": 0,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 162,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 0,
+              "computePasses": 0,
+              "main": 0,
+              "shadow": 0,
+              "post": 0,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 0,
+              "pipelines": 0,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": null,
+              "softwarePassMs": null
+            }
+          }
+        },
+        {
+          "scene": "walk",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 2.572,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 383.3,
+              "p95": 433.4,
+              "p99": 433.4,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 13.4,
+            "avgCpuSubmitMs": 14.55,
+            "gpuHardwareMs": null,
+            "avgDraws": 298.833,
+            "avgTriangles": 584459,
+            "avgUploads": 466,
+            "avgWriteBytes": 348480,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 167,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 12,
+              "transparentDraws": 47,
+              "materials": 251,
+              "pipelines": 225,
+              "objects": 258,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 440.385,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.1
+                ],
+                [
+                  "PostProcessing",
+                  73.297
+                ],
+                [
+                  "main",
+                  221.719
+                ],
+                [
+                  "shadow",
+                  72.635
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.721
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  28.658
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.276
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.781
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  8.3
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  3.012
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.46
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.814
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.835
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.446
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.309
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  9.021
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 2.572,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 383.3,
+              "p95": 449.9,
+              "p99": 449.9,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 10.85,
+            "avgCpuSubmitMs": 11.567,
+            "gpuHardwareMs": null,
+            "avgDraws": 298.833,
+            "avgTriangles": 584459,
+            "avgUploads": 410,
+            "avgWriteBytes": 114143.333,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 162,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 47,
+              "materials": 251,
+              "pipelines": 225,
+              "objects": 258,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 381.079,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.066
+                ],
+                [
+                  "PostProcessing",
+                  45.793
+                ],
+                [
+                  "main",
+                  197.361
+                ],
+                [
+                  "shadow",
+                  66.499
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.992
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  13.739
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  14.323
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.239
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.898
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  18.683
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.088
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.752
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.697
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.35
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.261
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.339
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "burst",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 2.369,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 416.6,
+              "p95": 466.7,
+              "p99": 466.7,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 13.45,
+            "avgCpuSubmitMs": 13.283,
+            "gpuHardwareMs": null,
+            "avgDraws": 301,
+            "avgTriangles": 586865,
+            "avgUploads": 413,
+            "avgWriteBytes": 333746.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 160,
+            "geometryCount": 170,
+            "textureCount": 43,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 11,
+              "transparentDraws": 48,
+              "materials": 254,
+              "pipelines": 228,
+              "objects": 261,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 413.897,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.069
+                ],
+                [
+                  "PostProcessing",
+                  43.192
+                ],
+                [
+                  "main",
+                  222.06
+                ],
+                [
+                  "shadow",
+                  70.281
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.332
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  21.474
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  14.207
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  20.066
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.984
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.196
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.046
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.784
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.702
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.287
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.271
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.944
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 2.518,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 383.3,
+              "p95": 483.3,
+              "p99": 483.3,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 11.45,
+            "avgCpuSubmitMs": 11.683,
+            "gpuHardwareMs": null,
+            "avgDraws": 301,
+            "avgTriangles": 586865,
+            "avgUploads": 361,
+            "avgWriteBytes": 122682.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 160,
+            "geometryCount": 164,
+            "textureCount": 43,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 48,
+              "materials": 254,
+              "pipelines": 228,
+              "objects": 261,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 345.956,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.164
+                ],
+                [
+                  "PostProcessing",
+                  42.61
+                ],
+                [
+                  "main",
+                  188.221
+                ],
+                [
+                  "shadow",
+                  52.259
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.869
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  12.121
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  11.387
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.771
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  20.535
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.107
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.589
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.626
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.793
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.289
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.265
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  6.354
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "images": [
+        {
+          "shot": "gate",
+          "mae": 0,
+          "p99": 0,
+          "identicalPct": 100,
+          "within8Pct": 100,
+          "ssim8": 1
+        },
+        {
+          "shot": "walk",
+          "mae": 0.03449,
+          "p99": 0,
+          "identicalPct": 99.8984,
+          "within8Pct": 99.8989,
+          "ssim8": 0.9992198
+        },
+        {
+          "shot": "burst",
+          "mae": 0.07735,
+          "p99": 0,
+          "identicalPct": 99.7491,
+          "within8Pct": 99.7491,
+          "ssim8": 0.9996461
+        }
+      ]
+    },
+    {
+      "world": "forest",
+      "profile": "ultra",
+      "backend": "webgpu",
+      "adapter": "swiftshader",
+      "canvas": [
+        640,
+        360
+      ],
+      "timestampFeature": [
+        "yes",
+        "yes"
+      ],
+      "startup": {
+        "before": {
+          "firstFrameMs": 10735,
+          "warmupMs": 4657
+        },
+        "after": {
+          "firstFrameMs": 10257,
+          "warmupMs": 4334
+        }
+      },
+      "active": {
+        "before": {
+          "pace": {
+            "samples": 12,
+            "fps": 0.879,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 1333.2,
+            "p95": 1499.8,
+            "p99": 1499.8,
+            "budget": 16.667,
+            "misses": 12,
+            "spikes": 0
+          },
+          "measuredFrames": 12,
+          "medianCpuSubmitMs": 24.2,
+          "avgCpuSubmitMs": 26.108,
+          "gpuHardwareMs": null,
+          "avgDraws": 520.583,
+          "avgTriangles": 1461030,
+          "avgUploads": 885.25,
+          "avgWriteBytes": 1520938.667,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 0
+        },
+        "after": {
+          "pace": {
+            "samples": 12,
+            "fps": 0.747,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 1333.2,
+            "p95": 1483.2,
+            "p99": 1483.2,
+            "budget": 16.667,
+            "misses": 12,
+            "spikes": 0
+          },
+          "measuredFrames": 12,
+          "medianCpuSubmitMs": 28.85,
+          "avgCpuSubmitMs": 30.442,
+          "gpuHardwareMs": null,
+          "avgDraws": 520.083,
+          "avgTriangles": 1455210,
+          "avgUploads": 687,
+          "avgWriteBytes": 344363.667,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 0
+        }
+      },
+      "pairs": [
+        {
+          "scene": "gate",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.859,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1333.2,
+              "p95": 1499.8,
+              "p99": 1499.8,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 23.4,
+            "avgCpuSubmitMs": 23.667,
+            "gpuHardwareMs": null,
+            "avgDraws": 519,
+            "avgTriangles": 1454578.333,
+            "avgUploads": 814.5,
+            "avgWriteBytes": 1638474.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 370,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 82,
+              "materials": 365,
+              "pipelines": 455,
+              "objects": 452,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1411.691,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.067
+                ],
+                [
+                  "PostProcessing",
+                  63.794
+                ],
+                [
+                  "main",
+                  941.971
+                ],
+                [
+                  "shadow",
+                  309.212
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.945
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  22.921
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  16.161
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  6.782
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  10.332
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  3.231
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  3.265
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  1.001
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  1.627
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  15.266
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  3.295
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  10.821
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.742,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1333.2,
+              "p95": 1483.2,
+              "p99": 1483.2,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 30.5,
+            "avgCpuSubmitMs": 30.1,
+            "gpuHardwareMs": null,
+            "avgDraws": 519,
+            "avgTriangles": 1448770.333,
+            "avgUploads": 612.5,
+            "avgWriteBytes": 452214,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 364,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 82,
+              "materials": 366,
+              "pipelines": 455,
+              "objects": 453,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1358.218,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.05
+                ],
+                [
+                  "PostProcessing",
+                  70.989
+                ],
+                [
+                  "main",
+                  961.927
+                ],
+                [
+                  "shadow",
+                  275.516
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.658
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  12.583
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.915
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.043
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.953
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.613
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.596
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  1.067
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.699
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.28
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.271
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.06
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "scene": "pause",
+          "mode": "paused",
+          "before": {
+            "pace": null,
+            "measuredFrames": 7,
+            "medianCpuSubmitMs": 1.9,
+            "avgCpuSubmitMs": 1.886,
+            "gpuHardwareMs": null,
+            "avgDraws": 0,
+            "avgTriangles": 0,
+            "avgUploads": 0,
+            "avgWriteBytes": 0,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 371,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 0,
+              "computePasses": 0,
+              "main": 0,
+              "shadow": 0,
+              "post": 0,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 0,
+              "pipelines": 0,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": null,
+              "softwarePassMs": null
+            }
+          },
+          "after": {
+            "pace": null,
+            "measuredFrames": 7,
+            "medianCpuSubmitMs": 1.7,
+            "avgCpuSubmitMs": 5.129,
+            "gpuHardwareMs": null,
+            "avgDraws": 0,
+            "avgTriangles": 0,
+            "avgUploads": 0,
+            "avgWriteBytes": 0,
+            "avgTextureWrites": 0,
+            "avgCompute": 0,
+            "peakEventParticles": 0,
+            "geometryCount": 365,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 0,
+              "computePasses": 0,
+              "main": 0,
+              "shadow": 0,
+              "post": 0,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 0,
+              "materials": 0,
+              "pipelines": 0,
+              "objects": 0,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": null,
+              "softwarePassMs": null
+            }
+          }
+        },
+        {
+          "scene": "walk",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.9,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1299.9,
+              "p95": 1416.6,
+              "p99": 1416.6,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 28.1,
+            "avgCpuSubmitMs": 28.55,
+            "gpuHardwareMs": null,
+            "avgDraws": 522.167,
+            "avgTriangles": 1467481.667,
+            "avgUploads": 956,
+            "avgWriteBytes": 1403402.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 372,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 82,
+              "materials": 370,
+              "pipelines": 456,
+              "objects": 454,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1303.794,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.043
+                ],
+                [
+                  "PostProcessing",
+                  68.644
+                ],
+                [
+                  "main",
+                  918.355
+                ],
+                [
+                  "shadow",
+                  253.741
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.869
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  21.866
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  13.612
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.817
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.816
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.113
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.103
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.708
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.747
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.286
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.282
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.793
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.752,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1299.9,
+              "p95": 1383.4,
+              "p99": 1383.4,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 26.9,
+            "avgCpuSubmitMs": 30.783,
+            "gpuHardwareMs": null,
+            "avgDraws": 521.167,
+            "avgTriangles": 1461649.667,
+            "avgUploads": 761.5,
+            "avgWriteBytes": 236513.333,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 366,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 82,
+              "materials": 370,
+              "pipelines": 455,
+              "objects": 454,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1232.447,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.06
+                ],
+                [
+                  "PostProcessing",
+                  69.733
+                ],
+                [
+                  "main",
+                  789.99
+                ],
+                [
+                  "shadow",
+                  320.416
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.698
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  13.27
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  11.658
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.61
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.683
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.622
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.549
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.673
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.584
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.277
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.249
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.376
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "images": [
+        {
+          "shot": "gate",
+          "mae": 0.00121,
+          "p99": 0,
+          "identicalPct": 99.9987,
+          "within8Pct": 99.9987,
+          "ssim8": 0.99988
+        },
+        {
+          "shot": "walk",
+          "mae": 0.15951,
+          "p99": 0,
+          "identicalPct": 99.8168,
+          "within8Pct": 99.8168,
+          "ssim8": 0.9950894
+        }
+      ]
+    },
+    {
+      "world": "forest",
+      "profile": "ultra",
+      "backend": "webgpu",
+      "adapter": "swiftshader",
+      "canvas": [
+        640,
+        360
+      ],
+      "timestampFeature": [
+        "yes",
+        "yes"
+      ],
+      "startup": {
+        "before": {
+          "firstFrameMs": 11953,
+          "warmupMs": 4759
+        },
+        "after": {
+          "firstFrameMs": 12841,
+          "warmupMs": 5468
+        }
+      },
+      "active": {
+        "before": {
+          "pace": {
+            "samples": 6,
+            "fps": 0.717,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 1349.9,
+            "p95": 1600,
+            "p99": 1600,
+            "budget": 16.667,
+            "misses": 6,
+            "spikes": 0
+          },
+          "measuredFrames": 6,
+          "medianCpuSubmitMs": 22.65,
+          "avgCpuSubmitMs": 23.283,
+          "gpuHardwareMs": null,
+          "avgDraws": 413.667,
+          "avgTriangles": 1209402.667,
+          "avgUploads": 690.5,
+          "avgWriteBytes": 1717042.667,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 0
+        },
+        "after": {
+          "pace": {
+            "samples": 6,
+            "fps": 0.707,
+            "onePercent": null,
+            "pointOnePercent": null,
+            "p50": 1400,
+            "p95": 1483.2,
+            "p99": 1483.2,
+            "budget": 16.667,
+            "misses": 6,
+            "spikes": 0
+          },
+          "measuredFrames": 6,
+          "medianCpuSubmitMs": 31.1,
+          "avgCpuSubmitMs": 31.367,
+          "gpuHardwareMs": null,
+          "avgDraws": 413.667,
+          "avgTriangles": 1209402.667,
+          "avgUploads": 511.5,
+          "avgWriteBytes": 486852,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 0
+        }
+      },
+      "pairs": [
+        {
+          "scene": "lights",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.717,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1349.9,
+              "p95": 1600,
+              "p99": 1600,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 22.65,
+            "avgCpuSubmitMs": 23.283,
+            "gpuHardwareMs": null,
+            "avgDraws": 413.667,
+            "avgTriangles": 1209402.667,
+            "avgUploads": 690.5,
+            "avgWriteBytes": 1717042.667,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 378,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 14,
+              "transparentDraws": 73,
+              "materials": 297,
+              "pipelines": 366,
+              "objects": 361,
+              "newPipelines": 0,
+              "newBuffers": 2,
+              "newBufferBytes": 240,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1338.589,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.116
+                ],
+                [
+                  "PostProcessing",
+                  76.41
+                ],
+                [
+                  "main",
+                  976.229
+                ],
+                [
+                  "shadow",
+                  226.161
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  2.041
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  16.547
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  14.484
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  6.083
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  6.068
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.138
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.104
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.805
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.714
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.309
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.29
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  8.09
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 6,
+              "fps": 0.707,
+              "onePercent": null,
+              "pointOnePercent": null,
+              "p50": 1400,
+              "p95": 1483.2,
+              "p99": 1483.2,
+              "budget": 16.667,
+              "misses": 6,
+              "spikes": 0
+            },
+            "measuredFrames": 6,
+            "medianCpuSubmitMs": 31.1,
+            "avgCpuSubmitMs": 31.367,
+            "gpuHardwareMs": null,
+            "avgDraws": 413.667,
+            "avgTriangles": 1209402.667,
+            "avgUploads": 511.5,
+            "avgWriteBytes": 486852,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 372,
+            "textureCount": 79,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 73,
+              "materials": 297,
+              "pipelines": 366,
+              "objects": 361,
+              "newPipelines": 0,
+              "newBuffers": 2,
+              "newBufferBytes": 240,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 1468.71,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.084
+                ],
+                [
+                  "PostProcessing",
+                  79.713
+                ],
+                [
+                  "main",
+                  1034.415
+                ],
+                [
+                  "shadow",
+                  259.906
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.901
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  31.065
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  19
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  12.466
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  14.622
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.374
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  2.151
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.799
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.805
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.278
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.276
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  8.854
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "images": [
+        {
+          "shot": "lights",
+          "mae": 0,
+          "p99": 0,
+          "identicalPct": 100,
+          "within8Pct": 100,
+          "ssim8": 1
+        }
+      ]
+    },
+    {
+      "world": "desert",
+      "profile": "ultra",
+      "backend": "webgpu",
+      "adapter": "swiftshader",
+      "canvas": [
+        640,
+        360
+      ],
+      "timestampFeature": [
+        "yes",
+        "yes"
+      ],
+      "startup": {
+        "before": {
+          "firstFrameMs": 5485,
+          "warmupMs": 1673
+        },
+        "after": {
+          "firstFrameMs": 5477,
+          "warmupMs": 1436
+        }
+      },
+      "active": {
+        "before": {
+          "pace": {
+            "samples": 120,
+            "fps": 2.282,
+            "onePercent": 1.008,
+            "pointOnePercent": null,
+            "p50": 399.9,
+            "p95": 766.6,
+            "p99": 983.3,
+            "budget": 16.667,
+            "misses": 120,
+            "spikes": 6
+          },
+          "measuredFrames": 120,
+          "medianCpuSubmitMs": 10.25,
+          "avgCpuSubmitMs": 15.297,
+          "gpuHardwareMs": null,
+          "avgDraws": 299.175,
+          "avgTriangles": 584665,
+          "avgUploads": 341.708,
+          "avgWriteBytes": 319355.733,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 0
+        },
+        "after": {
+          "pace": {
+            "samples": 120,
+            "fps": 2.512,
+            "onePercent": 1.319,
+            "pointOnePercent": null,
+            "p50": 400,
+            "p95": 466.7,
+            "p99": 733.3,
+            "budget": 16.667,
+            "misses": 120,
+            "spikes": 0
+          },
+          "measuredFrames": 120,
+          "medianCpuSubmitMs": 9.85,
+          "avgCpuSubmitMs": 10.479,
+          "gpuHardwareMs": null,
+          "avgDraws": 299.35,
+          "avgTriangles": 584767,
+          "avgUploads": 271.417,
+          "avgWriteBytes": 72902.4,
+          "avgTextureWrites": 0,
+          "avgCompute": 1,
+          "peakEventParticles": 0
+        }
+      },
+      "pairs": [
+        {
+          "scene": "gate",
+          "mode": "playing",
+          "before": {
+            "pace": {
+              "samples": 120,
+              "fps": 2.282,
+              "onePercent": 1.008,
+              "pointOnePercent": null,
+              "p50": 399.9,
+              "p95": 766.6,
+              "p99": 983.3,
+              "budget": 16.667,
+              "misses": 120,
+              "spikes": 6
+            },
+            "measuredFrames": 120,
+            "medianCpuSubmitMs": 10.25,
+            "avgCpuSubmitMs": 15.297,
+            "gpuHardwareMs": null,
+            "avgDraws": 299.175,
+            "avgTriangles": 584665,
+            "avgUploads": 341.708,
+            "avgWriteBytes": 319355.733,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 168,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 12,
+              "transparentDraws": 46,
+              "materials": 248,
+              "pipelines": 222,
+              "objects": 257,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 399.608,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.18
+                ],
+                [
+                  "PostProcessing",
+                  60.704
+                ],
+                [
+                  "main",
+                  208.034
+                ],
+                [
+                  "shadow",
+                  63.552
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  20.9
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  12.31
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  12.05
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  4.545
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  4.389
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  1.527
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  1.575
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.614
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.579
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.249
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.251
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  8.148
+                ]
+              ]
+            }
+          },
+          "after": {
+            "pace": {
+              "samples": 120,
+              "fps": 2.512,
+              "onePercent": 1.319,
+              "pointOnePercent": null,
+              "p50": 400,
+              "p95": 466.7,
+              "p99": 733.3,
+              "budget": 16.667,
+              "misses": 120,
+              "spikes": 0
+            },
+            "measuredFrames": 120,
+            "medianCpuSubmitMs": 9.85,
+            "avgCpuSubmitMs": 10.479,
+            "gpuHardwareMs": null,
+            "avgDraws": 299.35,
+            "avgTriangles": 584767,
+            "avgUploads": 271.417,
+            "avgWriteBytes": 72902.4,
+            "avgTextureWrites": 0,
+            "avgCompute": 1,
+            "peakEventParticles": 0,
+            "geometryCount": 162,
+            "textureCount": 42,
+            "detail": {
+              "renderPasses": 15,
+              "computePasses": 1,
+              "main": 1,
+              "shadow": 1,
+              "post": 13,
+              "reflection": 0,
+              "repeats": 0,
+              "rejectedEmpty": 0,
+              "transparentDraws": 46,
+              "materials": 249,
+              "pipelines": 223,
+              "objects": 258,
+              "newPipelines": 0,
+              "newBuffers": 0,
+              "newBufferBytes": 0,
+              "newTextures": 0,
+              "cpuPipelineSubmissionMs": 0,
+              "softwareTimestampSumMs": 352.329,
+              "softwarePassMs": [
+                [
+                  "compute",
+                  0.037
+                ],
+                [
+                  "PostProcessing",
+                  47.219
+                ],
+                [
+                  "main",
+                  187.292
+                ],
+                [
+                  "shadow",
+                  48.325
+                ],
+                [
+                  "UnrealBloomPass.bright",
+                  1.618
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  11.232
+                ],
+                [
+                  "UnrealBloomPass.v0",
+                  13.122
+                ],
+                [
+                  "UnrealBloomPass.h1",
+                  5.308
+                ],
+                [
+                  "UnrealBloomPass.v1",
+                  5.379
+                ],
+                [
+                  "UnrealBloomPass.h2",
+                  2.082
+                ],
+                [
+                  "UnrealBloomPass.v2",
+                  20.667
+                ],
+                [
+                  "UnrealBloomPass.h3",
+                  0.807
+                ],
+                [
+                  "UnrealBloomPass.v3",
+                  0.703
+                ],
+                [
+                  "UnrealBloomPass.h4",
+                  0.287
+                ],
+                [
+                  "UnrealBloomPass.v4",
+                  0.268
+                ],
+                [
+                  "UnrealBloomPass.h0",
+                  7.982
+                ]
+              ]
+            }
+          }
+        }
+      ],
+      "images": [
+        {
+          "shot": "gate",
+          "mae": 0,
+          "p99": 0,
+          "identicalPct": 100,
+          "within8Pct": 100,
+          "ssim8": 1
+        }
+      ]
+    }
+  ],
+  "cpuMicrobenchmarks": {
+    "move": {
+      "same": true,
+      "medianCpuMs": [
+        15.388,
+        3.233
+      ],
+      "seriesMs": [
+        [
+          17.676,
+          13.747,
+          15.388,
+          17.115,
+          14.453,
+          20.963,
+          13.773,
+          13.744,
+          19.48
+        ],
+        [
+          3.569,
+          2.042,
+          3.405,
+          2.023,
+          3.527,
+          2.037,
+          3.233,
+          1.96,
+          5.319
+        ]
+      ]
+    },
+    "sky": {
+      "same": true,
+      "medianCpuMs": [
+        9.845,
+        1.723
+      ],
+      "seriesMs": [
+        [
+          12.535,
+          10.941,
+          9.67,
+          17.186,
+          9.841,
+          10.022,
+          9.845,
+          9.555,
+          9.58
+        ],
+        [
+          1.87,
+          1.76,
+          1.752,
+          2.023,
+          1.612,
+          1.573,
+          1.678,
+          1.609,
+          1.723
+        ]
+      ]
+    }
+  },
+  "simulation": {
+    "kind": "accelerated simulation only",
+    "steps": 108000,
+    "loaded": 30,
+    "peak": 160,
+    "wallSeconds": 127.264260362,
+    "snapshots": [
+      {
+        "minute": 1,
+        "level": "forest",
+        "heapBytes": 19059752,
+        "particles": 0
+      },
+      {
+        "minute": 2,
+        "level": "desert",
+        "heapBytes": 19367144,
+        "particles": 0
+      },
+      {
+        "minute": 3,
+        "level": "forest",
+        "heapBytes": 19512336,
+        "particles": 0
+      },
+      {
+        "minute": 4,
+        "level": "desert",
+        "heapBytes": 19440560,
+        "particles": 0
+      },
+      {
+        "minute": 5,
+        "level": "forest",
+        "heapBytes": 19551864,
+        "particles": 0
+      },
+      {
+        "minute": 6,
+        "level": "desert",
+        "heapBytes": 19615784,
+        "particles": 0
+      },
+      {
+        "minute": 7,
+        "level": "forest",
+        "heapBytes": 19640320,
+        "particles": 0
+      },
+      {
+        "minute": 8,
+        "level": "desert",
+        "heapBytes": 19596704,
+        "particles": 0
+      },
+      {
+        "minute": 9,
+        "level": "forest",
+        "heapBytes": 19656256,
+        "particles": 0
+      },
+      {
+        "minute": 10,
+        "level": "desert",
+        "heapBytes": 19703072,
+        "particles": 0
+      },
+      {
+        "minute": 11,
+        "level": "forest",
+        "heapBytes": 19704336,
+        "particles": 0
+      },
+      {
+        "minute": 12,
+        "level": "desert",
+        "heapBytes": 19649472,
+        "particles": 0
+      },
+      {
+        "minute": 13,
+        "level": "forest",
+        "heapBytes": 19679704,
+        "particles": 0
+      },
+      {
+        "minute": 14,
+        "level": "desert",
+        "heapBytes": 19668192,
+        "particles": 0
+      },
+      {
+        "minute": 15,
+        "level": "forest",
+        "heapBytes": 19657672,
+        "particles": 0
+      },
+      {
+        "minute": 16,
+        "level": "desert",
+        "heapBytes": 19685624,
+        "particles": 0
+      },
+      {
+        "minute": 17,
+        "level": "forest",
+        "heapBytes": 19729296,
+        "particles": 0
+      },
+      {
+        "minute": 18,
+        "level": "desert",
+        "heapBytes": 19665048,
+        "particles": 0
+      },
+      {
+        "minute": 19,
+        "level": "forest",
+        "heapBytes": 19674296,
+        "particles": 0
+      },
+      {
+        "minute": 20,
+        "level": "desert",
+        "heapBytes": 19691128,
+        "particles": 0
+      },
+      {
+        "minute": 21,
+        "level": "forest",
+        "heapBytes": 19705136,
+        "particles": 0
+      },
+      {
+        "minute": 22,
+        "level": "desert",
+        "heapBytes": 19666112,
+        "particles": 0
+      },
+      {
+        "minute": 23,
+        "level": "forest",
+        "heapBytes": 19692856,
+        "particles": 0
+      },
+      {
+        "minute": 24,
+        "level": "desert",
+        "heapBytes": 19715024,
+        "particles": 0
+      },
+      {
+        "minute": 25,
+        "level": "forest",
+        "heapBytes": 19717192,
+        "particles": 0
+      },
+      {
+        "minute": 26,
+        "level": "desert",
+        "heapBytes": 19731592,
+        "particles": 0
+      },
+      {
+        "minute": 27,
+        "level": "forest",
+        "heapBytes": 19689248,
+        "particles": 0
+      },
+      {
+        "minute": 28,
+        "level": "desert",
+        "heapBytes": 19726208,
+        "particles": 0
+      },
+      {
+        "minute": 29,
+        "level": "forest",
+        "heapBytes": 19742760,
+        "particles": 0
+      },
+      {
+        "minute": 30,
+        "level": "desert",
+        "heapBytes": 19674264,
+        "particles": 0
+      }
+    ]
+  },
+  "replay": {
+    "matched": true,
+    "scenarios": [
+      {
+        "level": "forest",
+        "difficulty": "story",
+        "frames": 360,
+        "movingFrames": 185,
+        "airFrames": 38,
+        "swings": 7,
+        "casts": 1,
+        "enemyHP": [
+          0,
+          3,
+          3,
+          3,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          12
+        ],
+        "sha256": "e2758442d53f6a797fec147093138c711ee0f166fb6ffcca7b85d9cb114188b4"
+      },
+      {
+        "level": "forest",
+        "difficulty": "adventure",
+        "frames": 360,
+        "movingFrames": 185,
+        "airFrames": 38,
+        "swings": 7,
+        "casts": 1,
+        "enemyHP": [
+          0,
+          3,
+          3,
+          3,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          12
+        ],
+        "sha256": "e2758442d53f6a797fec147093138c711ee0f166fb6ffcca7b85d9cb114188b4"
+      },
+      {
+        "level": "desert",
+        "difficulty": "story",
+        "frames": 360,
+        "movingFrames": 185,
+        "airFrames": 38,
+        "swings": 7,
+        "casts": 1,
+        "enemyHP": [
+          0,
+          3,
+          3,
+          3,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          12
+        ],
+        "sha256": "59111cd5363800cd87a2ba824e31302a1582c264b0cd48cb5a692411556b0779"
+      },
+      {
+        "level": "desert",
+        "difficulty": "adventure",
+        "frames": 360,
+        "movingFrames": 185,
+        "airFrames": 38,
+        "swings": 7,
+        "casts": 1,
+        "enemyHP": [
+          0,
+          3,
+          3,
+          3,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          12
+        ],
+        "sha256": "59111cd5363800cd87a2ba824e31302a1582c264b0cd48cb5a692411556b0779"
+      }
+    ]
+  },
+  "hardware": {
+    "gpuTimeMs": null,
+    "vramBytes": null,
+    "thermal": null,
+    "macM4Pro": null,
+    "iPhone17ProMax": null,
+    "android": null,
+    "desktopGPU": null
+  }
+}

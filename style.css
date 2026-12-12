@@ -275,3 +275,4 @@
 .right-stick .child-hud .swap-stick svg{transform:rotate(180deg)}
 .joystick.floating,.joystick:active .joy-knob{will-change:transform}
 .small-copy a{color:inherit;text-underline-offset:2px}
+.perf-action{background:#193f38;color:#fff4d4;border:1px solid #d6eca269;border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer;margin:8px 0}.perf-action:focus-visible{outline:3px solid #ffdc72}
