@@ -51,3 +51,24 @@ test('empty effects reactivate and moving instance bounds retain the vertex wind
  mesh.setMatrixAt(0,new Matrix4().makeTranslation(-115,0,0));
  refreshCasterBounds(mesh);assert.equal(mesh.boundingSphere!.center.x,-115);
 });
+
+import {Game,slideTrees} from './game.ts';
+import {weatherForWorld,atmosphereForWorld} from './weather.ts';
+test('slide candidates retain original ordering at cell boundaries and padded trunk edges',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);
+  for(const tree of g.layout.obstacles.filter(o=>o.kind==='tree').slice(0,300))for(const d of [-1,1]){
+   const p={x:tree.x+d*(tree.radius+.38),z:tree.z};
+   const near=(o:typeof tree)=>o.kind==='tree'&&Math.hypot(o.x-p.x,o.z-p.z)<o.radius+.381;
+   assert.deepEqual(slideTrees(g.desert,p).filter(near),g.layout.obstacles.filter(near));
+  }
+ }
+});
+test('weather snapshots are world-local and cannot outlive transitions',()=>{
+ const g=new Game();g.mode='playing';g.elapsed=90;
+ for(const snapshot of [weatherForWorld,atmosphereForWorld]){
+  const s=snapshot(g);assert.equal(s,snapshot(g));g.inCave=!g.inCave;
+  assert.notEqual(s,snapshot(g));assert.notEqual(s,snapshot(new Game()));
+  const t=snapshot(g);g.portalTime++;assert.notEqual(t,snapshot(g));
+ }
+});
