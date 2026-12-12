@@ -59,8 +59,10 @@ function append({doc,chunks},src,names) {
   doc.animations.push(clip);
  });
 }
-for(const actor of ['vicky','wolf','auri','sprig','panda']){
- const pack=read(actor==='auri'?actor:actor+'-walk'),{doc,chunks}=pack;
+const roles=process.argv[3]?[process.argv[3]]:['vicky','wolf','auri','sprig','panda'];
+for(const actor of roles){
+ assert.ok(['fenek','vicky','wolf','auri','sprig','panda'].includes(actor));
+ const pack=read(actor==='auri'||actor==='fenek'?actor:actor+'-walk'),{doc,chunks}=pack;
  if(actor==='panda'){
   // The retargeted humanoid hips are above the shoulders on this squat
   // character. Export its original rest surface for the paw deformation rig.

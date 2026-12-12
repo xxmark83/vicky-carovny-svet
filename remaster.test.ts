@@ -1290,3 +1290,83 @@ test('Guardians • search gesture follows lost sight, ceases on warning and fad
  e.windup=.8;assert.equal(searchTurn(e,3.55),0);e.windup=0;
  assert.equal(searchTurn(e,5),0);
 });
+
+
+import {den,foxCamera} from './chimes.ts';
+import {hearBell} from './chimeScore.ts';
+import {terrainVisibility} from './Ground.tsx';
+import {BoxGeometry,Mesh} from 'three';
+test('Cink • optional mission is recoverable, skippable and cannot trap an existing save',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.mode='playing';
+  assert.equal(g.chimes.offer(g),'');assert.equal(g.save().chimes,undefined);
+  Object.assign(g.player,{x:0,z:9.3});g.interact();
+  assert.ok(g.chimes.shot);assert.ok(g.chimes.line(g).includes('Cink'));
+  g.song.toggle(g);assert.equal(g.song.shot,null);
+  const save=g.save();assert.equal(save.chimes,1);
+  assert.equal(new Game(save).chimes.shot,null);
+  for(const chimes of [NaN,-1,6,null,'1',true,1.3])assert.ok(!validateSave({...save,chimes}));
+  g.elapsed+=1.2;assert.ok(foxCamera(g,true));
+  g.update(.01,{...idle(),turn:1});assert.equal(g.chimes.shot,null);
+  g.flying=true;Object.assign(g.player,g.chimes.target(g));g.chimes.collect(g);
+  assert.equal(g.chimes.step,1);assert.equal(g.chimes.lead(g),undefined);g.flying=false;
+  for(let i=1;i<=3;i++){
+   const p=g.chimes.target(g);assert.ok(g.canMove(p));
+   Object.assign(g.player,p);g.chimes.collect(g);
+   assert.equal(g.chimes.step,i+1);
+  }
+  Object.assign(g.player,den);
+  assert.equal(g.nearbyAction,'Vrátit zvonky');g.interact();assert.equal(g.chimes.step,5);
+  g.toggleFlight();assert.equal(g.chimes.shot,null);assert.equal(hearBell(g),null);
+ }
+});
+test('Cink • the sound source is in world space, occluded and stops after the return',()=>{
+ const g=new Game();g.mode='playing';g.chimes.step=1;g.cameraYaw=0;g.canMove=()=>true;
+ const a=hearBell(g)!;assert.ok(a.volume>0&&a.pan>0);
+ g.cameraYaw=Math.PI;assert.ok(Math.abs(hearBell(g)!.pan+a.pan)<.00001);
+ g.canMove=()=>false;assert.ok(hearBell(g)!.volume<a.volume*.5);
+ g.chimes.step=5;assert.equal(hearBell(g),null);
+});
+test('Cink • wolf waits, looks back, resumes and yields to danger',()=>{
+ const g=new Game();g.mode='playing';g.chimes.step=1;
+ Object.assign(g.wolf,{x:0,z:6});g.canMove=()=>true;
+ assert.equal(g.chimes.lead(g),g.wolf);g.player.z=10;
+ assert.equal(g.chimes.lead(g),g.wolf);g.player.z=8;
+ assert.notEqual(g.chimes.lead(g),g.wolf);
+ Object.assign(g.enemies[0],{x:0,z:6,hp:3});
+ assert.equal(g.chimes.lead(g),undefined);
+});
+test('Guardians • a detour around cover uses only the last seen position, then expires',()=>{
+ const g=new Game(),e=g.enemies[0];
+ Object.assign(e,{x:0,z:0});g.floor=()=>0;g.canMove=()=>true;
+ Object.assign(g.player,{x:0,z:7});assert.ok(perceive(g,e).visible);
+ g.canMove=p=>Math.abs(p.x)>1.4||p.z<2||p.z>3.1;
+ g.elapsed=.3;g.player.z=8;
+ const q=perceive(g,e);
+ assert.ok(!q.visible&&q.goal.z<7);
+ g.elapsed=.8;g.player.z=11;
+ assert.deepEqual(perceive(g,e).goal,q.goal);
+ g.elapsed=3.1;assert.notEqual(perceive(g,e).goal,q.goal);
+});
+test('Terrain • view-depth fog culling preserves straddling tiles and long flight vistas',()=>{
+ const camera=new PerspectiveCamera(55,1.6,.1,1050);camera.updateMatrixWorld();
+ const tiles=[-60,-260,-350,60].map(z=>{
+  const box=new BoxGeometry(56,1,56).translate(0,0,z);box.computeBoundingBox();return new Mesh(box);
+ });
+ const refresh=terrainVisibility();
+ refresh(camera,245,tiles);assert.deepEqual(tiles.map(t=>t.visible),[true,true,false,true]);
+ refresh(camera,700,tiles);assert.deepEqual(tiles.map(t=>t.visible),[true,true,true,true]);
+ camera.rotation.y=Math.PI;camera.updateMatrixWorld();refresh(camera,245,tiles);
+ assert.deepEqual(tiles.map(t=>t.visible),[true,true,true,true]);
+});
+test('Canopy • fine, solid and distant crowns are mutually exclusive with hysteresis',()=>{
+ const blocks=[-7,-23,-35,-82].map(z=>({p:[0,0,z] as [number,number,number],s:[1,1,1] as [number,number,number],c:'#fff'}));
+ const draw=forestBatch(blocks),cam=new PerspectiveCamera(60,1.7,.1,1050);
+ const [leaves,solid,far]=Array.from({length:3},()=>new InstancedMesh(undefined,undefined,4));
+ cam.position.y=4.5;
+ for(const z of [0,-5,-3,-1,0]){
+  cam.position.z=z;cam.updateMatrixWorld();draw(cam,leaves,far,false,false,solid);
+  assert.equal(leaves.count+solid.count+far.count,4);
+  assert.equal(leaves.count,z===-5||z===-3?2:1);assert.equal(far.count,1);
+ }
+});

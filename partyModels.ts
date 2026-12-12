@@ -8,7 +8,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
-export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig';
+export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig'|'fenek';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
@@ -23,6 +23,25 @@ function smile(cx:number,cy:number,front:number,width:number,amount:number):Shap
  };
 }
 const shapes:Partial<Record<Role,Shape[]>>={
+ fenek:[
+  // Left and right pinnae hinge independently above the skull.
+  ...[-1,1].map(side=>(x:number,y:number,z:number):[number,number,number]=>{
+   const bend=ramp(y,.245,.455)*ramp(side*x,.044,.12);
+   return [side*bend*.055,-bend*.035,bend*(.028-z*.34)];
+  }),
+  (x,y)=>{
+   const neck=ramp(y,-.025,.105);
+   return [neck*(y-.055)*.20,-neck*x*.20,0];
+  },
+  (x,y,z)=>{
+   const tip=ramp(-z,.13,.33)*ramp(y,-.35,-.18);
+   return [tip*.116,tip*x*.17,0];
+  },
+  (_,y,z)=>{
+   const throat=ramp(y,-.08,.06);
+   return [0,-throat*(z-.12)*.17,throat*(y-.065)*.17];
+  }
+ ],
  wolf:[smile(-.109,.659,.515,.122,.028)],
  vicky:[
   (x,y,z)=>{
@@ -107,7 +126,7 @@ export function instance(asset:GLTF,role:Role){
  }
  const separate=role==='sprig'||role==='panda';
  if(separate)surface.material=(surface.material as MeshStandardMaterial).clone();
- const face=role==='wolf'||role==='vicky'?partyFace(surface.material as MeshStandardMaterial,role==='wolf'):null;
+ const face=role==='wolf'||role==='vicky'||role==='fenek'?partyFace(surface.material as MeshStandardMaterial,role==='wolf',role==='fenek'):null;
  if(face)surface.material=face.material;
  const material=surface.material as MeshStandardMaterial;
  return {role,scene,mixer,bones,actions,material,face,surface,shape:surface.morphTargetInfluences??[],dispose(){

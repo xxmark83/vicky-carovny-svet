@@ -6,6 +6,7 @@ const [dir,port,backend='webgpu',profile='high',...wanted]=process.argv.slice(2)
 assert.ok(dir&&/^\d+$/.test(port)&&['webgl','webgpu'].includes(backend));
 const desert=process.env.DESERT==='1';
 const shots={
+ fox:[0,9.3,17],trio:[0,9.3,17],bell:[0,9.3,17],keeperDusk:[0,9.3,210],
  crown:[0,-443,32],sunheart:[0,-301,22],necklace:[22.2,-38.9,18],
  camp:[-17,-6,32],dune:[-2,12,16],dry:[-27,-52,32],spring:[-25,-56,30],blue:[32,-164,29],sunset:[-24,-234,211],temple:[-1,-282,24],
  lotus:[22.2,-38.9,18],lilies:[22.2,-38.9,18],gold:[-25,-56,30],jewel:[23,-38.3,210,0,0,-1.23],fishway:[24,-24,18],reveal:[22.2,-38.9,18],bloom:[-25,-56,30],
@@ -40,6 +41,7 @@ try{
  window.sim=qa.update.bind(qa);qa.update=()=>{};
  window.place=([x,z,t=6,yaw=Math.PI,look=0,side=-1.6])=>{
   qa.mode="paused";
+  if(qa.chimes){qa.chimes.shot=null;qa.chimes.step=0;}
   Object.assign(qa.player,{x,z,yaw,y:0,vy:0});
   Object.assign(qa.wolf,{x:x+side,z:z+(side===-1.6?1.05:.23),yaw});
   qa.elapsed=t;qa.cameraYaw=look;qa.magicCooldown=0;qa.invulnerable=0;qa.lightPulse.start=-1;
@@ -119,6 +121,13 @@ try{
       qa.lilies.shot=null;qa.lilies.solved=new Set();
       if(['lilies','jewel','gold','reveal','bloom','necklace'].includes(name))qa.lilies.solved.add(0);
       if(name==='reveal'||name==='bloom'||name==='necklace')qa.lilies.shot={index:0,at:qa.elapsed-(name==='necklace'?4.21:3.23),yaw:qa.cameraYaw};
+     }
+     if(qa.chimes&&['fox','trio','bell','keeperDusk'].includes(name)){
+      qa.chimes.step=name==='trio'||name==='keeperDusk'?4:0;
+      qa.interact();
+      if(!qa.chimes.shot)throw Error('Missing chime conversation: '+qa.nearbyAction);
+      if(name==='bell')qa.interact();
+      else qa.chimes.shot.at-=name==='fox'?1.61:3.71;
      }
      if(songs&&['gate','hart','bridge','bank','fern'].includes(name)){
       qa.enemies[0].hp=name==='fern'?0:firstGuardian;

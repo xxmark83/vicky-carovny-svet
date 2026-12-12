@@ -1,3 +1,4 @@
+import {den} from './chimes';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -47,7 +48,7 @@ function tracksTexture(){
 // All tracks and both soft contact shadows share one dynamic mesh. Cache each
 // static print's four vertices until that contact leaves the bounded history.
 function createBatch(){
- const capacity=trackLimit+8;
+ const capacity=trackLimit+9;
  const position=new THREE.BufferAttribute(new Float32Array(capacity*12),3).setUsage(THREE.DynamicDrawUsage);
  const uv=new THREE.BufferAttribute(new Float32Array(capacity*8),2).setUsage(THREE.DynamicDrawUsage);
  const color=new THREE.BufferAttribute(new Float32Array(capacity*16),4).setUsage(THREE.DynamicDrawUsage);
@@ -103,6 +104,16 @@ function createBatch(){
     }
     const fade=1-THREE.MathUtils.smoothstep(age,life*.36,life);
     quad(points,tiles[mark.walker],sandy?sand:grass,(sandy?.54:.38)*fade);
+   }
+  }
+  if(!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&Math.hypot(game.player.x-den.x,game.player.z-den.z)<42){
+   const t=game.chimes.shot?game.elapsed-game.chimes.shot.at:0;
+   const hop=!calm&&game.chimes.shot?.returning&&t>2.1&&t<2.85;
+   quad(corners(den,0,1.08,1.28,scratch),tiles.shade,shade,hop?.23:.5);
+   if(!calm&&t>=.59&&t<=5.2){
+    geometry.setDrawRange(0,count*6);
+    position.needsUpdate=uv.needsUpdate=color.needsUpdate=true;
+    return;
    }
   }
   // The tighter contact follows each supporting foot and fades as it lifts.

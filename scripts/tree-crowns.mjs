@@ -1,4 +1,4 @@
-import {BufferGeometry,Color,Float32BufferAttribute,Vector3} from 'three';
+import {BufferGeometry,Color,Float32BufferAttribute,Uint8BufferAttribute,Vector3} from 'three';
 
 // Model coordinates are in metres, with the origin at the foot of the trunk.
 // A branch and its crown share one endpoint at both distances.
@@ -14,7 +14,7 @@ const TAU=Math.PI*2;
 const point=(p,a,r,h)=>[p[0]+Math.cos(a)*r,p[1]+h,p[2]+Math.sin(a)*r];
 export function treeGeometry(kind,far){
  const style=styles[kind],birch=kind===1,cherry=kind===2;
- const xyz=[],rgb=[],index=[],paint=new Color();
+ const xyz=[],rgb=[],index=[],fine=[],paint=new Color();
  let seed=381+kind*147;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
  function vertex(p,tint,shade=1){
@@ -66,7 +66,7 @@ export function treeGeometry(kind,far){
   vertex(point(mid,a-Math.PI/2,width,0),c,.96);
   vertex(tip,c,1.17);
   vertex(point(mid,a,0,width*.5),c,1.02);
-  index.push(k,k+1,k+4,k,k+4,k+2,k+1,k+3,k+4,k+4,k+3,k+2);
+  fine.push(k,k+1,k+4,k,k+4,k+2,k+1,k+3,k+4,k+4,k+3,k+2);
  }
  const R=style.radius;
  const trunk=[[0,-.19,0],[.09,1.02,.08],[.23,3.04,-.1],[-.17,4.87,.15],[.19,6.53,0],[.02,style.base+style.rise*8,0]];
@@ -105,12 +105,25 @@ export function treeGeometry(kind,far){
    const drop=birch?.72+random()*.72:.17+random()*.41;
    blade(start,angle,.48+random()*.41,drop,birch?.13:.24,style.leaves[(i+j)%3+1]);
    blade(start,angle+.56,.61,drop*.78,.15,style.tips[j%3]);
+   // Break up the outer silhouette with notched, pendant sprays. The two
+   // sides vary in length and catch skylight above the darker lower tier.
+   if(j%2===0&&(!cherry||j===0||j===6)){
+    const root=point(start,angle,.51,-drop*.69);
+    const tint=style.tips[(i+j+1)%3];
+    blade(root,angle-.73,.48,drop*.71,.132,tint);
+    blade(root,angle+.39,.34,drop*.48,.105,style.leaves[2]);
+    if(!cherry)blade(point(end,angle,w*.87,h*.29),angle+.32,.94,drop*.46,.18,tint);
+   }
    if(cherry&&j%2===0)foliage(point(start,angle,.26,-.38),.21,.26,.23,style.tips[i%3],angle);
   }
  }
  const geo=new BufferGeometry();
  geo.setAttribute('position',new Float32BufferAttribute(xyz,3));
- geo.setAttribute('color',new Float32BufferAttribute(rgb,3));
- geo.setIndex(index);geo.computeVertexNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
+ // Normalized RGBA8 is naturally aligned for WebGPU, including on mobile.
+ const packed=new Uint8BufferAttribute(new Uint8Array(rgb.length/3*4),4,true);
+ for(let i=0;i<rgb.length;i+=3)packed.setXYZW(i/3,Math.min(rgb[i],1),Math.min(rgb[i+1],1),Math.min(rgb[i+2],1),1);
+ geo.setAttribute('color',packed);
+ if(fine.length)geo.userData.solidIndexCount=index.length;
+ geo.setIndex(index.concat(fine));geo.computeVertexNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
  return geo;
 }

@@ -16,7 +16,7 @@ export function clearApproach(game:Game,from:Vec,to:Vec){
  return true;
 }
 
-type Memory={searchAt?:number;seen?:Vec;until:number;next:number;visible:boolean;route:Vec[]};
+type Memory={detour?:Vec[];searchAt?:number;seen?:Vec;until:number;next:number;visible:boolean;route:Vec[]};
 const memories=new WeakMap<Enemy,Memory>();
 export function perceive(g:Game,e:Enemy){
  let memory=memories.get(e);
@@ -29,21 +29,27 @@ export function perceive(g:Game,e:Enemy){
   memory.visible=clearApproach(g,e,g.player);
   if(memory.visible){
    memory.searchAt=undefined;
+   memory.detour=undefined;
    memory.seen={x:g.player.x,z:g.player.z};
    memory.until=g.elapsed+2.4;
    memory.route=[];
   }else if(g.elapsed>=memory.until){
    if(memory.seen)memory.searchAt=g.elapsed;
-   memory.seen=undefined;
+   memory.seen=undefined;memory.detour=undefined;
    // Rejoin the patrol after losing sight. Reuse the local path until exhausted.
    if(!memory.route.length&&distance(e,e.home)>1.5){
     memory.route=findRoute(e,e.home,p=>g.canMove(p),90,false);
     memory.next=g.elapsed+.55;
    }
+  }else if(memory.seen&&!memory.detour&&!clearApproach(g,e,memory.seen)){
+   // One small, bounded detour to the last observed position. Replanning
+   // against a hidden player's current location would reveal their movement.
+   memory.detour=findRoute(e,memory.seen,p=>g.canMove(p),96,false);
   }
  }
  if(memory.route.length&&distance(e,memory.route[0])<.55)memory.route.shift();
- return {visible:memory.visible,goal:memory.seen??memory.route[0]??e.home};
+ if(memory.detour?.length&&distance(e,memory.detour[0])<.55)memory.detour.shift();
+ return {visible:memory.visible,goal:memory.detour?.[0]??memory.seen??memory.route[0]??e.home};
 }
 
 // Looking for a lost friend is a visual action only. Keep the patrol's

@@ -1,5 +1,6 @@
 import {brook,springs} from './lilies';
 import {ribbonJewel} from './gardenArt';
+import {den} from './chimes';
 import {visitor} from './koiStory';
 import {usePartyWear} from './partyWear';
 import {goldenFeather} from './DuckFamily';
@@ -49,6 +50,12 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   previous.current={x:game.wolf.x,z:game.wolf.z};
   const song=listen(game,t);
   const fish=visitor(game);
+  if(game.chimes.shot){
+   song.target=Math.atan2(den.x-game.wolf.x,den.z-game.wolf.z);
+   song.response=song.weight=1;
+   song.tip=.23*Math.sin((t-game.chimes.shot.at)*2.65);
+   song.ears=.98;song.answer=.65;
+  }
   if(game.lilies.shot){
    const s=game.lilies.shot,p=game.desert?springs[s.index]:brook;
    song.target=Math.atan2(p.x-game.wolf.x,p.z-game.wolf.z);

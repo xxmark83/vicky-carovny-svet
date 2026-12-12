@@ -8,20 +8,20 @@
   "models": [
     {
       "name": "oak",
-      "bytes": 104928,
-      "nearTriangles": 2592,
+      "bytes": 116900,
+      "nearTriangles": 3348,
       "farTriangles": 254
     },
     {
       "name": "birch",
-      "bytes": 112204,
-      "nearTriangles": 2812,
+      "bytes": 122864,
+      "nearTriangles": 3568,
       "farTriangles": 254
     },
     {
       "name": "cherry",
-      "bytes": 139700,
-      "nearTriangles": 3852,
+      "bytes": 120536,
+      "nearTriangles": 3996,
       "farTriangles": 254
     },
     {

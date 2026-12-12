@@ -11,6 +11,8 @@ const party=effect==='party';
 const valley=effect==='valley';
 const duet=effect==='duet';
 const fair=effect==='fair';
+const chimes=effect==='chimes';
+if(chimes)assert.ok(['desert','entrance'].includes(place)&&count===80);
 const lilies=effect==='lilies';
 if(lilies)assert.ok(place==='entrance'&&count===80);
 const rescue=effect==='rescue';
@@ -18,7 +20,7 @@ if(fair)assert.ok(place==='entrance'&&[60,72].includes(count));
 if(rescue)assert.ok(place==='entrance'&&count===60);
 if(duet)assert.ok(place==='entrance'&&count===72);
 if(valley)assert.ok(place==='entrance'&&count===84);
-const fps=lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
+const fps=chimes||lilies||rescue||duet||fair?10:valley?12:chapter?10:party?16:20;
 if(party)assert.ok(place==='entrance'&&count>=76);
 if(chapter)assert.ok(place==='entrance'&&count>=60&&count%2===0);
 assert.ok(dir&&/^\d+$/.test(port)&&['desert','bridge','entrance','cave'].includes(place)&&count>0&&count<=160);
@@ -28,7 +30,7 @@ try{
  await cdp('Runtime.enable');
  await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:1,mobile:false});
- await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(lilies?'balanced':chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
+ await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?qa=1&profile='+(chimes||lilies?'balanced':chapter||party||valley||duet||fair||rescue?'high':'ultra')+'&backend='+backend});
  await wait("!!window.qa && !!document.querySelector('canvas')?.dataset.firstFrameMs");
  await run("[...document.querySelectorAll('button')].find(x=>x.textContent==='"+place+"').click()");
  await wait("qa.mode==='playing'&&qa.desert==="+(place==='desert')+"&&qa.inCave==="+(place==='cave')+"&&!!document.querySelector('canvas')?.dataset.firstFrameMs");
@@ -75,6 +77,12 @@ try{
    Object.assign(qa.player,{x:22.2,z:-36.1});
    Object.assign(qa.wolf,{x:20,z:-34.75,yaw:Math.PI});
   }
+  if(${chimes}){
+   qa.elapsed=17;qa.guide.opening=false;
+   Object.assign(qa.player,{x:0,z:12,yaw:Math.PI});
+   Object.assign(qa.wolf,{x:-1.6,z:13,yaw:Math.PI});
+   qa.chimes.step=4;qa.cameraYaw=0;qa.wolfHeading=Math.PI;
+  }
   qa.soundQueue.clear();
   window.film=[];window.events=[];window.log=[];
   const draw=document.createElement('canvas'),source=document.querySelector('canvas');
@@ -87,7 +95,10 @@ try{
    last=stamp;
    const move=frame<80;
    const turn=frame>=80&&frame<112?-1:0;
-   if(${lilies}){
+   if(${chimes}){
+    for(let i=0;i<2;i++)sim(.05,{x:0,z:frame<5?-1:0,jump:false,attack:false,magic:false,interact:i===0&&frame===12});
+    if(frame===12&&!qa.chimes.shot)throw Error('Missing Cink: '+qa.nearbyAction);
+   }else if(${lilies}){
     if(frame===14){
      // The lab has no DOM HUD. Answer through the same game methods.
      qa.interact();
@@ -139,7 +150,7 @@ try{
      attack:false,magic:frame===46&&i===0,interact:frame===0&&i===0});
    }else sim(.05,{x:0,z:move?-1:0,turn,jump:frame===46,attack:false,magic:frame===${spellAt},interact:false});
    for(const event of qa.soundQueue.drain())events.push({event,frame});
-   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
+   log.push([frame,qa.player.x,qa.player.z,qa.player.y,qa.wolf.x,qa.wolf.z,qa.heroGait,qa.wolfGait,...(${chimes}?[qa.chimes.step,!!qa.chimes.shot]:${lilies}?[qa.lilies.solved.size,!!qa.lilies.shot]:${rescue}?[qa.trail.step,!!qa.trail.shot]:${fair}?[qa.fair.stars.size,qa.fair.active]:${party}?[qa.petTime]:${duet}?[qa.song.notes.size,!!qa.song.shot]:[])]);
    queueMicrotask(()=>{ctx.drawImage(source,0,0,960,540);film.push(draw.toDataURL('image/jpeg',.965).split(',')[1])});
    frame++;
   };
@@ -155,6 +166,11 @@ try{
   for(const [j,v] of frames.entries())await writeFile(dir+'/'+String(i+j).padStart(3,'0')+'.jpg',Buffer.from(v,'base64'));
  }
  const report=await run('({events,log,stage:qa.lantern?.stage})');
+ if(chimes){
+  assert.deepEqual(report.log[12].slice(8),[5,true]);
+  assert.deepEqual(report.log.at(-1).slice(8),[5,false]);
+  assert.equal(report.events.filter(({event:e})=>e.kind==='chime').length,3);
+ }
  if(lilies){
   assert.deepEqual(report.log[14].slice(8),[1,true]);
   assert.deepEqual(report.log.at(-1).slice(8),[1,false]);
@@ -194,6 +210,7 @@ try{
   let seed=5;const noise=buffer.getChannelData(0);
   for(let i=0;i<noise.length;i++){seed=(seed*16807)%2147483647;noise[i]=seed/1073741824-1;}
   events.forEach(({event,frame},i)=>synthesizeEffect(ac,ac.destination,buffer,event,i,frame/${fps}));
+  if(${chimes})for(let i=0;i<16;i++)foxPhrase(ac,ac.destination,qa.desert,true,i,1.2+i*phraseStep);
   return [...(await ac.startRendering()).getChannelData(0)];
  })()`);
  await writeFile(dir+'/sound.raw',Buffer.from(new Float32Array(samples).buffer));

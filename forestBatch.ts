@@ -35,25 +35,30 @@ export function forestBatch(blocks:Block[]){
    mesh.instanceColor!.needsUpdate=true;
   }
  }
- return (camera:T.Camera,near:T.InstancedMesh,far:T.InstancedMesh,low:boolean,flight:boolean)=>{
+ return (camera:T.Camera,near:T.InstancedMesh,far:T.InstancedMesh,low:boolean,flight:boolean,middle?:T.InstancedMesh)=>{
   vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   if(!first&&last.equals(vp)&&wasFlying===flight)return;
   last.copy(vp);wasFlying=flight;
   frustum.setFromProjectionMatrix(vp,camera.coordinateSystem);
-  let nearDirty=first,farDirty=first;
+  let nearDirty=first,farDirty=first,middleDirty=first;
   first=false;
   for(const row of rows){
    const d=row.bounds.center.distanceTo(camera.position);
    const visible=frustum.intersectsSphere(row.bounds);
    // Beyond the local shadow footprint a tree behind the camera was
    // paying for the full crown in colour, reflection and shadow passes.
-   const next=!flight&&!visible&&d>(low?24:33)?0:forestTier(d,low,row.lod,visible,flight);
+   let next=!flight&&!visible&&d>(low?24:33)?0:forestTier(d,low,row.lod===3?2:row.lod,visible,flight);
+   // Keep the full crown and limbs for silhouettes and shadows. Only fine
+   // exterior leaves are omitted once their screen coverage is small.
+   if(next===2&&middle&&d>(low?12:19)+(row.lod===2?2:0))next=3;
    if(row.lod===next)continue;
    if(row.lod===2||next===2)nearDirty=true;
    if(row.lod===1||next===1)farDirty=true;
+   if(row.lod===3||next===3)middleDirty=true;
    row.lod=next;
   }
   if(nearDirty)fill(near,2);
   if(farDirty)fill(far,1);
+  if(middleDirty&&middle)fill(middle,3);
  };
 }

@@ -1,3 +1,4 @@
+import {foxPhrase,hearBell,phraseStep,ringAt} from './chimeScore';
 import {coalesceSounds} from './soundDesign';
 import type {SoundEvent,SoundKind} from './soundDesign';
 import {synthesizeEffect} from './effectSynth';
@@ -13,6 +14,9 @@ export class Sounds {
  private echo:GainNode|null=null;
  private waterUpdate=0;
  private finaleAt=-1;
+ private phrase=-1;
+ private pingAt=0;
+ private lastBell=0;
  private nextBird=0;private nextWing=0;private nextNote=0;private note=0;private wasActive=false;
  unlock(){if(!this.ctx){const ctx=this.ctx=new AudioContext();const master=this.master=ctx.createGain(),effects=this.effects=ctx.createGain(),band=this.band=ctx.createGain(),limiter=ctx.createDynamicsCompressor();master.gain.value=0;limiter.threshold.value=-14;limiter.knee.value=18;limiter.ratio.value=4;master.connect(limiter);limiter.connect(ctx.destination);effects.connect(master);band.connect(master);
  const reflection=ctx.createDelay(.3),decay=ctx.createGain(),damping=ctx.createBiquadFilter();
@@ -59,6 +63,22 @@ export class Sounds {
   this.waterPosition.positionZ.setTargetAtTime(water.z,now,.12);
   this.waterFilter.frequency.setTargetAtTime(water.cutoff,now,.18);
   this.echo?.gain.setTargetAtTime(g.inCave?.27:g.desert?.025:.075,now,.35);
+ }
+ if(!g.chimes.shot)this.phrase=-1;
+ if(g.chimes.shot&&g.mode==='playing'){
+  const s=g.chimes.shot,beat=Math.floor((g.elapsed-s.at)/phraseStep);
+  if(active&&this.music&&beat!==this.phrase){
+   foxPhrase(this.ctx,this.band!,g.desert,s.returning,beat);
+   this.phrase=beat;
+  }
+  this.wasActive=false;return;
+ }
+ if(this.lastBell!==g.chimes.step){
+  this.lastBell=g.chimes.step;this.pingAt=now+.9;
+ }
+ if(active&&this.enabled&&g.chimes.active&&now>=this.pingAt){
+  const cue=hearBell(g);this.pingAt=now+(cue?.interval??.33);
+  if(cue)ringAt(this.ctx,this.effects!,cue);
  }
  if(g.mode!=='won')this.finaleAt=-1;
  if(g.mode==='won'&&g.portalTime<7){

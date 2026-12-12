@@ -7,8 +7,11 @@ import {mkdir,writeFile} from 'node:fs/promises';
 const [port,dir]=process.argv.slice(2);
 assert.ok(/^\d+$/.test(port)&&dir);
 await mkdir(dir,{recursive:true});
-const g=new Game();
+const g=new Game(),chimes=process.env.CHIMES==='1';
 Object.assign(g.player,{x:brook.x-.6,z:brook.z+3.36});g.elapsed=18;g.fair.stars.add(0);
+if(chimes){
+ Object.assign(g.player,{x:0,z:9.3});g.chimes.step=4;g.fair.stars.clear();
+}
 assert.ok(validateSave(g.save()));
 const {cdp,run,wait,frame,errors,close}=await connect();
 const size=(width,height)=>cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
@@ -40,6 +43,25 @@ try{
  console.log('Renderer',backend);
  assert.equal(backend,process.env.BACKEND==='webgl'?'WebGL2':'WebGPU');
  await tap('.primary.start');
+ if(chimes){
+  await wait("document.querySelector('.interact')?.textContent.includes('Vrátit')");
+  await snap('navrat');
+  await tap('.interact');
+  await wait("!!document.querySelector('.reunion-line')&&document.querySelector('.interact')?.textContent.includes('Přeskočit')");
+  await frame(9);await snap('cink');
+  await tap('.interact');
+  await wait("document.querySelector('.interact')?.textContent.includes('Pozdravit')");
+  await wait("JSON.parse(localStorage.getItem('"+local+"')).chimes===5");
+  await key('KeyM');await wait("!!document.querySelector('.map-modal')");
+  assert.match(await run("document.querySelector('.map-legend').textContent"),/Cinkovy zvonky\s*Vráceny/);
+  await snap('zvonky');
+  await key('Escape');await size(844,390);
+  await wait("!!document.querySelector('.mode-playing')");
+  await key('KeyE');await wait("!!document.querySelector('.reunion-line')");
+  await frame(8);await snap('siroky');
+  await key('KeyE');await wait("!document.querySelector('.reunion-line')");
+  console.log('Cink returned, saved, skipped, map and replay checked');
+ }else{
  await wait("document.querySelector('.interact')?.textContent.includes('Zahrát')");
  await snap('breh');
  await tap('.interact');await wait("!!document.querySelector('.lilies[open]')");
@@ -68,6 +90,7 @@ try{
  assert.match(await run("document.querySelector('.map-legend').textContent"),/Zpívající lekníny\s*1\/1/);
  console.log('Map shows solved melody');
  await key('Escape');await wait("!!document.querySelector('.mode-playing')");
+ }
  // Drive the standard Gamepad API in the isolated test tab. No hooks in production.
  await run(`
    window.pad={connected:true,mapping:'standard',axes:[0,0,0,0],
@@ -79,10 +102,15 @@ try{
   await run('pad.buttons['+button+'].pressed=true');await frame(2);
   await run('pad.buttons['+button+'].pressed=false');await frame(2);
  };
+ if(chimes){
+  await press(1);await wait("!!document.querySelector('.reunion-line')");
+  await press(1);await wait("!document.querySelector('.reunion-line')");
+ }else{
  await press(1);await wait("!!document.querySelector('.lilies[open]')");
  await press(0);
  await wait("document.querySelectorAll('.played').length===1");
  await press(1);await wait("!!document.querySelector('.mode-playing')");
- console.log('Virtual controller opened, played and closed');
+ }
+ console.log('Virtual controller opened and closed the encounter');
  assert.deepEqual(errors,[]);console.log('No browser errors.');
 }finally{await close();}

@@ -168,6 +168,10 @@ export function LanternKeepers(props:{game:Game;calm:boolean;low:boolean}){
 export function StoryFraming({game,calm,wolf,children}:{game:Game;calm:boolean;wolf?:boolean;children:React.ReactNode}){
  const ref=useRef<T.Group>(null);
  useFrame(({camera})=>{
+  if(!calm&&game.chimes.shot){
+   const t=game.elapsed-game.chimes.shot.at;
+   if(t>=.59&&t<=5.2){ref.current!.visible=false;return;}
+  }
   if(!calm&&game.lilies.shot){
    const t=game.elapsed-game.lilies.shot.at;
    if(t>=.89&&t<=4.88&&!(wolf&&showsPin(game))){ref.current!.visible=false;return;}

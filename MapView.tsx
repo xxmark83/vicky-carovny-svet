@@ -26,4 +26,9 @@ export function MiniMap({game,large=false}:{game:Game;large?:boolean}){const {ge
   <title>{game.lilies.solved.has(i)?'Rozkvetlá zahrada':'Zpívající lekníny'}</title>
   <path d="M-6 -4L0 0M0 5Q-6 4 -6 -3L-2 -1Q-2 -5 0 -7Q2 -5 2 -1L6 -3Q6 4 0 5Z" fill={game.lilies.solved.has(i)?'#ffdd66':'#ff92ba'} stroke="#314540" strokeWidth="1.1"/>
  </g>)}
+ {large&&game.chimes.step<5&&<g transform={`translate(${x(game.chimes.target(game).x)},${z(game.chimes.target(game).z)})`}>
+  <title>{game.chimes.step>0&&game.chimes.step<4?'Cinkův zvonek':'Lišáček Cink'}</title>
+  <path d="M0 0L-12 9" stroke="#674622" strokeWidth="1.5"/>
+  <path d="M-18 12Q-16 11 -16 8A4 4 0 0 1 -8 8Q-8 11 -6 12ZM-13 14h2" stroke="#543525" strokeWidth="1.4" fill="#ffdb64"/>
+ </g>}
  <path d={`M${px},${pz}l-14 -26h28z`} fill="#fff4b4" opacity=".28" transform={`rotate(${-angle} ${px} ${pz})`}/><path d={`M${px},${pz-6}l-4 10 4 -2 4 2z`} fill="#fffde5" stroke="#255b4b" transform={`rotate(${game.player.yaw*180/Math.PI+180} ${px} ${pz})`}/><circle cx={x(game.player.x)} cy={z(game.player.z)} r={large?2:1.5} fill="#f9f5d7" stroke="#255b4b" strokeWidth="2"/>{large&&<><text x="100" y="355" textAnchor="middle">VSTUP DO SVĚTA</text><text x="100" y="12" textAnchor="middle">ZLATÝ POKLAD</text></>}</g></svg>;}

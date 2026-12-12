@@ -1,6 +1,32 @@
-# Vikoušek a kouzelný svět — 3.33.0
+# Vikoušek a kouzelný svět — 3.34.0
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
+
+## Verze 3.34.0 · Cinkovy tři zvonky
+
+U vstupní brány se podívej trochu doleva. Malý fenek v tyrkysové šále čeká u cesty. Vyber **Pomoci lišáčkovi** na obrazovce, klávesou **E** nebo tlačítkem **B** na ovladači. Následuj vlka a projdi třemi zvonky. V lese vede pěšina doprava, v poušti ke karavaně. Vrať se k Cinkovi a vyber **Vrátit zvonky**. Na mapě **M** uvidíš postup. Pohyb, akce nebo **Přeskočit příběh** ukončí záběr. Písničku můžeš později přehrát přes **Pozdravit Cinka**.
+
+- Fáze 14. Nový původní model z Meshy s pěti lokálními deformacemi, pohybem uší, hlavy a ocásku, mrkáním a odlesky v očích. Převod zdrojového exportu `fenek.glb` využívá `node scripts/pack-party.mjs /cesta/k/exportu fenek`. Při výpadku modelu ho zastoupí jednodušší figurka. Hra ke spuštění nepotřebuje účet ani klíč.
+- Fáze 15. Vlk se při hledání zastaví, když zůstaneš pozadu. Zvonky jsou slyšet ve směru cíle. Každý svět má vlastní melodii pro flétnu a syntetické smyčce. Hudbu a efekty lze vypnout odděleně. Strážci umí jednou obejít překážku na cestě k poslednímu známému místu. Časy útoků, chůze a soubojů zůstaly stejné.
+- Ukládají se pouze kroky 1–5 do volitelného pole `chimes` v daném světě. Starší pozice bez tohoto pole začnou s dostupným úkolem. Získání pokladu na zvoncích nezávisí. Omezení efektů zachová původní kameru a vypne poskakování a poletující jiskry.
+- Fáze 16. Stromy mají podrobnější okraje korun, barvy RGBA8 a prostřední stupeň detailu se stejnými buffery. Dlaždice za koncem mlhy se testují v souřadnicích kamery. Odraz a hlavní kamera si ponechávají samostatné ořezání po stranách.
+
+### Ověření 3.34.0
+
+V kořeni projektu spusť `npm test`, `npm run test:assets`, `npm run build`, `node --import tsx qa/chimes.mjs` a `node --import tsx qa/replay.mjs /cesta/k/verzi-3.33`. Starší adresář musí mít dostupné závislosti. Test trasy používá běžné vstupy, dvě úrovně, obě obtížnosti a čtyři frekvence simulace.
+
+Prohlížečové testy vyžadují zvláštní testovací profil Chromia s lokálním CDP. Používej vyhrazený lokální port, scénář dotyku přepisuje pozici pouze na testovacím localhostu. Příklady pro server s obsahem dist na portu 3133 a samostatný laboratorní build na portu 3132 jsou níže.
+
+```sh
+CHIMES=1 CDP_PORT=9369 BACKEND=webgl node --import tsx qa/lilies.mjs 3133 /tmp/cink-dotyk
+CDP_PORT=9365 node qa/chime-audio.mjs
+VICKY_LAB=1 npx vite build --outDir /tmp/lab
+POSTCARDS=1 CDP_PORT=9361 node qa/valley.mjs /tmp/cink-les 3132 webgpu ultra gate fox trio bread stream crown
+DESERT=1 POSTCARDS=1 CDP_PORT=9361 node qa/valley.mjs /tmp/cink-poust 3132 webgpu ultra dune fox trio camp spring blue temple sunheart
+CDP_PORT=9365 node qa/trail.mjs /tmp/cink-film 3132 desert webgpu 80 chimes
+```
+
+Video používá uložený stav se třemi nalezenými zvonky. Test přehraje poslední příchod a rozhovor v krocích 0,05 s, ukládá obraz desetkrát za sekundu a zvuk efektů i hudby syntetizuje ze stejných funkcí v OfflineAudioContext. Neslouží k měření FPS.
 
 ## Verze 3.33.0 · Tajemství pod vodopádem a zpívající oázy
 
