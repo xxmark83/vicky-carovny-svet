@@ -25,7 +25,7 @@ import {CHARGE_SECONDS} from './swordCombat';
 import {INTRO_SECONDS} from './map';
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import type { ErrorInfo, PointerEvent, ReactNode } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronRight, Compass, Diamond, Heart, Leaf, Music2, Map, Maximize, Pause, Play, RotateCcw, Shield, Sparkles, Sword, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, BookOpen, Clapperboard, Flower2, Gem, Gift, PawPrint, Compass, Diamond, Heart, Leaf, Music2, Map, Maximize, Pause, Play, RotateCcw, Shield, Sparkles, Sword, Volume2, VolumeX, X } from 'lucide-react';
 import Scene from './Scene';
 import {Sounds} from './Audio';
 import {MiniMap} from './MapView';
@@ -36,6 +36,52 @@ function setting(key:string,fallback:number,min:number,max:number){const value=N
 const EMPTY:Input={x:0,z:0,attack:false,jump:false,magic:false,interact:false};
 function readSave(level:LevelId='forest'):Saved|undefined{try{const s=JSON.parse(localStorage.getItem(storySaveKey(level))||'null');return validateSave(s)&&(s.level??'forest')===level?s:undefined;}catch{return undefined;}}
 class Boundary extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return {failed:true};}componentDidCatch(error:Error,info:ErrorInfo){console.error('3D scene error',error,info);}render(){return this.state.failed?<div className="webgl-error"><h2>Svět se nepodařilo načíst</h2><p>Zkus obnovit stránku v prohlížeči s podporou WebGPU nebo WebGL2.</p><button onClick={()=>location.reload()}>Obnovit stránku</button>{!new URLSearchParams(location.search).has('backend')&&<a href="?backend=webgl">Spustit v režimu WebGL2</a>}</div>:this.props.children;}}
+// Fixed outlines keep the title and its Czech accents intact before fonts load.
+function StoryTitle(){
+ return <header className="intro-header">
+  <h1><a className="brand" href="#" aria-label="Vikoušek a kouzelný svět">
+   <span className="brand-word">Vikoušek</span>
+   <svg className="story-title" viewBox="-8 -5 524 121" aria-hidden="true">
+    <defs>
+     <linearGradient id="story-gold" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(100)">
+      <stop stopColor="#fffcdd"/><stop offset=".44" stopColor="#fff5bb"/><stop offset="1" stopColor="#ffcc5c"/>
+     </linearGradient>
+     <path id="story-k" d="M1 14 26 6v55l15-14q6-6-4-8v-4h30v4q-7 0-15 7L42 56l16 29q4 7 11 8v5q-20 5-28-8L28 67l-2 2v15q0 8 7 9v5H0v-5q7-1 7-9V28q0-9-6-9Z"/>
+     <g id="story-letters" fillRule="evenodd" strokeLinejoin="round">
+      <path d="M0 29Q0-1 33 11q9 3 12 0l-1 6q-12 1-8 12l18 47 17-49q4-11-9-11v-6h36v6q-10 1-15 13L55 99l-15 8-29-79q-4-9-11 1Z"/>
+      <path d="M87 41l26-8v51q0 8 7 9v5H86v-5q8-1 8-9V56q0-10-7-10ZM103 5q2 11 13 13-11 2-13 13-3-11-13-13 10-2 13-13Z"/>
+      <use href="#story-k" x="125"/>
+      <path d="M220 33q32 0 32 32 0 35-33 35-31 0-31-32 0-35 32-35Zm-1 8q-11 0-11 23 0 28 13 28 11 0 11-22 0-29-13-29Z"/>
+      <path d="M255 38l24-4v40q0 20 17 10V53q0-10-7-10v-5l26-4v49q0 9 8 9v5l-24 3-2-9q-8 9-20 9-17 0-17-20V53q0-9-5-10Z"/>
+      <path d="M371 36v17h-6q-4-14-14-12-9 1-7 9 1 4 14 10 18 7 16 21-2 24-37 18l-9-3-1-18h6q5 16 18 14 8-1 7-8-1-6-14-11-20-9-16-24 5-22 43-13ZM330 9l4-5 16 10 17-10 4 5-18 18h-6Z"/>
+      <path d="M398 70q3 27 29 13l4 5q-8 12-24 12-29 0-29-32 0-35 30-35 25 0 25 31Zm-1-8 18-5q0-16-8-16-9 0-10 21Z"/>
+      <use href="#story-k" x="438"/>
+     </g>
+    </defs>
+    <use href="#story-letters" transform="translate(0 6)" fill="#774420" stroke="#382919" style={{strokeWidth:6}}/>
+    <use href="#story-letters" transform="translate(0 3)" fill="#df8b30" stroke="#a76120" style={{strokeWidth:3}}/>
+    <use href="#story-letters" fill="url(#story-gold)" stroke="#fff9cd" style={{strokeWidth:1.6}}/>
+   </svg>
+   <em className="brand-sub"><Sprig/>a kouzelný svět<Sprig/></em>
+  </a></h1>
+ </header>;
+}
+function Sprig(){
+ return <svg viewBox="0 0 80 26" aria-hidden="true" fill="currentColor">
+  <path d="M1 15Q37 10 78 19Q53 16 1 15ZM53 13Q39 12 37 2Q49 2 53 13ZM42 16Q35 25 24 22Q29 15 42 16ZM30 12Q18 13 14 6Q24 4 30 12ZM63 15Q60 7 68 3Q70 12 63 15ZM53 17Q64 15 68 24Q57 25 53 17Z"/>
+ </svg>;
+}
+function WorldEmblem({desert=false}:{desert?:boolean}){
+ return <svg viewBox="0 0 40 40" aria-hidden="true">
+  <circle cx="20" cy="20" r="18" fill={desert?'#ffc269':'#9ae3d5'}/>
+  <circle cx={desert?25:13} cy="13" r="6" fill="#fff4b1"/>
+  {desert?<><path d="M3 23Q14 15 36 28A18 18 0 0 1 3 23Z" fill="#ce7539"/><path d="M7 32Q28 19 38 22A18 18 0 0 1 7 32Z" fill="#ffe797"/><path d="M13 29Q18 18 15 13Q8 14 6 19Q7 11 13 11Q10 9 7 10Q11 4 16 10Q20 4 25 9Q21 9 19 12Q26 10 26 18Q21 14 18 14Q21 22 17 29Z" fill="#3a7359"/></>:<>
+   <path d="M3 25Q15 16 37 24A18 18 0 0 1 3 25Z" fill="#599562"/><path d="M6 31Q25 23 37 25A18 18 0 0 1 6 31Z" fill="#c1df77"/>
+   <path d="m22 5-7 12h3l-5 7h3l-5 7h22l-5-7h3l-5-7h3Z" fill="#105740"/><path d="m22 5-7 12h3l-5 7h3l-5 7 11-3Z" fill="#2c885d"/>
+  </>}
+  <circle cx="20" cy="20" r="18" fill="none" stroke="#fff0b0"/>
+ </svg>;
+}
 function VickyPortrait(){return <svg viewBox="0 0 64 64" className="vicky-portrait" aria-hidden="true"><defs><linearGradient id="portraitGold" x2="1" y2="1"><stop stopColor="#fff0b1"/><stop offset="1" stopColor="#ad7934"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#694f33" stroke="url(#portraitGold)" strokeWidth="3"/><path d="M18 57q-8-23-3-36 5-16 21-12 19 2 19 19l-7 28" fill="#9b622d"/><path d="M36 18q26-9 22 17l-9 19-6-8 8-20-11 3" fill="#ba8247"/><path d="m46 23 7 2" stroke="#5cbee9" strokeWidth="5"/><path d="M20 39q10 9 23 0l8 19H13Z" fill="#fff2de"/><ellipse cx="32" cy="29" rx="15" ry="18" fill="#f5c8a4"/><path d="M17 27q-2-18 15-17 19-1 17 18l-6-10-4 8-5-10-7 11-3-8Z" fill="#a56b31"/><path d="M22 15q10-6 20 0M19 19l7-7m10 1 7 8" fill="none" stroke="#d49d59" strokeWidth="2"/><ellipse cx="26" cy="30" rx="3.5" ry="5" fill="#5c3928"/><ellipse cx="39" cy="30" rx="3.5" ry="5" fill="#5c3928"/><circle cx="27" cy="28" r="1.5" fill="#fff"/><circle cx="40" cy="28" r="1.5" fill="#fff"/><path d="M28 40q5 4 10-1" fill="none" stroke="#ba6974" strokeWidth="2" strokeLinecap="round"/><path d="m31 52-4-4q-2-5 4-3 6-2 4 3Z" fill="#e987b5"/></svg>;}
 // Short taps on phones that support vibration (Android). iOS Safari has no vibration API.
 const BUZZ:Partial<Record<string,number|number[]>>={impact:10,shield:8,root:16,gem:14,land:12,hurt:45,boss:40,defeat:[18,30,24],shrine:[20,40,40],win:[30,50,30,50,60]};
@@ -163,7 +209,39 @@ export default function App(){
  <div className="world" onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{if(!playing||viewDrag.current)return;viewDrag.current={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mouse:e.pointerType==='mouse',started:performance.now(),fired:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=viewDrag.current;if(!p||p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.abs(dx)+Math.abs(dy)>3){p.dragged=true;if(p.fired){input.current.attack=false;input.current.attackCancel=true;}}if(p.dragged)game.cameraYaw-=dx*.009*game.cameraSensitivity;p.x=e.clientX;p.y=e.clientY;}} onPointerUp={e=>{const p=viewDrag.current;if(p?.id!==e.pointerId)return;if(p.fired)input.current.attack=false;else if(!p.dragged&&playing)input.current.attackTap=true;viewDrag.current=null;}} onPointerCancel={e=>{if(viewDrag.current?.id!==e.pointerId)return;if(viewDrag.current?.fired){input.current.attack=false;input.current.attackCancel=true;}viewDrag.current=null;}}><Boundary><Scene engine={engine} key={game.level} detailedCast={detailedCast} game={game} input={input} profile={profile} reduced={reduced} onReady={onReady} onError={onError} onSlow={onSlow}/></Boundary></div>
  {game.mode==='building'&&<BuilderHUD game={game} refresh={refresh} onClose={()=>{game.leaveBuild();input.current={...EMPTY};refresh();}}/>}
  {!loaded&&<div className="loading"><Leaf size={35}/><p>Svět se probouzí…</p><span>Připravujeme malé velké dobrodružství.</span></div>}
- {game.mode==='menu'&&<div className="intro"><header className="intro-header"><a className="brand" href="#" aria-label="Vikoušek a kouzelný svět"><span className="brand-mark"><Leaf size={22}/></span><span>VIKOUŠEK<span className="brand-sub">A KOUZELNÝ SVĚT</span></span></a><div className="chapter"><span>{game.desert?'DRUHÉ DOBRODRUŽSTVÍ':'PRVNÍ DOBRODRUŽSTVÍ'}</span><b>0{game.info.number} <span>/ {game.info.title.toUpperCase()}</span></b></div></header><section className="intro-content"><span className="eyebrow"><span/> {game.desert?'AURI A SLUNEČNÍ SRDCE · LEVEL 2':'AURI A TŘI SVĚTLA · LEVEL 1'}</span><h1>Vikoušek<em>a kouzelný svět</em></h1><p className="intro-copy">{game.desert?'Auri nás vede do Zlaté pouště. Oázy ztratily vodu! Vikoušek a její vlk osvobodí kamarády a najdou Sluneční srdce.':<>Drak Auri ztrácí své kouzelné světlo.<br className="desktop"/> Vikoušek a její vlk ho mohou zachránit. Pojď s námi rozzářit Kouzelný les!</>}</p><div className="intro-goals"><span><Diamond size={18}/> 10 diamantů</span><i/><span><Sparkles size={18}/> {game.desert?'3 oázy':'3 svatyně'}</span><i/><span><Shield size={18}/> 1 velký poklad</span></div><div className="character-picker" role="group" aria-label="Vyber si postavu"><span>ZA KOHO CHCEŠ HRÁT?</span><div><button aria-label="Hrát za Vikouška" aria-pressed={character==='vicky'} onClick={()=>setCharacter('vicky')}><VickyPortrait/><b>Vikoušek</b><span aria-hidden="true">{character==='vicky'?'✓':''}</span></button><button aria-label="Hrát za slepici" aria-pressed={character==='chicken'} onClick={()=>setCharacter('chicken')}><ChickenPortrait/><b>Slepice</b><span aria-hidden="true">{character==='chicken'?'✓':''}</span></button></div></div><div className="level-picker" aria-label="Vybrat dobrodružství"><button aria-pressed={!game.desert} onClick={()=>chooseLevel('forest')}><span>🌳</span><b>1. Kouzelný les{build.starUnlocked?' ✓':''}</b></button><button aria-pressed={game.desert} onClick={()=>chooseLevel('desert')}><span>🌴</span><b>2. Zlatá poušť{localStorage.getItem(DESERT_REWARD_SAVE)==='yes'?' ✓':''}</b></button></div><button className="primary start" disabled={!loaded} onClick={()=>start(!!saved)}><Play size={18} fill="currentColor"/>{saved?'Pokračovat v dobrodružství':'Hrát'}<ArrowRight size={22}/></button>{saved&&<button className="text-button new-game" onClick={()=>start(false)}>Začít od začátku <RotateCcw size={13}/></button>}<div className="menu-actions"><button className="meadow-menu" disabled={!loaded} onClick={()=>{input.current={...EMPTY};if(game.desert){const next=new Game();next.build=build;next.enterBuild();setGame(next);}else{game.enterBuild();refresh();}}}>🌼 Stavět na louce</button><button className="meadow-menu friends-menu" onClick={()=>setAlbum(true)}>🐾 Kamarádi <b>{friends.size}/{FRIEND_CAST.length}</b></button><button className="how" onClick={()=>setHelp(true)}>Jak se hraje <ChevronRight size={15}/></button>{(!game.desert||filmSeen)&&<button className="how film" disabled={!loaded} onClick={()=>start(false,game.level,true)}>🎬 Úvodní film</button>}</div><div className="intro-note"><span className="tiny-line"/> Malá hrdinka. Velké dobrodružství.</div></section><footer className="intro-footer"><span><span className="status-dot"/> {game.info.title.toUpperCase()} <i>·</i> PŘIBLIŽNĚ 5–10 MINUT</span><div><span>KLÁVESNICE & MYŠ</span><span>I NA DOTYK</span></div></footer><div className="scene-caption"><span>{character==='chicken'?'SLEPICE A JEJÍ VĚRNÝ VLK':'VIKOUŠEK A JEJÍ VĚRNÝ VLK'}</span><p>Společně je svět ještě kouzelnější.</p></div></div>}
+ {game.mode==='menu'&&<div className="intro">
+  <section className="intro-content">
+   <StoryTitle/>
+   <div className="story-notes">
+    <span className="eyebrow">{game.desert?'AURI A SLUNEČNÍ SRDCE · LEVEL 2':'AURI A TŘI SVĚTLA · LEVEL 1'}</span>
+    <p className="intro-copy">{game.desert?'Auri nás vede do Zlaté pouště. Oázy ztratily vodu! Vikoušek a její vlk osvobodí kamarády a najdou Sluneční srdce.':'Drak Auri ztrácí své kouzelné světlo. Vikoušek a její vlk ho mohou zachránit. Pojď s námi rozzářit Kouzelný les!'}</p>
+    <div className="intro-goals"><span><Gem/> 10 diamantů</span><span><Sparkles/> {game.desert?'3 oázy':'3 svatyně'}</span><span><Gift/> 1 velký poklad</span></div>
+   </div>
+   <div className="character-picker" role="group" aria-label="Vyber si postavu">
+    <span>ZA KOHO CHCEŠ HRÁT?</span>
+    <div>
+     <button aria-label="Hrát za Vikouška" aria-pressed={character==='vicky'} onClick={()=>setCharacter('vicky')}><VickyPortrait/><b>Vikoušek</b>{character==='vicky'&&<Check aria-hidden="true"/>}</button>
+     <button aria-label="Hrát za slepici" aria-pressed={character==='chicken'} onClick={()=>setCharacter('chicken')}><ChickenPortrait/><b>Slepice</b>{character==='chicken'&&<Check aria-hidden="true"/>}</button>
+    </div>
+   </div>
+   <div className="level-picker" role="group" aria-label="Vybrat dobrodružství">
+    <button aria-pressed={!game.desert} onClick={()=>chooseLevel('forest')}><WorldEmblem/><b>1. Kouzelný les{build.starUnlocked?' ✓':''}</b></button>
+    <button aria-pressed={game.desert} onClick={()=>chooseLevel('desert')}><WorldEmblem desert/><b>2. Zlatá poušť{localStorage.getItem(DESERT_REWARD_SAVE)==='yes'?' ✓':''}</b></button>
+   </div>
+   <button className="primary start" disabled={!loaded} onClick={()=>start(!!saved)}><Play size={20} fill="currentColor"/>{saved?'Pokračovat v dobrodružství':'Hrát'}<ArrowRight size={22}/></button>
+   {saved&&<button className="text-button new-game" onClick={()=>start(false)}>Začít od začátku <RotateCcw size={15}/></button>}
+   <div className="menu-actions">
+    <button className="meadow-menu" disabled={!loaded} onClick={()=>{input.current={...EMPTY};if(game.desert){const next=new Game();next.build=build;next.enterBuild();setGame(next);}else{game.enterBuild();refresh();}}}><Flower2/> Stavět na louce</button>
+    <button className="meadow-menu friends-menu" onClick={()=>setAlbum(true)}><PawPrint/> Kamarádi <b>{friends.size}/{FRIEND_CAST.length}</b></button>
+    <button className="how" onClick={()=>setHelp(true)}><BookOpen/> Jak se hraje</button>
+    {(!game.desert||filmSeen)&&<button className="how film" disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
+   </div>
+  </section>
+  <div className="chapter"><span>{game.desert?'DRUHÉ DOBRODRUŽSTVÍ':'PRVNÍ DOBRODRUŽSTVÍ'}</span><b>0{game.info.number} <span>/ {game.info.title.toUpperCase()}</span></b></div>
+  <div className="intro-note">Malá hrdinka. Velké dobrodružství.</div>
+  <footer className="intro-footer"><span>{game.info.title.toUpperCase()} <i>·</i> PŘIBLIŽNĚ 5–10 MINUT</span><div><span>KLÁVESNICE & MYŠ</span><span>I NA DOTYK</span></div></footer>
+  <div className="scene-caption"><span>{character==='chicken'?'SLEPICE A JEJÍ VĚRNÝ VLK':'VIKOUŠEK A JEJÍ VĚRNÝ VLK'}</span><p>Společně je svět ještě kouzelnější.</p></div>
+ </div>}
  {game.mode==='intro'&&<section className="cinematic-intro" aria-label="Minutové dobrodružné představení světa"><div className="cinema-top"><span>VIKOUŠEK A KOUZELNÝ SVĚT · 0{game.info.number}</span>{game.introTime<INTRO_SECONDS&&<button className="skip-film" onClick={()=>{game.introTime=INTRO_SECONDS;game.playIntro();refresh();}}><Play size={18} fill="currentColor"/>Hrát hned</button>}</div><div className={`cinema-caption ${introCastIndex(game.introTime)>=0?'cast-caption':''}`} role="status" key={introCaption(game.introTime,game.level).title}><span>{introCaption(game.introTime,game.level).eyebrow}</span><h1>{introCaption(game.introTime,game.level).title}</h1><p>{introCaption(game.introTime,game.level).text}</p></div><div className="cinema-bottom">{game.introTime>=INTRO_SECONDS?<button className="primary" onClick={()=>{game.playIntro();refresh();}}><Play fill="currentColor"/>Hrát dobrodružství</button>:<div className="cinema-progress" role="progressbar" aria-label="Průlet světem" aria-valuenow={Math.floor(game.introTime)} aria-valuemin={0} aria-valuemax={INTRO_SECONDS}><i style={{width:`${game.introTime/INTRO_SECONDS*100}%`}}/></div>}</div></section>}
  {game.mode!=='menu'&&game.mode!=='intro'&&game.mode!=='building'&&<div className="hud child-hud"><header className="game-header"><div className="health-card"><div className="avatar">{character==='chicken'?<ChickenPortrait/>:<VickyPortrait/>}</div><div className="hearts" aria-label={`Zdraví ${Math.ceil(game.health)} z 5`}>{Array.from({length:5},(_,i)=><Heart key={i} size={18} fill={i<Math.ceil(game.health)?'#f4a69b':'transparent'} color={i<Math.ceil(game.health)?'#f4a69b':'#859a89'}/>)}</div></div><div className="counters"><span aria-label={`Diamanty ${game.gems.size} z 10`}><Diamond size={20}/><b>{game.gems.size}<small>/10</small></b></span><span aria-label={`${game.desert?'Oázy':'Svatyně'} ${game.shrines.size} z 3`}><Sparkles size={20}/><b>{game.shrines.size}<small>/3</small></b></span></div><nav className="tools"><button aria-label="Pauza" disabled={game.mode==='won'||game.mode==='lost'} onClick={pause}><Pause size={24}/></button></nav></header><div className={`hurt-vignette ${game.hurtFlash>0?'visible':''}`}/>
  {playing&&<>{bossNear&&<div className="boss-hud"><span className={`guardian-cue cue-${guardianCue(game).kind}`} style={{color:guardianCue(game).color}}>{guardianCue(game).kind==='roots'?<Shield size={19}/>:guardianCue(game).kind==='jump'?<ArrowUp size={19}/>:guardianCue(game).kind==='dodge'?<ArrowRight size={19}/>:<Sword size={19}/>} {guardianCue(game).text}</span><div className="boss-health" role="progressbar" aria-label="Zdraví strážce" aria-valuenow={boss.hp} aria-valuemin={0} aria-valuemax={boss.maxHp}><i style={{width:`${boss.hp/boss.maxHp*100}%`}}/></div></div>}
