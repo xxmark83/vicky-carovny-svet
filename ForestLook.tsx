@@ -1,11 +1,12 @@
 import type {CanopyLight} from './canopyLight';
 import {wetStone} from './rainSurface';
 import {atmosphereForWorld,weatherForWorld} from './weather';
-import {memo,useEffect,useLayoutEffect,useMemo,useRef} from 'react';
+import {memo,useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {forestLookLayout} from './forestLookLayout';
+import {detailBatch} from './detailBatch';
 import type {LookPlacement} from './forestLookLayout';
 import {groundHeight} from './terrain';
 import type {Game} from './game';
@@ -110,17 +111,47 @@ function flowerGeometry(){
 function rockGeometry(){const g=new THREE.IcosahedronGeometry(.75,2),p=g.getAttribute('position'),colors:number[]=[],color=new THREE.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),noise=1+.09*Math.sin(x*11+z*5)*Math.sin(y*8-z*7);p.setXYZ(i,x*noise,y*noise*.8,z*noise);color.set(y>.24?'#86a651':y>.1?'#8c9970':'#8b9690');color.multiplyScalar(.88+.1*Math.sin(x*10+y*6));colors.push(color.r,color.g,color.b);}
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;}
-function DetailCell({items,game,children}:{items:LookPlacement[];game:Game;children:React.ReactNode}){
- const ref=useRef<THREE.Group>(null),center=items[0];useFrame(({camera})=>{const x=camera.position.x-center.x,z=camera.position.z-center.z;ref.current!.visible=x*x+z*z<(game.flying?86:65)**2;});return <group ref={ref}>{children}</group>;
+function splitDetails(data:ReturnType<typeof forestLookLayout>){
+ type Parts={stones:LookPlacement[];rocks:LookPlacement[];ferns:LookPlacement[];flowers:LookPlacement[];grass:LookPlacement[]};
+ const cells=new Map<string,Parts&{x:number;z:number}>();
+ for(const name of ['stones','rocks','plants'] as const)for(const p of data[name]){
+  const key=Math.floor(p.x/40)+':'+Math.floor(p.z/40);
+  // All five shapes share the first placement as their distance anchor.
+  if(!cells.has(key))cells.set(key,{x:p.x,z:p.z,stones:[],rocks:[],ferns:[],flowers:[],grass:[]});
+  const kind=name==='plants'?p.kind<3?'ferns':p.kind<7?'flowers':'grass':name;
+  cells.get(key)![kind].push(p);
+ }
+ const parts=(kind:keyof Parts)=>Array.from(cells.values()).filter(c=>c[kind].length)
+  .map(c=>({x:c.x,z:c.z,items:c[kind]}));
+ return {stones:parts('stones'),rocks:parts('rocks'),ferns:parts('ferns'),flowers:parts('flowers'),grass:parts('grass')};
 }
-function Instances({items,geometry,material,slope=false,colors,scale=[1,1,1]}:{items:LookPlacement[];geometry:THREE.BufferGeometry;material:THREE.Material;slope?:boolean;colors?:string[];scale?:[number,number,number]}){
+const stoneColors=['#d9c8aa','#b9b9a0','#e8d8b5','#b8a58b','#d0c5b2'];
+const flowerColors=['#fff4c8','#f2a3c8','#c4aff1','#ffe29b'];
+const grassColors=['#8cb64e','#6e9d3a','#b3c96c'];
+function Instances({cells,game,geometry,material,slope,colors,wide}:{
+ cells:ReturnType<typeof splitDetails>['stones'];game:Game;geometry:THREE.BufferGeometry;
+ material:THREE.Material;slope?:boolean;colors?:string[];wide?:boolean;
+}){
  const ref=useRef<THREE.InstancedMesh>(null);
- useLayoutEffect(()=>{const mesh=ref.current;if(!mesh)return;const o=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3(),color=new THREE.Color();
-  items.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.quaternion.identity();if(slope){normal.set(groundHeight({x:p.x-.3,z:p.z})-groundHeight({x:p.x+.3,z:p.z}),.6,groundHeight({x:p.x,z:p.z-.3})-groundHeight({x:p.x,z:p.z+.3})).normalize();o.quaternion.setFromUnitVectors(up,normal);}o.rotateY(p.yaw);o.rotateX(p.pitch??0);o.scale.set(p.size*scale[0],p.size*scale[1],p.size*scale[2]);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);if(colors)mesh.setColorAt(i,color.set(colors[p.kind%colors.length]));});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();
- },[items,slope,colors,scale]);return items.length?<instancedMesh ref={ref} args={[geometry,material,items.length]} receiveShadow/>:null;
+ const batch=useMemo(()=>{
+  const up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
+  return detailBatch(cells,geometry,(p,_i,o,color)=>{
+   o.position.set(p.x,p.y,p.z);o.quaternion.identity();
+   if(slope){
+    normal.set(groundHeight({x:p.x-.3,z:p.z})-groundHeight({x:p.x+.3,z:p.z}),.6,
+     groundHeight({x:p.x,z:p.z-.3})-groundHeight({x:p.x,z:p.z+.3})).normalize();
+    o.quaternion.setFromUnitVectors(up,normal);
+   }
+   o.rotateY(p.yaw);o.rotateX(p.pitch??0);
+   o.scale.set(p.size*(wide?1.4:1),p.size,p.size*(wide?1.2:1));
+   if(colors)color.set(colors[p.kind%colors.length]);
+  },!!colors);
+ },[cells,geometry,slope,colors,wide]);
+ useFrame(({camera})=>batch.update(camera,game.flying?86:65,ref.current!));
+ return <instancedMesh ref={ref} args={[geometry,material,batch.size]} receiveShadow frustumCulled={false}/>;
 }
 export const ForestLook=memo(function ForestLook({game,low,canopyLight}:{game:Game;low:boolean;canopyLight:CanopyLight}){
- const root=useRef<THREE.Group>(null),data=useMemo(()=>forestLookLayout(low),[low]);
+ const cells=useMemo(()=>splitDetails(forestLookLayout(low)),[low]);
  const pavers=useMemo(()=>wetStone(low,canopyLight),[low,canopyLight]);
  useEffect(()=>()=>pavers.dispose(),[pavers]);
  useFrame((_,dt)=>{
@@ -136,13 +167,12 @@ export const ForestLook=memo(function ForestLook({game,low,canopyLight}:{game:Ga
   const cobble=pavingStone(),fern=fernGeometry(),flower=flowerGeometry();
   return {grain,green,petals,rock,cobble,fern,flower,grass:grassGeometry(),boulder:rockGeometry()};
  },[]);
- const cells=useMemo(()=>{const cells=new Map<string,{stones:LookPlacement[];rocks:LookPlacement[];plants:LookPlacement[]}>();for(const name of ['stones','rocks','plants'] as const)for(const p of data[name]){const key=`${Math.floor(p.x/40)}:${Math.floor(p.z/40)}`;if(!cells.has(key))cells.set(key,{stones:[],rocks:[],plants:[]});cells.get(key)![name].push(p);}return [...cells.entries()];},[data]);
  useEffect(()=>()=>Object.values(assets).forEach(a=>a.dispose()),[assets]);
- return <group ref={root}>{cells.map(([key,c])=>{const ferns=c.plants.filter(p=>p.kind<3),flowers=c.plants.filter(p=>p.kind>=3&&p.kind<7),leaves=c.plants.filter(p=>p.kind>=7),items=[...c.stones,...c.rocks,...c.plants];return <DetailCell key={key} items={items} game={game}>
-  <Instances items={c.stones} geometry={assets.cobble} material={pavers.material} slope colors={['#d9c8aa','#b9b9a0','#e8d8b5','#b8a58b','#d0c5b2']}/>
-  <Instances items={c.rocks} geometry={assets.boulder} material={assets.rock} scale={[1.4,1,1.2]}/>
-  <Instances items={ferns} geometry={assets.fern} material={assets.green}/>
-  <Instances items={flowers} geometry={assets.flower} material={assets.petals} colors={['#fff4c8','#f2a3c8','#c4aff1','#ffe29b']}/>
-  <Instances items={leaves} geometry={assets.grass} material={assets.green} colors={['#8cb64e','#6e9d3a','#b3c96c']}/>
- </DetailCell>;})}</group>;
+ return <>
+  <Instances cells={cells.stones} game={game} geometry={assets.cobble} material={pavers.material} slope colors={stoneColors}/>
+  <Instances cells={cells.rocks} game={game} geometry={assets.boulder} material={assets.rock} wide/>
+  <Instances cells={cells.ferns} game={game} geometry={assets.fern} material={assets.green}/>
+  <Instances cells={cells.flowers} game={game} geometry={assets.flower} material={assets.petals} colors={flowerColors}/>
+  <Instances cells={cells.grass} game={game} geometry={assets.grass} material={assets.green} colors={grassColors}/>
+ </>;
 });

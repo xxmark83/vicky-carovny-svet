@@ -92,3 +92,49 @@ test('frame pacing uses wall intervals and refuses unobserved percentiles and GP
  assert.equal(gpuTimer(undefined,()=>assert.fail()),undefined);
  assert.equal(gpuTimer({features:new Set()} as any,()=>assert.fail()),undefined);
 });
+
+import {Color,Frustum,Object3D,PerspectiveCamera,WebGPUCoordinateSystem,WebGLCoordinateSystem} from 'three';
+import {detailBatch} from './detailBatch.ts';
+
+test('forest details match independent cell draws in flight, through camera turns and on remount',()=>{
+ const geometry=new BoxGeometry(1,2,1).translate(.5,.4,0);
+ const cells=[-14,-17,-65,-105,10,19,65,125].map((z,i)=>({
+  x:0,z,items:[{x:0,z,c:'#ffaadd'},{x:i+1,z:z-3,c:'#88bbee'}]
+ }));
+ const pose=(p:typeof cells[number]['items'][number],i:number,o:Object3D,c:Color)=>{
+  o.position.set(p.x,1,p.z);o.scale.set(1+i,2,1);o.rotation.y=i*1.7;c.set(p.c);
+ };
+ const batch=detailBatch(cells,geometry,pose),camera=new PerspectiveCamera(55,1.7,.1,1050);
+ const make=()=>new InstancedMesh(geometry,undefined,batch.size);
+ let mesh=make();
+ const old=cells.map(({items})=>{
+  const m=new InstancedMesh(geometry,undefined,items.length),o=new Object3D(),c=new Color();
+  items.forEach((p,i)=>{pose(p,i,o,c);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c);});
+  m.computeBoundingSphere();return m;
+ });
+ for(const system of [WebGPUCoordinateSystem,WebGLCoordinateSystem]){
+  camera.coordinateSystem=system;camera.updateProjectionMatrix();
+  for(const angle of [0,Math.PI,Math.PI/2,0])for(const reach of [65,86,170,260,5]){
+   camera.rotation.y=angle;camera.updateMatrixWorld();
+   const frustum=new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),system);
+   const visible=old.filter((m,i)=>Math.abs(cells[i].z)<reach&&frustum.intersectsObject(m));
+   const transforms=visible.flatMap(m=>Array.from(m.instanceMatrix.array));
+   const colors=visible.flatMap(m=>Array.from(m.instanceColor!.array));
+   for(let i=0;i<2;i++){
+    if(i)mesh=make();
+    batch.update(camera,reach,mesh);
+    assert.equal(mesh.count,transforms.length/16);
+    assert.equal(mesh.visible,visible.length>0);
+    for(const m of visible)assert.ok(mesh.boundingSphere!.containsPoint(m.boundingSphere!.center));
+    assert.deepEqual(Array.from(mesh.instanceMatrix.array.slice(0,mesh.count*16)),transforms);
+    assert.deepEqual(Array.from(mesh.instanceColor!.array.slice(0,mesh.count*3)),colors);
+    const version=mesh.instanceMatrix.version;
+    batch.update(camera,reach,mesh);
+    assert.equal(mesh.instanceMatrix.version,version);
+   }
+  }
+ }
+ const plain=detailBatch(cells,geometry,pose,false),rocks=make();
+ plain.update(camera,65,rocks);
+ assert.ok(rocks.visible);assert.equal(rocks.instanceColor,null);
+});

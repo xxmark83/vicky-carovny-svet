@@ -1,25 +1,28 @@
 import {SCENES} from './adventure';
-import {memo,useEffect,useLayoutEffect,useMemo,useRef} from 'react';
+import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import type {Game} from './game';
 import {groundHeight} from './terrain';
 import {canopyLayout,sunShaftSpots,CANOPY_COLORS} from './canopyLayout';
-import type {Puff} from './canopyLayout';
+import {detailBatch} from './detailBatch';
 import {weatherForWorld,atmosphereForWorld} from './weather';
 import {skyGradient} from './ambienceRates';
 import {SHRINES,NEW_GLADES} from './map';
 import {FOREST_COTTAGES} from './forestPlaces';
 // 3.8.0 forest decoration: blossom, moss and vines as one faceted puff, instanced and culled by distance.
-const Cell=memo(function Cell({puffs,geometry,material,meshRef}:{puffs:Puff[];geometry:THREE.BufferGeometry;material:THREE.Material;meshRef:(m:THREE.InstancedMesh|null)=>void}){const ref=useRef<THREE.InstancedMesh>(null);
- useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D(),c=new THREE.Color();puffs.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,i*1.7,0);o.scale.set(p.size,p.size*p.flat,p.size);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(CANOPY_COLORS[p.color]));});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();},[puffs]);
- return <instancedMesh ref={m=>{ref.current=m;meshRef(m);}} args={[geometry,material,puffs.length]} receiveShadow/>;});
 export function Canopy({game,low}:{game:Game;low:boolean}){
- const obstacles=game.layout.obstacles;
- const cells=useMemo(()=>canopyLayout(obstacles,low),[obstacles,low]),geometry=useMemo(()=>new THREE.IcosahedronGeometry(.5,0),[]),material=useMemo(()=>new THREE.MeshLambertMaterial({emissive:'#3a2030',emissiveIntensity:.25}),[]),meshes=useRef<(THREE.InstancedMesh|null)[]>([]);
+ const obstacles=game.layout.obstacles,mesh=useRef<THREE.InstancedMesh>(null);
+ const geometry=useMemo(()=>new THREE.IcosahedronGeometry(.5,0),[]);
+ const material=useMemo(()=>new THREE.MeshLambertMaterial({emissive:'#3a2030',emissiveIntensity:.25}),[]);
+ const batch=useMemo(()=>detailBatch(canopyLayout(obstacles,low).map(({x,z,puffs})=>({x,z,items:puffs})),
+  geometry,(p,i,o,color)=>{
+   o.position.set(p.x,p.y,p.z);o.rotation.set(0,i*1.7,0);
+   o.scale.set(p.size,p.size*p.flat,p.size);color.set(CANOPY_COLORS[p.color]);
+  }),[obstacles,low,geometry]);
  useEffect(()=>()=>{geometry.dispose();material.dispose();},[geometry,material]);
- useFrame(({camera})=>{const reach=low?90:game.flying||game.mode==='intro'?260:170;cells.forEach((c,i)=>{const m=meshes.current[i];if(m)m.visible=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<reach;});});
- return <>{cells.map((c,i)=><Cell key={c.key} puffs={c.puffs} geometry={geometry} material={material} meshRef={m=>{meshes.current[i]=m;}}/>)}</>;
+ useFrame(({camera})=>batch.update(camera,low?90:game.flying||game.mode==='intro'?260:170,mesh.current!));
+ return <instancedMesh ref={mesh} args={[geometry,material,batch.size]} receiveShadow frustumCulled={false}/>;
 }
 // Soft beams of sunlight between the trunks. They lean with the sun and fade under cloud, in rain and at dusk.
 // A soft cross-section with gaps where the branches break up the sunlight.
