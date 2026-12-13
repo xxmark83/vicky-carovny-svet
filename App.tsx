@@ -23,7 +23,7 @@ import {VoiceGuide,CzechVoiceStatus} from './VoiceGuide';
 import {guardianCue} from './guardian';
 import {CHARGE_SECONDS} from './swordCombat';
 import {INTRO_SECONDS} from './map';
-import { Component, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { ErrorInfo, PointerEvent, ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, BookOpen, Clapperboard, Flower2, Gem, Gift, PawPrint, Compass, Diamond, Heart, Leaf, Music2, Map, Maximize, Pause, Play, RotateCcw, Shield, Sparkles, Sword, Volume2, VolumeX, X } from 'lucide-react';
 import Scene from './Scene';
@@ -37,25 +37,25 @@ const EMPTY:Input={x:0,z:0,attack:false,jump:false,magic:false,interact:false};
 function readSave(level:LevelId='forest'):Saved|undefined{try{const s=JSON.parse(localStorage.getItem(storySaveKey(level))||'null');return validateSave(s)&&(s.level??'forest')===level?s:undefined;}catch{return undefined;}}
 class Boundary extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return {failed:true};}componentDidCatch(error:Error,info:ErrorInfo){console.error('3D scene error',error,info);}render(){return this.state.failed?<div className="webgl-error"><h2>Svět se nepodařilo načíst</h2><p>Zkus obnovit stránku v prohlížeči s podporou WebGPU nebo WebGL2.</p><button onClick={()=>location.reload()}>Obnovit stránku</button>{!new URLSearchParams(location.search).has('backend')&&<a href="?backend=webgl">Spustit v režimu WebGL2</a>}</div>:this.props.children;}}
 // Fixed outlines keep the title and its Czech accents intact before fonts load.
-function StoryTitle(){
+const StoryTitle=memo(function StoryTitle(){
  return <header className="intro-header">
   <h1><a className="brand" href="#" aria-label="Vikoušek a kouzelný svět">
    <span className="brand-word">Vikoušek</span>
-   <svg className="story-title" viewBox="-8 -5 524 121" aria-hidden="true">
+   <svg className="story-title" viewBox="-8 -5 529 121" aria-hidden="true">
     <defs>
-     <linearGradient id="story-gold" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(100)">
+     <linearGradient id="story-gold" x2="0" y2="100" gradientUnits="userSpaceOnUse">
       <stop stopColor="#fffcdd"/><stop offset=".44" stopColor="#fff5bb"/><stop offset="1" stopColor="#ffcc5c"/>
      </linearGradient>
      <path id="story-k" d="M1 14 26 6v55l15-14q6-6-4-8v-4h30v4q-7 0-15 7L42 56l16 29q4 7 11 8v5q-20 5-28-8L28 67l-2 2v15q0 8 7 9v5H0v-5q7-1 7-9V28q0-9-6-9Z"/>
      <g id="story-letters" fillRule="evenodd" strokeLinejoin="round">
-      <path d="M0 29Q0-1 33 11q9 3 12 0l-1 6q-12 1-8 12l18 47 17-49q4-11-9-11v-6h36v6q-10 1-15 13L55 99l-15 8-29-79q-4-9-11 1Z"/>
-      <path d="M87 41l26-8v51q0 8 7 9v5H86v-5q8-1 8-9V56q0-10-7-10ZM103 5q2 11 13 13-11 2-13 13-3-11-13-13 10-2 13-13Z"/>
+      <path d="M0 29Q0-1 33 11q9 3 12 0l-1 6q-12 1-8 12l18 47 17-49q4-11-9-11v-6h27v6q-5 1-8 13L55 99l-15 8-29-79q-4-9-11 1Z"/>
+      <path d="M87 41l26-8v51q0 8 7 9v5H86v-5q8-1 8-9V56q0-10-7-10ZM104 2q2 10 12 12-10 2-12 12-2-10-12-12 10-2 12-12Z"/>
       <use href="#story-k" x="125"/>
-      <path d="M220 33q32 0 32 32 0 35-33 35-31 0-31-32 0-35 32-35Zm-1 8q-11 0-11 23 0 28 13 28 11 0 11-22 0-29-13-29Z"/>
-      <path d="M255 38l24-4v40q0 20 17 10V53q0-10-7-10v-5l26-4v49q0 9 8 9v5l-24 3-2-9q-8 9-20 9-17 0-17-20V53q0-9-5-10Z"/>
-      <path d="M371 36v17h-6q-4-14-14-12-9 1-7 9 1 4 14 10 18 7 16 21-2 24-37 18l-9-3-1-18h6q5 16 18 14 8-1 7-8-1-6-14-11-20-9-16-24 5-22 43-13ZM330 9l4-5 16 10 17-10 4 5-18 18h-6Z"/>
-      <path d="M398 70q3 27 29 13l4 5q-8 12-24 12-29 0-29-32 0-35 30-35 25 0 25 31Zm-1-8 18-5q0-16-8-16-9 0-10 21Z"/>
-      <use href="#story-k" x="438"/>
+      <path d="M225 33q32 0 32 32 0 35-33 35-31 0-31-32 0-35 32-35Zm-1 8q-11 0-11 23 0 28 13 28 11 0 11-22 0-29-13-29Z"/>
+      <path d="M260 38l24-4v40q0 20 17 10V53q0-10-7-10v-5l26-4v49q0 9 8 9v5l-24 3-2-9q-8 9-20 9-17 0-17-20V53q0-9-5-10Z"/>
+      <path d="M376 36v17h-6q-4-14-14-12-9 1-7 9 1 4 14 10 18 7 16 21-2 24-37 18l-9-3-1-18h6q5 16 18 14 8-1 7-8-1-6-14-11-20-9-16-24 5-22 43-13ZM335 9l4-5 16 10 17-10 4 5-18 18h-6Z"/>
+      <path d="M403 70q3 27 29 13l4 5q-8 12-24 12-29 0-29-32 0-35 30-35 25 0 25 31Zm-1-8 18-5q0-16-8-16-9 0-10 21Z"/>
+      <use href="#story-k" x="443"/>
      </g>
     </defs>
     <use href="#story-letters" transform="translate(0 6)" fill="#774420" stroke="#382919" style={{strokeWidth:6}}/>
@@ -65,13 +65,13 @@ function StoryTitle(){
    <em className="brand-sub"><Sprig/>a kouzelný svět<Sprig/></em>
   </a></h1>
  </header>;
-}
+});
 function Sprig(){
  return <svg viewBox="0 0 80 26" aria-hidden="true" fill="currentColor">
   <path d="M1 15Q37 10 78 19Q53 16 1 15ZM53 13Q39 12 37 2Q49 2 53 13ZM42 16Q35 25 24 22Q29 15 42 16ZM30 12Q18 13 14 6Q24 4 30 12ZM63 15Q60 7 68 3Q70 12 63 15ZM53 17Q64 15 68 24Q57 25 53 17Z"/>
  </svg>;
 }
-function WorldEmblem({desert=false}:{desert?:boolean}){
+const WorldEmblem=memo(function WorldEmblem({desert=false}:{desert?:boolean}){
  return <svg viewBox="0 0 40 40" aria-hidden="true">
   <circle cx="20" cy="20" r="18" fill={desert?'#ffc269':'#9ae3d5'}/>
   <circle cx={desert?25:13} cy="13" r="6" fill="#fff4b1"/>
@@ -81,7 +81,7 @@ function WorldEmblem({desert=false}:{desert?:boolean}){
   </>}
   <circle cx="20" cy="20" r="18" fill="none" stroke="#fff0b0"/>
  </svg>;
-}
+});
 function VickyPortrait(){return <svg viewBox="0 0 64 64" className="vicky-portrait" aria-hidden="true"><defs><linearGradient id="portraitGold" x2="1" y2="1"><stop stopColor="#fff0b1"/><stop offset="1" stopColor="#ad7934"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#694f33" stroke="url(#portraitGold)" strokeWidth="3"/><path d="M18 57q-8-23-3-36 5-16 21-12 19 2 19 19l-7 28" fill="#9b622d"/><path d="M36 18q26-9 22 17l-9 19-6-8 8-20-11 3" fill="#ba8247"/><path d="m46 23 7 2" stroke="#5cbee9" strokeWidth="5"/><path d="M20 39q10 9 23 0l8 19H13Z" fill="#fff2de"/><ellipse cx="32" cy="29" rx="15" ry="18" fill="#f5c8a4"/><path d="M17 27q-2-18 15-17 19-1 17 18l-6-10-4 8-5-10-7 11-3-8Z" fill="#a56b31"/><path d="M22 15q10-6 20 0M19 19l7-7m10 1 7 8" fill="none" stroke="#d49d59" strokeWidth="2"/><ellipse cx="26" cy="30" rx="3.5" ry="5" fill="#5c3928"/><ellipse cx="39" cy="30" rx="3.5" ry="5" fill="#5c3928"/><circle cx="27" cy="28" r="1.5" fill="#fff"/><circle cx="40" cy="28" r="1.5" fill="#fff"/><path d="M28 40q5 4 10-1" fill="none" stroke="#ba6974" strokeWidth="2" strokeLinecap="round"/><path d="m31 52-4-4q-2-5 4-3 6-2 4 3Z" fill="#e987b5"/></svg>;}
 // Short taps on phones that support vibration (Android). iOS Safari has no vibration API.
 const BUZZ:Partial<Record<string,number|number[]>>={impact:10,shield:8,root:16,gem:14,land:12,hurt:45,boss:40,defeat:[18,30,24],shrine:[20,40,40],win:[30,50,30,50,60]};

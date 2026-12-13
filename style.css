@@ -234,7 +234,7 @@
   overscroll-behavior: contain;
   scrollbar-color: #eaca7b transparent;
   scrollbar-width: thin;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   background:
     linear-gradient(90deg, rgb(var(--shade) / .98), rgb(var(--shade) / .94) 21%, rgb(var(--shade) / .8) 38%, transparent 62%),
     linear-gradient(rgb(var(--shade) / .63), transparent 16%, transparent 75%, rgb(var(--shade) / .9));
