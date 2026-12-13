@@ -1,7 +1,27 @@
 import {Color,Frustum,Matrix4,Object3D,Sphere} from 'three';
-import type {BufferGeometry,Camera,InstancedMesh} from 'three';
+import type {BufferGeometry,Camera,InstancedBufferAttribute,InstancedMesh} from 'three';
 
 export type DetailCell<P>={x:number;z:number;items:P[]};
+
+// r180 InstanceNode wraps larger matrices in a new interleaved buffer and
+// drops their source update ranges. Keep each page on the uniform path so
+// uniformWrites trims unchanged matrix words. Wrapped RGB uploads are then
+// bounded to 12 KB. Keep each original culling cell intact.
+export function detailPages<P>(cells:DetailCell<P>[]){
+ const pages:DetailCell<P>[][]=[];
+ let size=0;
+ for(const cell of [...cells].sort((a,b)=>b.z-a.z)){
+  if(!pages.length||size+cell.items.length>1000){pages.push([]);size=0;}
+  pages[pages.length-1].push(cell);size+=cell.items.length;
+ }
+ return pages;
+}
+
+function changedRange(attribute:InstancedBufferAttribute,start:number,end:number){
+ attribute.clearUpdateRanges();
+ attribute.addUpdateRange(start*attribute.itemSize,(end-start)*attribute.itemSize);
+ attribute.needsUpdate=true;
+}
 
 // Opaque, static, receive-only details in world space. Keep the original
 // distance anchors and per-cell frustum tests, then submit one draw per shape.
@@ -29,7 +49,7 @@ export function detailBatch<P>(cells:DetailCell<P>[],geometry:BufferGeometry,
  let previous:InstancedMesh|undefined,reach=-1,system=-1;
  function update(camera:Camera,distance:number,mesh:InstancedMesh){
   clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  let dirty=mesh!==previous;
+  let dirty=mesh!==previous,prefix=0;
   if(!dirty&&reach===distance&&system===camera.coordinateSystem&&clip.equals(last))return;
   last.copy(clip);reach=distance;previous=mesh;system=camera.coordinateSystem;
   frustum.setFromProjectionMatrix(clip,camera.coordinateSystem);
@@ -37,6 +57,7 @@ export function detailBatch<P>(cells:DetailCell<P>[],geometry:BufferGeometry,
    const dx=camera.position.x-g.x,dz=camera.position.z-g.z;
    const active=dx*dx+dz*dz<distance*distance&&frustum.intersectsSphere(g.bounds);
    if(active!==g.active){g.active=active;dirty=true;}
+   if(active&&!dirty)prefix+=g.end-g.start;
   }
   if(!dirty)return;
   if(colors&&size&&!mesh.instanceColor)mesh.setColorAt(0,color);
@@ -46,14 +67,17 @@ export function detailBatch<P>(cells:DetailCell<P>[],geometry:BufferGeometry,
   visibleBounds.makeEmpty();
   for(const g of groups)if(g.active){
    visibleBounds.union(g.bounds);
-   mesh.instanceMatrix.array.set(transforms.subarray(g.start*16,g.end*16),n*16);
-   if(colors)mesh.instanceColor!.array.set(colors.subarray(g.start*3,g.end*3),n*3);
+   if(n>=prefix){
+    mesh.instanceMatrix.array.set(transforms.subarray(g.start*16,g.end*16),n*16);
+    if(colors)mesh.instanceColor!.array.set(colors.subarray(g.start*3,g.end*3),n*3);
+   }
    n+=g.end-g.start;
   }
   mesh.count=n;mesh.visible=n>0;
-  if(n){
-   mesh.instanceMatrix.needsUpdate=true;
-   if(colors)mesh.instanceColor!.needsUpdate=true;
+  // Removing only the tail changes the draw count without touching any data.
+  if(n>prefix){
+   changedRange(mesh.instanceMatrix,prefix,n);
+   if(colors)changedRange(mesh.instanceColor!,prefix,n);
   }
  }
  return {size,update};

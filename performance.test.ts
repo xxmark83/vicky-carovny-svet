@@ -94,7 +94,7 @@ test('frame pacing uses wall intervals and refuses unobserved percentiles and GP
 });
 
 import {Color,Frustum,Object3D,PerspectiveCamera,WebGPUCoordinateSystem,WebGLCoordinateSystem} from 'three';
-import {detailBatch} from './detailBatch.ts';
+import {detailBatch,detailPages} from './detailBatch.ts';
 
 test('forest details match independent cell draws in flight, through camera turns and on remount',()=>{
  const geometry=new BoxGeometry(1,2,1).translate(.5,.4,0);
@@ -137,4 +137,29 @@ test('forest details match independent cell draws in flight, through camera turn
  const plain=detailBatch(cells,geometry,pose,false),rocks=make();
  plain.update(camera,65,rocks);
  assert.ok(rocks.visible);assert.equal(rocks.instanceColor,null);
+});
+
+test('detail pages bound uploads, trim unchanged prefixes and fully restore hidden cells',()=>{
+ const cells=[-15,-30,-45,-60,-75].map(z=>({x:0,z,items:Array.from({length:250},(_,i)=>({x:i/250,z}))}));
+ const pages=detailPages(cells);
+ assert.deepEqual(pages.map(page=>page.reduce((n,c)=>n+c.items.length,0)),[1000,250]);
+ const geometry=new BoxGeometry(),camera=new PerspectiveCamera(55,1.7,.1,1050);
+ camera.updateMatrixWorld();geometry.computeBoundingSphere();
+ const sharedBounds=geometry.boundingSphere!.clone();
+ const batch=detailBatch(pages[0],geometry,(p,i,o,c)=>{o.position.set(p.x,0,p.z);c.setRGB(i/250,.5,.75);});
+ const mesh=new InstancedMesh(geometry,undefined,batch.size);
+ const gpuMatrix=new Float32Array(batch.size*16),gpuColor=new Float32Array(batch.size*3);
+ for(const [reach,start,count] of [[22,0,250],[50,250,500],[65,750,250],[45,0,0],[1,0,0],[65,0,1000]]){
+  batch.update(camera,reach,mesh);
+  assert.equal(mesh.count,cells.filter(c=>-c.z<reach).length*250);
+  assert.equal(mesh.visible,mesh.count>0);
+  assert.deepEqual(geometry.boundingSphere,sharedBounds);
+  for(const [a,dst] of [[mesh.instanceMatrix,gpuMatrix],[mesh.instanceColor!,gpuColor]] as const){
+   assert.deepEqual(a.updateRanges,count?[{start:start*a.itemSize,count:count*a.itemSize}]:[]);
+   for(const r of a.updateRanges)dst.set(a.array.subarray(r.start,r.start+r.count),r.start);
+   a.clearUpdateRanges();
+   assert.deepEqual(dst.slice(0,mesh.count*a.itemSize),a.array.slice(0,mesh.count*a.itemSize));
+  }
+  if(!mesh.visible){gpuMatrix.fill(NaN);gpuColor.fill(NaN);}
+ }
 });

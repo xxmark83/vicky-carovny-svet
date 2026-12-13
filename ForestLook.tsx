@@ -6,7 +6,7 @@ import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {forestLookLayout} from './forestLookLayout';
-import {detailBatch} from './detailBatch';
+import {detailBatch,detailPages} from './detailBatch';
 import type {LookPlacement} from './forestLookLayout';
 import {groundHeight} from './terrain';
 import type {Game} from './game';
@@ -132,10 +132,10 @@ function Instances({cells,game,geometry,material,slope,colors,wide}:{
  cells:ReturnType<typeof splitDetails>['stones'];game:Game;geometry:THREE.BufferGeometry;
  material:THREE.Material;slope?:boolean;colors?:string[];wide?:boolean;
 }){
- const ref=useRef<THREE.InstancedMesh>(null);
- const batch=useMemo(()=>{
+ const meshes=useRef<(THREE.InstancedMesh|null)[]>([]);
+ const pages=useMemo(()=>{
   const up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
-  return detailBatch(cells,geometry,(p,_i,o,color)=>{
+  return detailPages(cells).map(page=>detailBatch(page,geometry,(p,_i,o,color)=>{
    o.position.set(p.x,p.y,p.z);o.quaternion.identity();
    if(slope){
     normal.set(groundHeight({x:p.x-.3,z:p.z})-groundHeight({x:p.x+.3,z:p.z}),.6,
@@ -145,10 +145,11 @@ function Instances({cells,game,geometry,material,slope,colors,wide}:{
    o.rotateY(p.yaw);o.rotateX(p.pitch??0);
    o.scale.set(p.size*(wide?1.4:1),p.size,p.size*(wide?1.2:1));
    if(colors)color.set(colors[p.kind%colors.length]);
-  },!!colors);
+  },!!colors));
  },[cells,geometry,slope,colors,wide]);
- useFrame(({camera})=>batch.update(camera,game.flying?86:65,ref.current!));
- return <instancedMesh ref={ref} args={[geometry,material,batch.size]} receiveShadow frustumCulled={false}/>;
+ useFrame(({camera})=>pages.forEach((batch,i)=>batch.update(camera,game.flying?86:65,meshes.current[i]!)));
+ return <>{pages.map((batch,i)=><instancedMesh key={i} ref={m=>{meshes.current[i]=m;}}
+  args={[geometry,material,batch.size]} receiveShadow frustumCulled={false}/>)}</>;
 }
 export const ForestLook=memo(function ForestLook({game,low,canopyLight}:{game:Game;low:boolean;canopyLight:CanopyLight}){
  const cells=useMemo(()=>splitDetails(forestLookLayout(low)),[low]);
