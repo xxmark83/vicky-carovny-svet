@@ -9,7 +9,26 @@ export function forestTexture(kind:ForestTexture){
  const rect=(x:number,y:number,w:number,h:number,v:number)=>{c.fillStyle=`rgb(${v},${v},${v})`;c.fillRect(x,y,w,h);};
  rect(0,0,64,64,235);
  for(let y=0;y<64;y+=2)for(let x=0;x<64;x+=2)rect(x,y,2,2,212+Math.floor(r()*42));
- if(kind==='grass'||kind==='leaf'||kind==='decor')for(let i=0;i<150;i++){const x=Math.floor(r()*32)*2,y=Math.floor(r()*32)*2;rect(x,y,2,2+Math.floor(r()*3)*2,i%4?237:174);if(i%3===0)rect(x+2,y-2,2,4,250);}
+ if(kind==='grass'){
+  // A seamless tile of moss, sandy grain and fine paired leaf strokes.
+  // Terrain vertex colours supply the much larger meadow and trail shapes.
+  const size=128;
+  canvas.width=canvas.height=size;
+  const tile=c.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const u=x*2*Math.PI/size,v=y*2*Math.PI/size;
+   const fleck=Math.sin(4*u+Math.sin(7*v))*Math.cos(6*v+Math.sin(8*u));
+   const grain=222+19*fleck+12*Math.sin(13*u+8*v)+(r()-.5)*53;
+   const i=(y*size+x)*4;
+   tile.data[i]=tile.data[i+1]=tile.data[i+2]=grain;tile.data[i+3]=255;
+  }
+  c.putImageData(tile,0,0);
+  for(let i=0;i<580;i++){
+   const x=r()*size,y=r()*size,w=.65+r()*2;
+   rect(x,y,w,1.3,154+r()*35);rect(x+.6,y-1,w*.75,.85,253);
+  }
+ }
+ if(kind==='leaf'||kind==='decor')for(let i=0;i<150;i++){const x=Math.floor(r()*32)*2,y=Math.floor(r()*32)*2;rect(x,y,2,2+Math.floor(r()*3)*2,i%4?237:174);if(i%3===0)rect(x+2,y-2,2,4,250);}
  if(kind==='bark')for(let x=0;x<64;x+=8){rect(x,0,2,64,150);rect(x+2,0,2,64,246);for(let y=0;y<64;y+=12){rect(x+2+Math.floor(r()*3),y,2,5,180);rect(x+3,y+5,3,2,204);}}
  if(kind==='planks'||kind==='roof'){
   const h=kind==='roof'?8:16;

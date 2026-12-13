@@ -1294,7 +1294,47 @@ test('Guardians • search gesture follows lost sight, ceases on warning and fad
 
 import {den,foxCamera} from './chimes.ts';
 import {hearBell} from './chimeScore.ts';
-import {terrainVisibility} from './Ground.tsx';
+import {terrainVisibility,groundMeshData,renderedGroundHeight} from './Ground.tsx';
+import {stoneWear,pavingStone} from './ForestLook.tsx';
+import {forestLookLayout,pavingLift} from './forestLookLayout.ts';
+
+test('forest paths blend into their banks across shared ground vertices',()=>{
+ const seen=new Map<number,number[]>(),seams=new Set<number>();
+ for(const {positions,colors} of groundMeshData()){
+  for(let i=0;i<positions.length;i+=3){
+   const x=positions[i],z=positions[i+2];
+   if(x < -6||x>6||z!==12)continue;
+   const color=colors.slice(i,i+3);
+   if(seen.has(x)){assert.deepEqual(color,seen.get(x));seams.add(x);}
+   seen.set(x,color);
+  }
+ }
+ assert.ok(seams.has(0));
+ const red=(x:number)=>seen.get(x)![0];
+ for(const side of [-1,1]){
+  assert.ok(red(0)>red(side*2)&&red(side*2)>red(side*4));
+  assert.ok(seen.get(side*4)![1]>red(side*4));
+ }
+});
+
+test('paving wears at the edges while stones stay seated on the rendered terrain',()=>{
+ const geometry=pavingStone(),positions=geometry.attributes.position;
+ assert.ok(geometry.index!.count/3<=60);
+ assert.equal(positions.count,geometry.attributes.color.count);
+ geometry.computeBoundingBox();
+ assert.ok(geometry.boundingBox!.min.y<-.1);
+ const top=geometry.boundingBox!.max.y;
+ const g=new Game();
+ for(const p of forestLookLayout().stones){
+  const wear=stoneWear(p);
+  assert.ok(wear>=0&&wear<=1);
+  if(p.z<13&&Math.abs(p.x)<.8&&p.z>=0)assert.equal(wear,0);
+  assert.ok(Math.abs(renderedGroundHeight(p)+pavingLift(p)-surfacePlane(g,p,false).y)<1e-8);
+  assert.ok(pavingLift(p)>=.025+top*p.size-1e-6);
+ }
+ geometry.dispose();
+});
+
 import {BoxGeometry,Mesh} from 'three';
 test('Cink • optional mission is recoverable, skippable and cannot trap an existing save',()=>{
  for(const level of ['forest','desert'] as const){

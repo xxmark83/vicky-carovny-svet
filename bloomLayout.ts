@@ -5,7 +5,7 @@ import {valleyWaterSurface,BRIDGE} from './valleyLayout';
 import {inBuildLot} from './building';
 import {groundHeight} from './terrain';
 // 3.7.0 forest only: drifts of blossoms hug the trail and fill the meadows. Decoration; never an obstacle.
-export const BLOOM_COLORS=['#ff7fb6','#ff4f9a','#fff4f0','#b98cf0','#ffd95a','#7fc4ff','#ffa9d6'];
+export const BLOOM_COLORS=['#d498a4','#bc738b','#eee7ce','#9f99ca','#e8bd70','#85aed2','#ead5c9'];
 export const BLOOM_CELL=32;
 export type Bloom={x:number;y:number;z:number;size:number;yaw:number;color:number;tall:boolean};
 const open=(p:Vec)=>{const b=WORLD_BOUNDS;return p.x>b.minX+1&&p.x<b.maxX-1&&p.z>b.minZ+1&&p.z<b.maxZ-1&&!inBuildLot(p,2)&&valleyWaterSurface(p)===undefined&&Math.abs(p.z-BRIDGE.z)>12&&distance(p,CHEST)>6&&!reservedForestPlace(p,1)&&!GEMS.some(g=>distance(p,g)<1.6)&&!SHRINES.some(s=>distance(p,s)<4)&&Math.hypot(p.x-25,p.z+46)>5&&pathDistance(p)>2.5&&Math.abs(groundHeight({x:p.x+1,z:p.z})-groundHeight({x:p.x-1,z:p.z}))<1.6&&Math.abs(groundHeight({x:p.x,z:p.z+1})-groundHeight({x:p.x,z:p.z-1}))<1.6;};

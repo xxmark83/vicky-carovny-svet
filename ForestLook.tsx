@@ -9,8 +9,9 @@ import {forestLookLayout} from './forestLookLayout';
 import {detailBatch,detailPages} from './detailBatch';
 import type {LookPlacement} from './forestLookLayout';
 import {groundHeight} from './terrain';
+import {renderedGroundHeight} from './Ground';
 import type {Game} from './game';
-import {random} from './map';
+import {random,pathDistance} from './map';
 
 function surfaceGrain(){
  const size=128,data=new Uint8Array(size*size*4),rng=random(310);
@@ -54,24 +55,39 @@ function fernGeometry(){
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ids);g.computeVertexNormals();return g;
 }
 
-// Bevel only the visible shoulder of each paving stone. The inset lid stays
-// flat for the rain highlights, even when the outside edge is irregular.
-function pavingStone(){
- const g=new THREE.BufferGeometry(),v:number[]=[],uv:number[]=[],ids:number[]=[];
- const rim=[[.5,.4],[.5,-.4],[.39,-.525],[-.39,-.525],[-.5,-.4],[-.5,.4],[-.39,.525],[.39,.525]];
- for(const [scale,y] of [[.98,-.06],[1,.018],[.93,.06],[.89,.06]]){
+// A chipped shoulder, dark soil line and an inset flat walking surface.
+// The skirt extends into the earth even where a stone crosses a slope.
+export function pavingStone(){
+ const g=new THREE.BufferGeometry(),v:number[]=[],uv:number[]=[],ids:number[]=[],colors:number[]=[];
+ const rim=[[.51,.25],[.43,-.38],[.16,-.52],[-.37,-.48],[-.5,-.29],[-.48,.33],[-.27,.53],[.34,.49]];
+ for(const [scale,y,shade] of [[.98,-.23,.29],[1,.013,.48],[.92,.055,.82],[.8,.06,1]]){
   const k=v.length/3;
   for(const [i,[x,z]] of rim.entries()){
-   const u=x*scale*(1+.065*Math.sin(z*8+x*4)),w=z*scale*(1+.055*Math.cos(x*9+z*3));
-   v.push(u,y,w);uv.push(.5+u,.5+w);
-   const a=k+i,b=k+(i+1)%8;
+   const chip=k===16&&i%3===0;
+   const u=x*scale,w=z*scale;
+   v.push(u,y-(chip?.026:0),w);uv.push(.5+.91*u,.5+.91*w);
+   const tone=shade*(chip?.76:1);
+   colors.push(tone,tone,tone);
+   const a=k+i,b=k+(i+1)%rim.length;
    if(k)ids.push(a-8,b-8,a,b-8,b,a);
   }
  }
- for(let i=1;i<7;i++)ids.push(24,24+i,25+i,0,i+1,i);
+ for(let i=1;i<7;i++)ids.push(24,24+i,25+i);
  g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ids);g.computeVertexNormals();return g;
 }
+
+// The trail wears thin along each bank and tapers into the grass at the
+// entrance. Keep the original sole height and seeded footprint centres.
+const moss=new THREE.Color('#809454');
+export function stoneWear(p:LookPlacement){
+ const bank=THREE.MathUtils.smoothstep(pathDistance(p),.92,1.8);
+ const end=THREE.MathUtils.smoothstep(p.z,13.2,16);
+ const patch=.5+.5*Math.sin(.82*p.z+.67*p.x+Math.sin(.36*p.x));
+ return Math.max(bank*(.24+.51*patch+.25*p.kind/4),end);
+}
+
 function grassGeometry(){const parts:THREE.BufferGeometry[]=[],leaf=leafGeometry();for(let i=0;i<9;i++){const g=leaf.clone();g.scale(.2,.8,.8+(i%3)*.17);g.rotateX(-1.05+(i%3)*.15);g.rotateY(i*2.399);parts.push(g);}const result=mergeGeometries(parts)!;parts.forEach(g=>g.dispose());leaf.dispose();return result;}
 // One shared draw per cell. Folded petals face both ways and share the stem
 // and centre's material. The per-instance tint also warms the gold core.
@@ -109,7 +125,7 @@ function flowerGeometry(){
  g.setIndex(ids);g.computeVertexNormals();return g;
 }
 function rockGeometry(){const g=new THREE.IcosahedronGeometry(.75,2),p=g.getAttribute('position'),colors:number[]=[],color=new THREE.Color();
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),noise=1+.09*Math.sin(x*11+z*5)*Math.sin(y*8-z*7);p.setXYZ(i,x*noise,y*noise*.8,z*noise);color.set(y>.24?'#86a651':y>.1?'#8c9970':'#8b9690');color.multiplyScalar(.88+.1*Math.sin(x*10+y*6));colors.push(color.r,color.g,color.b);}
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),noise=1+.09*Math.sin(x*11+z*5)*Math.sin(y*8-z*7);p.setXYZ(i,x*noise,y*noise*.8,z*noise);color.set(y>.24?'#708d4a':y>.1?'#747f61':'#656e72');color.multiplyScalar(.88+.1*Math.sin(x*10+y*6));colors.push(color.r,color.g,color.b);}
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;}
 function splitDetails(data:ReturnType<typeof forestLookLayout>){
  type Parts={stones:LookPlacement[];rocks:LookPlacement[];ferns:LookPlacement[];flowers:LookPlacement[];grass:LookPlacement[]};
@@ -125,9 +141,9 @@ function splitDetails(data:ReturnType<typeof forestLookLayout>){
   .map(c=>({x:c.x,z:c.z,items:c[kind]}));
  return {stones:parts('stones'),rocks:parts('rocks'),ferns:parts('ferns'),flowers:parts('flowers'),grass:parts('grass')};
 }
-const stoneColors=['#d9c8aa','#b9b9a0','#e8d8b5','#b8a58b','#d0c5b2'];
-const flowerColors=['#fff4c8','#f2a3c8','#c4aff1','#ffe29b'];
-const grassColors=['#8cb64e','#6e9d3a','#b3c96c'];
+const stoneColors=['#ead0b5','#ccc3af','#f6debd','#c7aa91','#ded2bd'];
+const flowerColors=['#eee1c0','#dc9eaf','#b9afd3','#e5c688'];
+const grassColors=['#96bf82','#81b38b','#cfda82'];
 function Instances({cells,game,geometry,material,slope,colors,wide}:{
  cells:ReturnType<typeof splitDetails>['stones'];game:Game;geometry:THREE.BufferGeometry;
  material:THREE.Material;slope?:boolean;colors?:string[];wide?:boolean;
@@ -136,15 +152,17 @@ function Instances({cells,game,geometry,material,slope,colors,wide}:{
  const pages=useMemo(()=>{
   const up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
   return detailPages(cells).map(page=>detailBatch(page,geometry,(p,_i,o,color)=>{
-   o.position.set(p.x,p.y,p.z);o.quaternion.identity();
+   o.position.set(p.x,renderedGroundHeight(p)+(slope?.025:-.03),p.z);o.quaternion.identity();
+   const wear=slope?stoneWear(p):0;
    if(slope){
     normal.set(groundHeight({x:p.x-.3,z:p.z})-groundHeight({x:p.x+.3,z:p.z}),.6,
      groundHeight({x:p.x,z:p.z-.3})-groundHeight({x:p.x,z:p.z+.3})).normalize();
     o.quaternion.setFromUnitVectors(up,normal);
    }
-   o.rotateY(p.yaw);o.rotateX(p.pitch??0);
-   o.scale.set(p.size*(wide?1.4:1),p.size,p.size*(wide?1.2:1));
-   if(colors)color.set(colors[p.kind%colors.length]);
+   o.rotateY(p.yaw+(slope&&p.kind%2?Math.PI:0));o.rotateX(p.pitch??0);
+   const flower=colors===flowerColors;
+   o.scale.set(p.size*(wide?1.4:flower?.52:1)*(1-.47*wear),p.size*(flower?.68:1),p.size*(wide?1.2:flower?.52:1)*(1-.32*wear));
+   if(colors)color.set(colors[p.kind%colors.length]).lerp(moss,wear*.87);
   },!!colors));
  },[cells,geometry,slope,colors,wide]);
  useFrame(({camera})=>pages.forEach((batch,i)=>batch.update(camera,game.flying?86:65,meshes.current[i]!)));
@@ -164,7 +182,7 @@ export const ForestLook=memo(function ForestLook({game,low,canopyLight}:{game:Ga
   material.color.set('#ecd6ba').multiplyScalar(.99-.24*pavers.wet.value);
  });
  const assets=useMemo(()=>{
-  const grain=surfaceGrain(),green=new THREE.MeshStandardMaterial({color:'#7bac45',roughness:.82,side:THREE.DoubleSide,bumpMap:grain,bumpScale:.025,emissive:'#52792a',emissiveIntensity:.09}),petals=new THREE.MeshStandardMaterial({roughness:.68,side:THREE.DoubleSide,vertexColors:true}),rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,bumpMap:grain,bumpScale:.14});
+  const grain=surfaceGrain(),green=new THREE.MeshStandardMaterial({color:'#598e55',roughness:.82,side:THREE.DoubleSide,bumpMap:grain,bumpScale:.025,emissive:'#305334',emissiveIntensity:.06}),petals=new THREE.MeshStandardMaterial({roughness:.68,side:THREE.DoubleSide,vertexColors:true}),rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,bumpMap:grain,bumpScale:.14});
   const cobble=pavingStone(),fern=fernGeometry(),flower=flowerGeometry();
   return {grain,green,petals,rock,cobble,fern,flower,grass:grassGeometry(),boulder:rockGeometry()};
  },[]);

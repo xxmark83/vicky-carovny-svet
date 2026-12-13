@@ -21,8 +21,12 @@ export function surfaceDetail(kind:'wood'|'stone'){
   const dy=heights[index(x,y-1)]-heights[index(x,y+1)];
   const scale=127/Math.hypot(dx,dy,1);
   normal[n]=128+dx*scale;normal[n+1]=128+dy*scale;normal[n+2]=128+scale;normal[n+3]=255;
-  const value=Math.min(255,165+heights[i]*103);
-  grain[n]=grain[n+1]=grain[n+2]=value;grain[n+3]=255;
+  // Warm mineral specks and dark sediment sit in the same cracks that
+  // catch the normal map. The filtered colour survives distant mip levels.
+  const h=heights[i],value=Math.min(255,wood?165+h*103:85+h*245);
+  const ochre=wood?0:Math.max(0,.52-h);
+  grain[n]=value;grain[n+1]=value*(1-.18*ochre);
+  grain[n+2]=value*(1-.39*ochre);grain[n+3]=255;
  }
  function texture(data:Uint8Array){
   const t=new T.DataTexture(data,size,size);

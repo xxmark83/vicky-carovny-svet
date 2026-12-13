@@ -1,3 +1,4 @@
+import {renderedGroundHeight} from './Ground';
 import {halo} from './glowTextures';
 import {MeshLambertNodeMaterial} from 'three/webgpu';
 import {abs,attribute,cameraPosition,cos,length,mix,normalize,positionLocal,sin,smoothstep,step,uniform,vec2,vec3,vertexColor} from 'three/tsl';
@@ -9,7 +10,7 @@ import type {Game} from './game';
 import {bloomLayout,lanternLights,BLOOM_COLORS} from './bloomLayout';
 import type {Bloom} from './bloomLayout';
 import {weatherForWorld,atmosphereForWorld} from './weather';
-// 3.7.0 forest decoration. One small flower with three grass blades, instanced by the thousand and culled by distance.
+// 3.7.0 forest decoration. One small flower with a rosette of leaves, instanced by the thousand and culled by distance.
 // Vertex colour is a mask, not a paint: r = petal (takes the instance colour), g = golden heart, b = shade of green.
 const Cell=memo(function Cell({blooms,geometry,material,meshRef}:{blooms:Bloom[];geometry:THREE.BufferGeometry;material:THREE.Material;meshRef:(m:THREE.InstancedMesh|null)=>void}){
  const ref=useRef<THREE.InstancedMesh>(null);
@@ -22,15 +23,17 @@ const Cell=memo(function Cell({blooms,geometry,material,meshRef}:{blooms:Bloom[]
   }
   const c=new THREE.Color();
   blooms.forEach((b,i)=>{
-   anchors.set([b.x,b.y-.02,b.z,b.yaw],i*4);
-   c.set(BLOOM_COLORS[b.color]).toArray(colors,i*3);
+   anchors.set([b.x,renderedGroundHeight(b)-.02,b.z,b.yaw],i*4);
+   // Group the prominent blossoms in drifts with dark gaps between them.
+   const patch=.5+.5*Math.sin(b.z*.73+.47*b.x+Math.sin(b.x*1.3));
+   c.set(BLOOM_COLORS[b.color]).multiplyScalar(.46+.54*patch).toArray(colors,i*3);
   });
   g.setAttribute('bloomAnchor',new THREE.InstancedBufferAttribute(anchors,4));
   g.setAttribute('bloomTint',new THREE.InstancedBufferAttribute(colors,3));
   return g;
  },[blooms,geometry]);
  useEffect(()=>()=>cell.dispose(),[cell]);
- useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D();blooms.forEach((b,i)=>{o.position.set(b.x,b.y-.02,b.z);o.rotation.set(0,b.yaw,0);o.scale.set(b.size*1.35,b.size*(b.tall?1.45:1.1),b.size*1.35);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();},[blooms,cell]);
+ useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D();blooms.forEach((b,i)=>{o.position.fromArray(cell.attributes.bloomAnchor.array,i*4);o.rotation.set(0,b.yaw,0);o.scale.set(b.size,b.size*(b.tall?1.21:.81),b.size);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();},[blooms,cell]);
  return <instancedMesh ref={m=>{ref.current=m;meshRef(m);}} args={[cell,material,blooms.length]} receiveShadow/>;
 });
 export function Blooms({game,low}:{game:Game;low:boolean}){
@@ -38,7 +41,7 @@ export function Blooms({game,low}:{game:Game;low:boolean}){
  const material=useMemo(()=>{
   const m=new MeshLambertNodeMaterial({side:THREE.DoubleSide});
   const anchor=attribute('bloomAnchor','vec4'),tint=attribute('bloomTint','vec3'),mask=vertexColor();
-  m.colorNode=mix(mix(vec3(.16,.36,.10).mul(mask.b.add(.7)),tint.mul(1.25),mask.r),vec3(1,.78,.22),mask.g);
+  m.colorNode=mix(mix(vec3(.075,.21,.062).mul(mask.b.add(.33)),tint,mask.r),vec3(.86,.48,.12),mask.g);
   const phase=sway.add(anchor.x.mul(.7)).add(anchor.z.mul(.5));
   const away=anchor.xz.sub(heroAt.xz);
   const near=smoothstep(.35,1.9,length(away)).oneMinus().mul(step(abs(anchor.y.sub(heroAt.y)),2.5));

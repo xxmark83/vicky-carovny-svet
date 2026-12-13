@@ -26,7 +26,7 @@ export function wetStone(low:boolean,canopyLight:CanopyLight){
  const wet=uniform(0),time=uniform(0),light=uniform(1);
  const src=grain.material;
  const material=new MeshStandardNodeMaterial({
-  map:src.map,normalMap:src.normalMap,normalScale:src.normalScale,roughnessMap:src.roughnessMap
+  vertexColors:true,map:src.map,normalMap:src.normalMap,normalScale:src.normalScale,roughnessMap:src.roughnessMap
  });
  const {x,z}=positionWorld;
  const depression=sin(x.mul(1.57).add(z.mul(.67))).add(sin(z.mul(2.48).sub(x.mul(.64))))
