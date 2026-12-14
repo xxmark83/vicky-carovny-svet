@@ -63,7 +63,7 @@ try{
  await run("document.querySelector('button[aria-label=Pauza]').click()");
  await wait("!!document.querySelector('.mode-paused')");
  assert.equal(await run("document.querySelector('.play-options select').options.length"),5);
- await run("const difficulty=document.querySelectorAll('.play-options select')[1];difficulty.value='story';difficulty.dispatchEvent(new Event('change',{bubbles:true}))");
+ await run("const difficulty=document.querySelector('.play-options option[value=story]').closest('select');difficulty.value='story';difficulty.dispatchEvent(new Event('change',{bubbles:true}))");
  await wait("localStorage.getItem('vicky-difficulty')==='story'");
  await snap('pause');
  if(process.env.CHECK_CAST){

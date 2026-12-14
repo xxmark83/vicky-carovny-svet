@@ -1,4 +1,5 @@
 // CDP_PORT=9361 node qa/frame-audit.mjs PORT FOLDER [forest|desert] [ultra|...] [webgpu|webgl]
+import {installReadback} from './gpu-readback.mjs';
 import {connect} from './chromium.mjs';
 import {writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -24,11 +25,26 @@ assert.ok(Number.isInteger(count)&&count>0);
 try{
  await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:Number(process.env.WIDTH??800),height:Number(process.env.HEIGHT??450),deviceScaleFactor:1,mobile:false});
+ if(process.env.READBACK)await installReadback(cdp);
  await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?audit='+level+'&profile='+profile+'&backend='+backend});
  await wait('!!window.auditFrames?.ready');
+ if(process.env.READBACK){
+  assert.equal(backend,'webgpu');
+  await run(`(()=>{
+   const results=auditFrames.results;
+   auditFrames.results=[];
+   results.push=shot=>{
+    if(shot.mode==='playing')shot.readback=readFrame(document.querySelector('#scene canvas'));
+    return Array.prototype.push.call(auditFrames.results,shot);
+   };
+  })()`);
+ }
  await run('auditFrames.queue.push(...'+JSON.stringify(tasks)+')');
  for(const [i,task] of tasks.entries()){
   await wait('!!auditFrames.results['+i+']');
+  if(process.env.READBACK&&task.mode==='playing'){
+   await run('(async()=>{const shot=auditFrames.results['+i+'];shot.png=await shot.readback;delete shot.readback})()');
+  }
   const {png,...shot}=await run('auditFrames.results['+i+']');
   assert.equal(shot.backend,backend==='webgpu'?'WebGPU':'WebGL2');
   assert.equal(shot.frames.length,task.count);
