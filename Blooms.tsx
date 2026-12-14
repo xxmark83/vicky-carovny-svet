@@ -76,9 +76,11 @@ export function LanternGlow({game}:{game:Game}){
   o.quaternion.copy(camera.quaternion);
   for(const l of lights){
    o.position.set(l.x,l.y,l.z);
-   if(o.position.distanceToSquared(camera.position)>90**2)continue;
+   const distance2=o.position.distanceToSquared(camera.position);
+   if(distance2>90**2)continue;
    o.translateZ(.37);
-   o.scale.setScalar(2.4+dark*.7);
+   // Contain the halo as a nearby lantern passes in front of the cast.
+   o.scale.setScalar((2.4+dark*.7)*(.60+.40*THREE.MathUtils.smoothstep(distance2,4,81)));
    o.updateMatrix();m.setMatrixAt(n++,o.matrix);
   }
   m.count=n;m.instanceMatrix.needsUpdate=true;

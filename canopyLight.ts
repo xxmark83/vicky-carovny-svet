@@ -19,12 +19,20 @@ export function leafShadows(){
    }
   }
  }
+ // Layer soft distant crowns with sharper pairs of leaflets near gaps.
+ // Bake into the same repeating mask so the path and its banks agree.
+ // Keep the original crown positions and sunlit gaps along the path.
  for(let i=0;i<36;i++){
   const a=r()*6.28,x=r()*size,y=r()*size;
   patch(x,y,a,33,19,.49);
   for(let j=0;j<20;j++){
-   const t=a+j*2.39,b=j*1.89;
-   patch(x+Math.cos(t)*b,y+Math.sin(t)*b,t+.49,7+r()*8,3+r()*4,.4+r()*.4);
+   const t=a+j*2.39,b=j*1.89,c=Math.cos(t),s=Math.sin(t);
+   const length=7+8*r(),width=3+4*r(),alpha=.4+.4*r();
+   const px=x+c*b,py=y+s*b;
+   patch(px,py,t+.49,length,width,alpha*.67);
+   for(const side of [-1,1]){
+    patch(px-side*s*width*.7,py+side*c*width*.7,t+side*.82,length*.72,width*.57,alpha*.82);
+   }
   }
  }
  return light;
@@ -42,7 +50,7 @@ export function canopyLight(){
  const uv=positionWorld.xz.mul(.057).add(frame.xy).add(vec2(sway,sway.mul(-.53)));
  const beam=smoothstep(.04,.88,texture(tile,uv).r);
  const sun=uniform(0);
- const shade=mix(vec3(1),mix(vec3(.48,.62,.86),vec3(1.24,1.105,.87),beam),sun);
+ const shade=mix(vec3(1),mix(vec3(.36,.53,.80),vec3(1.37,1.17,.92),beam),sun);
  return {shade,update(game:Game,calm:boolean){
   const w=weatherForWorld(game),air=atmosphereForWorld(game);
   const t=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;

@@ -170,6 +170,8 @@ function Simulation({game,input}:{game:Game;input:React.RefObject<Input>}){
  },-4);
  return null;
 }
+const forestSky=new THREE.Color('#a9d8ff'),moonSky=new THREE.Color('#818dfb');
+const moonKey=new THREE.Color('#90baff'),moonBounce=new THREE.Color('#685d95');
 function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:boolean;low:boolean}){
  const alignShadow=useMemo(shadowRig,[]);
  const {camera,scene,gl}=useThree();const previous=useRef({game,mode:game.mode,cave:game.inCave});const sun=useRef<THREE.DirectionalLight>(null),ambient=useRef<THREE.AmbientLight>(null),hemi=useRef<THREE.HemisphereLight>(null),sky=useMemo(()=>new THREE.Color(),[]);const look=useMemo(()=>new THREE.Vector3(-1,1.8,7),[]),desiredLook=useMemo(()=>new THREE.Vector3(),[]),pos=useMemo(()=>new THREE.Vector3(),[]);
@@ -256,7 +258,7 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   }
   if(!game.desert&&!game.inCave){
    const skyLight=lightWeather(game);
-   sun.current.shadow.radius*=skyLight.shadowSoftness;
+   sun.current.shadow.radius*=skyLight.shadowSoftness*(1.12+.30*night);
    sun.current.shadow.intensity=1-.29*weather.overcast-.18*skyLight.rain;
    // Low sun picks up the amber foliage. Skylight keeps the shaded
    // faces legible, with a deeper indigo fill as the sky changes.
@@ -264,11 +266,14 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
    sun.current.intensity*=(1-.28*skyLight.rain)*(1+.17*clear);
    sun.current.color.lerp(new THREE.Color('#ffbe73'),clear*.52);
    if(hemi.current){
-    hemi.current.color.lerp(new THREE.Color('#99caff'),clear*.52);
+    hemi.current.color.copy(forestSky).lerp(moonSky,night);
     hemi.current.groundColor.lerp(new THREE.Color('#847097'),clear*.48);
    }
    if(ambient.current)ambient.current.intensity*=1-clear*.38;
    sun.current.color.lerp(new THREE.Color('#bcdeff'),skyLight.rain*.73);
+   // Smoothly hand the key light from the sun to cool moonlight.
+   sun.current.color.lerp(moonKey,night*.90);
+   if(hemi.current)hemi.current.groundColor.lerp(moonBounce,night);
    if(hemi.current)hemi.current.groundColor.lerp(new THREE.Color('#608cb1'),skyLight.rain*.7);
   }else sun.current.shadow.intensity=1;
  }

@@ -7,7 +7,9 @@ import {volumeLight} from './VolumeLight';
 import {sampleCount} from './mist';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
-import {Color,MathUtils,REVISION} from 'three';
+import {valleyAir,valleyRay} from './forestAir';
+import {weatherForWorld} from './weather';
+import {Color,MathUtils,REVISION,Vector4} from 'three';
 import {PostProcessing} from 'three/webgpu';
 import type {WebGPURenderer} from 'three/webgpu';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
@@ -75,7 +77,17 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   // Let nearby foliage hold its colour. Stage the second row of trunks
   // against cooler air without washing out the hero or the sky.
   const separation=smoothstep(9,43,depth).mul(smoothstep(65,150,depth).oneMinus());
-  const base=mix(surface,air,haze.add(separation.mul(density.min(.009)).mul(8)));
+  // A low layer between the trunks for profiles without ray marching.
+  // Read the same depth once. Leave the nearby cast and skyline clear.
+  const layer=!mist&&!game.desert?uniform(new Vector4()):null;
+  const weight=haze.add(separation.mul(density.min(.009)).mul(8));
+  let fog=weight;
+  if(layer){
+   const height=dot(layer.xyz,vec3(screenUV,1)).mul(depth).add(layer.w);
+   const skirt=smoothstep(.4,6,height).oneMinus().mul(smoothstep(-9,-2,height));
+   fog=weight.add(skirt.mul(separation).mul(density).mul(14));
+  }
+  const base=mix(surface,air,fog);
   const color=(mist?mist.composite(base,depth):base).add(halo.rgb);
   const luma=dot(color,vec3(.2126,.7152,.0722));
   const edge=screenUV.sub(.5);
@@ -85,8 +97,8 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   const graded=mix(vec3(luma),shaded,.98).max(0).mul(vignette)
    .add(vec3(.002,.006,.014).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
-  return {scenePass,halo,output,air,density,mist};
- },[renderer,scene,camera,enabled,steps,native,profile,optimized]);
+  return {scenePass,halo,output,air,density,mist,layer};
+ },[renderer,scene,camera,enabled,steps,native,profile,optimized,game.desert]);
  useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();if(chain)disposeBloom(chain.halo);chain?.scenePass.dispose();},[chain]);
  useEffect(()=>{
   const autoReset=renderer.info.autoReset;
@@ -118,7 +130,16 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   renderer.info.reset();
   if(chain){
    chain.mist?.update(game,camera,dt);
-   chain.air.value.set(game.inCave?'#6c8ccc':game.desert?'#ffe1bc':'#b0d1ea');
+   if(game.inCave||game.desert)chain.air.value.set(game.inCave?'#6c8ccc':'#ffe1bc');
+   else{
+    const weather=weatherForWorld(game);
+    valleyAir(chain.air.value,weather.daylight,weather.overcast);
+   }
+   if(chain.layer){
+    // Keep the pipeline on cave transitions and put the ray above the fog.
+    if(game.inCave||game.flying)chain.layer.value.set(0,0,0,10);
+    else valleyRay(camera,game.standing(game.player),chain.layer.value);
+   }
    chain.density.value=MathUtils.damp(chain.density.value,game.inCave?.035:game.flying?.001:game.desert?.005:chain.mist?.004:.009,4,dt);
    chain.halo.strength.value=strength;
   }

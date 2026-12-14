@@ -209,3 +209,42 @@ test('trail sections remove offscreen groups without dropping a single visible s
   }
  }
 });
+
+import {Vector3,Vector4} from 'three';
+import {valleyAir,valleyRay} from './forestAir.ts';
+
+test('forest haze reconstructs height above the valley in wide and portrait views',()=>{
+ const camera=new PerspectiveCamera(58,1,.1,1050);
+ camera.position.set(1,83,-48);
+ camera.lookAt(-4,78,-57);
+ camera.rotateZ(.09);
+ camera.updateMatrixWorld();
+ for(const aspect of [16/9,390/844]){
+  camera.aspect=aspect;camera.updateProjectionMatrix();
+  const ray=valleyRay(camera,75,new Vector4());
+  for(const [x,y,z] of [[2,81,-52],[0,77,-49],[-3,85,-110]]){
+   const point=new Vector3(x,y,z),ndc=point.clone().project(camera);
+   const depth=-point.clone().applyMatrix4(camera.matrixWorldInverse).z;
+   const h=ray.w+depth*(ray.x*(.5+.5*ndc.x)+ray.y*(.5-.5*ndc.y)+ray.z);
+   assert.ok(Math.abs(h-(y-75))<1e-8);
+  }
+ }
+});
+
+test('valley air follows a continuous day and night cycle with a warm twilight band',()=>{
+ const moon=valleyAir(new Color(),0,0),day=valleyAir(new Color(),1,0);
+ // Compare perceived brightness across all linear RGB channels. The
+ // second art pass deliberately lifted the night haze behind the arch.
+ const luma=(c:Color)=>.2126*c.r+.7152*c.g+.0722*c.b;
+ assert.ok(moon.b>moon.r*3&&luma(moon)<luma(day)/3);
+ assert.ok(Math.abs(moon.g-.156)<1e-6&&Math.abs(day.g-.592)<1e-6);
+ assert.ok(valleyAir(new Color(),.41,0).r>valleyAir(new Color(),.41,1).r);
+ for(const cloud of [0,.5,1]){
+  const tint=new Color();
+  for(let i=0;i<=1000;i++){
+   const prev=tint.toArray();
+   const rgb=valleyAir(tint,i/1000,cloud).toArray();
+   assert.ok(rgb.every((v,n)=>v>=0&&v<=1&&(!i||Math.abs(v-prev[n])<.004)));
+  }
+ }
+});
