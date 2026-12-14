@@ -108,6 +108,47 @@ test('wolf can plan a catch-up route across the whole forest after a long flight
 test('400 by 550 metre valley retains six accessible themed glades',()=>{assert.equal((WORLD_BOUNDS.maxX-WORLD_BOUNDS.minX)*(WORLD_BOUNDS.maxZ-WORLD_BOUNDS.minZ),400*550);const g=new Game();for(const p of NEW_GLADES){assert.ok(g.canMove(p));assert.ok(Math.abs(p.x)>70);assert.ok(findRoute({x:0,z:12},p,q=>g.canMove(q)).length>0);}assert.ok(gladeBlocks().length>100);});
 test('seven imported animal types have ten ground copies and at least twenty air copies',()=>{const g=new Game(),ground=g.crowd.filter(e=>!e.air),air=g.crowd.filter(e=>e.air);assert.equal(ground.length+g.enemies.length,GROUND_TOTAL);assert.ok(GROUND_TOTAL>=Math.ceil(13*4.5));assert.equal(air.length,AIR_TOTAL);assert.equal(AIR_TOTAL,GROUND_TOTAL*6);for(let i=0;i<ANIMAL_KINDS.length;i++){assert.equal(ground.filter(e=>e.kind===i).length,10);assert.ok(air.filter(e=>e.kind===i).length>=20);const b=creatureBlocks(i);assert.ok(b.length>150);assert.ok(b.every(b=>b.s.every(n=>n===.115)));}assert.equal(g.enemies.length,13);assert.equal(g.ready,false);});
 test('roaming animals move across terrain and remain inside the bounded map',()=>{const g=new Game();g.mode='playing';g.player={...g.player,x:0,z:12};const from=g.crowd.map(e=>({x:e.x,z:e.z}));for(let i=0;i<600;i++)updateCrowd(g,.05);assert.ok(g.crowd.filter((e,i)=>distance(e,from[i])>5).length>500);for(const e of g.crowd){assert.ok(e.x>=WORLD_BOUNDS.minX&&e.x<=WORLD_BOUNDS.maxX&&e.z>=WORLD_BOUNDS.minZ&&e.z<=WORLD_BOUNDS.maxZ);if(!e.air)assert.ok(g.canMove(e));}assert.equal(g.health,5);assert.equal(g.defeated,0);});
+test('crowd separation follows live positions across cell seams, map edges and removals',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.mode='playing';
+  for(const e of g.crowd)e.hp=0;
+  const flock=g.crowd.filter(e=>e.air).slice(0,5);
+  const {minX,maxX,minZ,maxZ}=g.bounds;
+  for(const [x,z] of [[0,0],[minX+2,minZ+2],[maxX-2,maxZ-2]]){
+   const offsets=[[-.01,.14],[.25,-.2],[-.35,-.3],[.03,.22],[.42,.5]];
+   for(const [i,e] of flock.entries())Object.assign(e,{
+    x:x+offsets[i][0],z:z+offsets[i][1],hp:2,kind:0,school:0,goal:{x:x+8,z:z+3}
+   });
+   // A stationary ground animal shares the cell but must not steer the flock.
+   Object.assign(g.crowd[0],{x,z,hp:2,stun:1});
+   for(let tick=0;tick<3;tick++){
+    if(tick===1)flock[1].hp=0;
+    const expected=flock.filter(e=>e.hp>0).map(e=>({...e}));
+    // Independent all-pairs reference. Keep the ordering from the start
+    // of this tick even when earlier animals cross into another cell.
+    const order=[...expected].sort((a,b)=>Math.floor(a.x/3)-Math.floor(b.x/3)||Math.floor(a.z/3)-Math.floor(b.z/3));
+    for(const e of expected){
+     let dx=0,dz=0;
+     for(const other of order){
+      const d=distance(e,other);
+      if(d<=.01||d>=2.8)continue;
+      const weight=(2.8-d)/2.8;
+      dx+=(e.x-other.x)/d*weight;dz+=(e.z-other.z)/d*weight;
+     }
+     const length=distance(e,e.goal),fromX=e.x,fromZ=e.z;
+     const heading=Math.atan2((e.goal.x-e.x)/length+dx*.85,(e.goal.z-e.z)/length+dz*.85);
+     e.x+=Math.sin(heading)*(.05*2.3);e.z+=Math.cos(heading)*(.05*2.3);
+     e.yaw=Math.atan2(e.x-fromX,e.z-fromZ);
+    }
+    updateCrowd(g,.05);
+    for(const e of expected){
+     const actual=g.crowd[e.id];
+     assert.deepEqual([actual.x,actual.z,actual.yaw],[e.x,e.z,e.yaw]);
+    }
+   }
+  }
+ }
+});
 test('sword balls hit air foes, optional defeats save and do not alter story progress',()=>{const g=new Game();g.mode='playing';g.flying=true;g.flightY=FLIGHT_Y;g.player.y=FLIGHT_Y;g.crowd.forEach(e=>e.hp=0);const e=g.crowd.find(e=>e.air)!;e.hp=2;e.x=0;e.z=2;e.goal={x:0,z:2};for(let j=0;j<2;j++){shootBall(g);for(let i=0;i<10;i++)updateCrowd(g,.05);}assert.equal(e.hp,0);assert.equal(g.defeated,0);const save=g.save();assert.ok(validateSave(save));assert.equal(new Game(save).crowd[e.id].hp,0);assert.equal(validateSave({...save,roamDead:[568]}),false);assert.ok(g.swordBalls.length<=16);});
 test('air attacks can hurt only flying Vicky, with grace between hits',()=>{const g=new Game();g.mode='playing';g.flying=true;g.player.y=FLIGHT_Y;g.damage();assert.equal(g.health,5);g.damage(true);assert.equal(g.health,4);g.damage(true);assert.equal(g.health,4);g.flying=false;g.invulnerable=0;g.damage(true);assert.equal(g.health,4);});
 test('minute-long cinematic waits for Play and never advances mission state',()=>{const g=new Game();g.beginIntro();const saved=g.save();g.playIntro();assert.equal(g.mode,'intro');for(let i=0;i<1200;i++)g.update(.05,idle());assert.ok(g.introTime>59.9);g.update(.1,idle());assert.equal(g.introTime,INTRO_SECONDS);assert.equal(INTRO_SECONDS,60);assert.deepEqual(g.save(),saved);g.playIntro();assert.equal(g.mode,'playing');assert.equal(g.elapsed,0);});
