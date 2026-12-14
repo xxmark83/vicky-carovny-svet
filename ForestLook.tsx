@@ -6,7 +6,7 @@ import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {forestLookLayout} from './forestLookLayout';
-import {detailBatch,detailPages} from './detailBatch';
+import {detailBatch,detailPages,trailSections} from './detailBatch';
 import type {LookPlacement} from './forestLookLayout';
 import {groundHeight} from './terrain';
 import {renderedGroundHeight} from './Ground';
@@ -151,7 +151,7 @@ function Instances({cells,game,geometry,material,slope,colors,wide}:{
  const meshes=useRef<(THREE.InstancedMesh|null)[]>([]);
  const pages=useMemo(()=>{
   const up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
-  return detailPages(cells).map(page=>detailBatch(page,geometry,(p,_i,o,color)=>{
+  return detailPages(cells).map(page=>detailBatch(trailSections(page),geometry,(p,_i,o,color)=>{
    o.position.set(p.x,renderedGroundHeight(p)+(slope?.025:-.03),p.z);o.quaternion.identity();
    const wear=slope?stoneWear(p):0;
    if(slope){

@@ -82,3 +82,16 @@ export function detailBatch<P>(cells:DetailCell<P>[],geometry:BufferGeometry,
  }
  return {size,update};
 }
+
+// A path cell can span 40 metres and extend behind the camera. Keep the
+// existing page, reach anchor and instance order, but test short consecutive
+// sections independently. Only for static meshes with no vertex displacement.
+export function trailSections<P>(page:DetailCell<P>[]){
+ const sections:DetailCell<P>[]=[];
+ for(const cell of page){
+  for(let i=0;i<cell.items.length;i+=16){
+   sections.push({x:cell.x,z:cell.z,items:cell.items.slice(i,i+16)});
+  }
+ }
+ return sections;
+}

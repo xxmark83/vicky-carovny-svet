@@ -94,7 +94,7 @@ test('frame pacing uses wall intervals and refuses unobserved percentiles and GP
 });
 
 import {Color,Frustum,Object3D,PerspectiveCamera,WebGPUCoordinateSystem,WebGLCoordinateSystem} from 'three';
-import {detailBatch,detailPages} from './detailBatch.ts';
+import {detailBatch,detailPages,trailSections} from './detailBatch.ts';
 
 test('forest details match independent cell draws in flight, through camera turns and on remount',()=>{
  const geometry=new BoxGeometry(1,2,1).translate(.5,.4,0);
@@ -161,5 +161,51 @@ test('detail pages bound uploads, trim unchanged prefixes and fully restore hidd
    assert.deepEqual(dst.slice(0,mesh.count*a.itemSize),a.array.slice(0,mesh.count*a.itemSize));
   }
   if(!mesh.visible){gpuMatrix.fill(NaN);gpuColor.fill(NaN);}
+ }
+});
+
+import {firstBlurPairs} from './bloomKernel.ts';
+test('six filtered taps preserve every r180 bloom coefficient and clamped edges',()=>{
+ const pairs=firstBlurPairs();
+ assert.equal(pairs.length*2,6);
+ for(const width of [1,2,5,16,31])for(let x=0;x<width;x++){
+  for(let impulse=0;impulse<width;impulse++){
+   const pixel=(i:number)=>Number(Math.max(0,Math.min(width-1,i))===impulse);
+   const linear=(t:number)=>{
+    const i=Math.floor(t),u=t-i;
+    return pixel(i)*(1-u)+pixel(i+1)*u;
+   };
+   let expected=0;
+   for(let i=-5;i<=5;i++)expected+=pixel(x+i)*.39894*Math.exp(-.5*i*i/4)/2;
+   const actual=pairs.reduce((sum,p)=>sum+p.weight*(linear(x+p.offset)+linear(x-p.offset)),0);
+   assert.ok(Math.abs(expected-actual)<1e-12);
+  }
+ }
+});
+
+test('trail sections remove offscreen groups without dropping a single visible stone',()=>{
+ const geometry=new BoxGeometry(),camera=new PerspectiveCamera(55,1.7,.1,1050);
+ const items=Array.from({length:99},(_,i)=>({x:Math.sin(i*.4),z:45-i}));
+ const cell={x:0,z:-5,items};
+ const sections=trailSections([cell]);
+ assert.deepEqual(sections.flatMap(s=>s.items),items);
+ const batch=detailBatch(sections,geometry,(p,_,o)=>o.position.set(p.x,0,p.z),false);
+ const mesh=new InstancedMesh(geometry,undefined,batch.size);
+ const one=new InstancedMesh(geometry,undefined,1);
+ for(const system of [WebGPUCoordinateSystem,WebGLCoordinateSystem]){
+  camera.coordinateSystem=system;camera.updateProjectionMatrix();
+  for(const angle of [0,.5,1.2,Math.PI,0]){
+   camera.rotation.y=angle;camera.updateMatrixWorld();
+   batch.update(camera,10,mesh);
+   const drawn=new Set(Array.from({length:mesh.count},(_,i)=>mesh.instanceMatrix.array[i*16+14]));
+   const frustum=new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),system);
+   for(const p of items){
+    one.setMatrixAt(0,new Matrix4().makeTranslation(p.x,0,p.z));one.computeBoundingSphere();
+    if(frustum.intersectsObject(one))assert.ok(drawn.has(p.z));
+   }
+   assert.ok(drawn.size<items.length);
+   batch.update(camera,4,mesh);
+   assert.equal(mesh.count,0);
+  }
  }
 });

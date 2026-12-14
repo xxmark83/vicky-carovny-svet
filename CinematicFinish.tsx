@@ -1,3 +1,4 @@
+import {pairFirstBlur} from './bloomKernel';
 import {installUniformWrites} from './uniformWrites';
 import type {Engine} from './engineMode';
 import {renderSceneOnce,pausedFrame} from './renderWork';
@@ -44,6 +45,7 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   const sceneColor=scenePass.getTextureNode('output');
   const depth=scenePass.getViewZNode().negate();
   const halo=bloom(sceneColor,.16,.48,1.18);
+  if(native&&optimized)pairFirstBlur(halo);
   const air=uniform(new Color()),density=uniform(0);
   const haze=depth.mul(density).negate().exp().oneMinus().mul(.37)
    .mul(smoothstep(3,18,depth)).mul(smoothstep(420,670,depth).oneMinus());
@@ -84,7 +86,7 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
    .add(vec3(.002,.006,.014).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
   return {scenePass,halo,output,air,density,mist};
- },[renderer,scene,camera,enabled,steps,native,profile]);
+ },[renderer,scene,camera,enabled,steps,native,profile,optimized]);
  useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();if(chain)disposeBloom(chain.halo);chain?.scenePass.dispose();},[chain]);
  useEffect(()=>{
   const autoReset=renderer.info.autoReset;
