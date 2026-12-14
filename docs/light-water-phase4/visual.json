@@ -1,0 +1,34 @@
+[
+  {
+    "shot": "gate",
+    "mae": 5.01132,
+    "p99": 29.0,
+    "identicalPct": 3.7739,
+    "within8Pct": 65.4058,
+    "ssim8": 0.9602937
+  },
+  {
+    "shot": "cove",
+    "mae": 3.33483,
+    "p99": 31.0,
+    "identicalPct": 5.8268,
+    "within8Pct": 82.4922,
+    "ssim8": 0.9592477
+  },
+  {
+    "shot": "falls",
+    "mae": 8.44008,
+    "p99": 61.0,
+    "identicalPct": 1.7565,
+    "within8Pct": 63.0608,
+    "ssim8": 0.8814339
+  },
+  {
+    "shot": "dusk",
+    "mae": 22.2278,
+    "p99": 60.0,
+    "identicalPct": 0.6419,
+    "within8Pct": 11.2318,
+    "ssim8": 0.8990884
+  }
+]

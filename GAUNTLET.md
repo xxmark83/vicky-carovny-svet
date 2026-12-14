@@ -1,5 +1,7 @@
 # Vikoušek · Forest development log
 
+[Phase 4 · Forest light, shadows, waterfalls and review](docs/light-water-phase4/README.md)
+
 [Phase 3 · WebGPU and simulation measurements, screenshots and rollback](docs/webgpu-phase3/README.md)
 
 Development branch `dev/valley-gauntlet` · baseline [23b6d12](https://github.com/xxmark83/vicky-carovny-svet/commit/23b6d12) · production branch unchanged.

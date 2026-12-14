@@ -17,6 +17,11 @@ const tasks=[
  {name:'pause',x:0,z:12,t:6,mode:'paused',warm:3,count:7},
  {name:'walk',x:0,z:12,t:6,mode:'playing',warm:6,walk:true,count},
  ...(level==='forest'?[{name:'pool',x:21.88,z:-36.3,t:10,mode:'playing',warm:8,count}]:[]),
+ ...(wanted&&level==='forest'?[
+  {name:'cove',x:23.6,z:-41.8,t:10,mode:'playing',warm:9,count},
+  {name:'falls',x:103.5,z:-98,t:10,mode:'playing',warm:9,count},
+  {name:'dusk',x:0,z:12,t:225,mode:'playing',warm:9,count}
+ ]:[]),
  ...(wanted?extra:[])
 ].filter(task=>!wanted||wanted.includes(task.name));
 assert.ok(tasks.length);

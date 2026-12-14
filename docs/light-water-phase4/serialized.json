@@ -1,0 +1,82 @@
+{
+  "level": "forest",
+  "profile": "balanced",
+  "backend": "webgpu",
+  "adapter": "swiftshader",
+  "serialized": true,
+  "results": [
+    {
+      "name": "falls",
+      "before": {
+        "samples": 6,
+        "fps": 0.801110873744767,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 1215.800000000745,
+        "p95": 1402.800000000745,
+        "p99": 1402.800000000745,
+        "budget": 16.666666666666668,
+        "misses": 6,
+        "spikes": 0,
+        "frameMs": 1248.27,
+        "cpuMedianMs": 22.05,
+        "writes": 361.33,
+        "writeBytes": 142444,
+        "textureWrites": 0,
+        "geometries": 360,
+        "textures": 77,
+        "startup": {
+          "firstFrameMs": 12630,
+          "warmupMs": 6364
+        },
+        "draws": 296.33,
+        "triangles": 587919.67,
+        "compute": 0,
+        "detail": {
+          "worldVisits": 2198,
+          "localMatrices": 2459,
+          "empty": 1,
+          "draws": 297,
+          "repeat": 0,
+          "coincident": 0,
+          "doubleSided": 4
+        }
+      },
+      "after": {
+        "samples": 6,
+        "fps": 0.7666360012267636,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 1283.5,
+        "p95": 1396.699999999255,
+        "p99": 1396.699999999255,
+        "budget": 16.666666666666668,
+        "misses": 6,
+        "spikes": 0,
+        "frameMs": 1304.4,
+        "cpuMedianMs": 16.5,
+        "writes": 362.33,
+        "writeBytes": 142652,
+        "textureWrites": 0,
+        "geometries": 360,
+        "textures": 77,
+        "startup": {
+          "firstFrameMs": 14399,
+          "warmupMs": 7079
+        },
+        "draws": 296.33,
+        "triangles": 587939.67,
+        "compute": 0,
+        "detail": {
+          "worldVisits": 2198,
+          "localMatrices": 2454,
+          "empty": 1,
+          "draws": 297,
+          "repeat": 0,
+          "coincident": 0,
+          "doubleSided": 4
+        }
+      }
+    }
+  ]
+}
