@@ -1,0 +1,32 @@
+[
+  {
+    "aspect": 1.7777777777777777,
+    "views": 200,
+    "trianglesPerStone": 54,
+    "before": {
+      "stones": 93229,
+      "draws": 243,
+      "updates": 44
+    },
+    "after": {
+      "stones": 66975,
+      "draws": 238,
+      "updates": 181
+    }
+  },
+  {
+    "aspect": 0.46208530805687204,
+    "views": 200,
+    "trianglesPerStone": 54,
+    "before": {
+      "stones": 84742,
+      "draws": 238,
+      "updates": 40
+    },
+    "after": {
+      "stones": 55502,
+      "draws": 236,
+      "updates": 173
+    }
+  }
+]

@@ -36,3 +36,17 @@ function setup(){
   }finally{buffer.destroy();}
  };
 }
+
+// Diagnostic only. Defer each animation callback until earlier submissions
+// have finished so a slow software GPU cannot hide its queue backlog inside
+// the next frame's CPU submission. These intervals are NOT gameplay FPS.
+export async function serializeFrames(cdp){
+ await cdp('Page.addScriptToEvaluateOnNewDocument',{source:'('+pace.toString()+')()'});
+}
+function pace(){
+ const request=window.requestAnimationFrame.bind(window);
+ window.requestAnimationFrame=callback=>request(async()=>{
+  if(window.labDevice)await window.labDevice.queue.onSubmittedWorkDone();
+  callback(performance.now());
+ });
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "shot": "gate",
+    "mae": 0.04093,
+    "p99": 0.0,
+    "identicalPct": 99.9158,
+    "within8Pct": 99.9167,
+    "ssim8": 0.9992357
+  },
+  {
+    "shot": "walk",
+    "mae": 0.0611,
+    "p99": 0.0,
+    "identicalPct": 99.872,
+    "within8Pct": 99.8737,
+    "ssim8": 0.998466
+  },
+  {
+    "shot": "pool",
+    "mae": 0.17698,
+    "p99": 0.0,
+    "identicalPct": 99.7639,
+    "within8Pct": 99.7639,
+    "ssim8": 0.9959924
+  }
+]

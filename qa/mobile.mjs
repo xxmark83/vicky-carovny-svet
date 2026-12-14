@@ -24,11 +24,13 @@ try{
   const image=await cdp('Page.captureScreenshot',{format:'png'});
   await writeFile(process.env.OUT+'/'+label+'.png',Buffer.from(image.data,'base64'));
  };
- await cdp('Page.navigate',{url:origin+'/?qa=1'});
+ const fallback=process.env.BACKEND==='webgl';
+ await cdp('Page.navigate',{url:origin+'/?qa=1'+(fallback?'&backend=webgl':'')});
 
  await wait("!!document.querySelector('.primary.start:not(:disabled)') && !!document.querySelector('canvas[data-renderer]')");
  const frames="(()=>{try{return JSON.parse(document.querySelector('#render-metrics').textContent).drawCalls>0}catch{return false}})()";
  await wait(frames);
+ if(fallback)assert.equal(await run("document.querySelector('canvas').dataset.renderer"),'WebGL2');
  console.log('Forest drew frames:',await run("document.querySelector('canvas').dataset.renderer"));
  await snap('menu');
  await run("document.querySelector('.primary.start').click()");
@@ -90,6 +92,7 @@ try{
  await wait("!!document.querySelector('.level-desert.mode-playing')");
  await wait("!!document.querySelector('canvas[data-renderer]')");
  await wait(frames);
+ if(fallback)assert.equal(await run("document.querySelector('canvas').dataset.renderer"),'WebGL2');
  await snap('desert-hud');
  await cdp('Page.removeScriptToEvaluateOnNewDocument',script);
  console.log('Forest gameplay, building, desert intro skip and desert gameplay completed:',await run("document.querySelector('canvas').dataset.renderer"));

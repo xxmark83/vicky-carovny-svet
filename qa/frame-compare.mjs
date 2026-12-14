@@ -7,6 +7,7 @@ const [before,after]=await Promise.all(process.argv.slice(2).map(async dir=>
  JSON.parse(await readFile(join(dir,'audit.json'),'utf8'))));
 for(const key of ['level','profile','backend'])assert.equal(before[key],after[key]);
 assert.equal(before.shots.length,after.shots.length);
+assert.equal(!!before.serialized,!!after.serialized,"Different queue pacing");
 const rounded=n=>Math.round(n*100)/100;
 function stats(shot){
  const {frames,audit}=shot;
@@ -39,4 +40,4 @@ const results=before.shots.map((a,i)=>{
  return {name:a.name,before:stats(a),after:stats(b)};
 });
 console.log(JSON.stringify({level:before.level,profile:before.profile,backend:before.backend,
- adapter:before.shots[0].adapter,results},null,2));
+ adapter:before.shots[0].adapter,serialized:!!before.serialized,results},null,2));

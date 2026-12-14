@@ -1,5 +1,5 @@
 // CDP_PORT=9361 node qa/frame-audit.mjs PORT FOLDER [forest|desert] [ultra|...] [webgpu|webgl]
-import {installReadback} from './gpu-readback.mjs';
+import {installReadback,serializeFrames} from './gpu-readback.mjs';
 import {connect} from './chromium.mjs';
 import {writeFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -20,12 +20,13 @@ const tasks=[
  ...(wanted?extra:[])
 ].filter(task=>!wanted||wanted.includes(task.name));
 assert.ok(tasks.length);
-const series={level,profile,backend,shots:[]};
+const series={level,profile,backend,serialized:!!process.env.SERIAL_GPU,shots:[]};
 assert.ok(Number.isInteger(count)&&count>0);
 try{
  await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Log.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:Number(process.env.WIDTH??800),height:Number(process.env.HEIGHT??450),deviceScaleFactor:1,mobile:false});
  if(process.env.READBACK)await installReadback(cdp);
+ if(series.serialized){assert.ok(process.env.READBACK);await serializeFrames(cdp);}
  await cdp('Page.navigate',{url:'http://127.0.0.1:'+port+'/qa/playtest.html?audit='+level+'&profile='+profile+'&backend='+backend});
  await wait('!!window.auditFrames?.ready');
  if(process.env.READBACK){

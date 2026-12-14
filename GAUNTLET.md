@@ -1,5 +1,7 @@
 # Vikoušek · Forest development log
 
+[Phase 3 · WebGPU and simulation measurements, screenshots and rollback](docs/webgpu-phase3/README.md)
+
 Development branch `dev/valley-gauntlet` · baseline [23b6d12](https://github.com/xxmark83/vicky-carovny-svet/commit/23b6d12) · production branch unchanged.
 
 The first route follows the player from the forest gate to the pond. The goal is to keep the child and wolf legible in a dense forest, make the next step easier to read, and lower submission cost at the same camera and resolution.
