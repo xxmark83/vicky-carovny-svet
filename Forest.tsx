@@ -13,7 +13,7 @@ import {groveBatch} from './groveBatch';
 import {pageSizes} from './instancePages';
 import {Ground} from './Ground';
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame,useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CHEST, SHRINES, Game, groundHeight } from './game';
 import { createLandscape, gladeBlocks } from './world';
@@ -26,9 +26,10 @@ export function Landscape({low,game,canopyLight,calm}:{low:boolean;calm:boolean;
   const all=createLandscape(low,true);
   return {chunks:all.filter(c=>c.surface!=='leaf'),grove:groveBatch(all.filter(c=>c.surface==='leaf'))};
  },[low]);
+ const native=useThree(state=>state.gl.domElement.dataset.renderer==='WebGPU');
  const {sizes,near,far}=useMemo(()=>({
-  sizes:pageSizes(grove.size),near:[] as THREE.InstancedMesh[],far:[] as THREE.InstancedMesh[]
- }),[grove]);
+  sizes:pageSizes(grove.size,native),near:[] as THREE.InstancedMesh[],far:[] as THREE.InstancedMesh[]
+ }),[grove,native]);
  useFrame(({camera,scene})=>grove.update(camera,scene.fog instanceof THREE.Fog?scene.fog.far:Infinity,near,far));
  const materials=useMemo(()=>Object.fromEntries((['grass','earth','bark','leaf','stone','decor'] as Surface[]).map(surface=>{
   const foliage=surface==='leaf'||surface==='bark'||surface==='decor';

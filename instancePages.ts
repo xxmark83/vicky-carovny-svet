@@ -22,7 +22,10 @@ export function pageMounts(){
 // r180 InstanceNode drops update ranges on matrices above 1,000 instances.
 // Compact *after* visibility and LOD selection so a sparse view still draws
 // once per tier. Only long views need additional pages.
-export function pageSizes(size:number){
+export function pageSizes(size:number,native=true){
+ // WebGL2 only guarantees a 16 KiB uniform block. Preserve its original
+ // attribute-backed path for large batches instead of forcing 64 KiB UBOs.
+ if(!native)return size?[size]:[];
  return Array.from({length:Math.ceil(size/1000)},(_,i)=>Math.min(size-i*1000,1000));
 }
 

@@ -4,7 +4,7 @@ import {MirrorSource} from './MirrorSource';
 import {positionGeometry,positionLocal,normalView,positionViewDirection,materialColor,mix,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {BRIDGE,forestPoint} from './valleyLayout';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
-import {useFrame} from '@react-three/fiber';
+import {useFrame,useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import type {MeshStandardNodeMaterial} from 'three/webgpu';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -55,10 +55,11 @@ function layeredRock():Asset{
  return {near,far:near};
 }
 function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;material:MeshStandardNodeMaterial;low:boolean;game:Game}){
+ const native=useThree(state=>state.gl.domElement.dataset.renderer==='WebGPU');
  const {update,sizes,near,far,middle}=useMemo(()=>({
-  update:forestBatch(blocks,asset.far),sizes:pageSizes(blocks.length),
+  update:forestBatch(blocks,asset.far),sizes:pageSizes(blocks.length,native),
   near:[] as THREE.InstancedMesh[],far:[] as THREE.InstancedMesh[],middle:[] as THREE.InstancedMesh[]
- }),[blocks,asset,material,low]);
+ }),[blocks,asset,material,low,native]);
  const solid=useMemo(()=>{
   const m=material.clone();m.alphaTest=0;m.opacityNode=null;
   return m;

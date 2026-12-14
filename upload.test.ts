@@ -70,3 +70,9 @@ test('hidden suffixes can return without a transfer and changes stay in their ow
  assert.equal(meshes[1].instanceMatrix.array[15*16+12],2000);
  assert.equal(meshes[1].instanceColor!.array[15*3],Math.fround(2000/3150));
 });
+
+test('only WebGPU splits oversized instance attributes into 64 KB uniform pages',()=>{
+ assert.deepEqual(pageSizes(3150,false),[3150]);
+ assert.deepEqual(pageSizes(3150,true),[1000,1000,1000,150]);
+ assert.deepEqual(pageSizes(0,false),[]);
+});
