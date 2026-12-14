@@ -49,7 +49,7 @@ function aim(actor:Actor,joint:Bone,end:Bone,x:number,y:number,z:number,weight=1
  delta.multiply(joint.quaternion);
  joint.quaternion.slerp(delta,weight);
 }
-export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,crown:Group){
+export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,crown:Group,turn=0,drive=0){
  const {scene,bones:b,actions:a,shape}=actor;
  const h=heroPose(game),g=game.heroGait,cue=beat(game,'Vikoušek');
  const reply=game.lilies.shot?t-game.lilies.shot.at:-1;
@@ -75,11 +75,15 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  sample(actor);
  const lookOnly=(1-pace)*(1-joy);
  base(b.Hips);b.Hips.rotateY(lookOnly*.045);
- base(b.Spine);b.Spine.rotateX(pet*.34-surprise*.16+ready*.05);
- b.Spine.rotateY(swing*.28-.11*cue.gesture);
- base(b.Head);b.Head.rotateY(h.look*.42+lookOnly*.015+.21*cue.turn);
- b.Head.rotateX(.14*cue.nod-.034*lookOnly-surprise*.21+.08*pet+.135*answer+(jumping?-.12:0));
- b.Head.rotateZ(surprise*.15+.12*answer+Math.sin(t*1.6)*.024);
+ // Lead with the eyes and shoulders, bank into a turn and shift weight
+ // forward on acceleration. Keep the gaze level as the torso leans.
+ const lean=clamp(drive*.26,-.12,.15);
+ base(b.Spine);b.Spine.rotateX(pet*.34-surprise*.16+ready*.05+lean);
+ b.Spine.rotateZ(-.23*turn);
+ b.Spine.rotateY(swing*.28-.11*cue.gesture+turn*.28);
+ base(b.Head);b.Head.rotateY(h.look*.42+lookOnly*.015+.21*cue.turn+.38*turn);
+ b.Head.rotateX(.14*cue.nod-.034*lookOnly-surprise*.21+.08*pet+.135*answer+(jumping?-.12:0)-lean*.72);
+ b.Head.rotateZ(surprise*.15+.12*answer+Math.sin(t*1.6)*.024+.15*turn);
  if(air||jumping){
   base(b.RightUpLeg);base(b.LeftUpLeg);
   b.RightUpLeg.rotateX(air?.56:.4);
