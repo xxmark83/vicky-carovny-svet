@@ -1,6 +1,6 @@
-import {refreshCasterBounds} from './instanceWork';
+import {instancePages,pageMounts,type InstanceTarget} from './instancePages';
 import {Color,Frustum,Matrix4,Object3D,Sphere,Vector3} from 'three';
-import type {Camera,InstancedMesh} from 'three';
+import type {Camera} from 'three';
 import type {WorldChunk} from './world';
 
 // The low shrubs use the same material throughout the valley. Keep their
@@ -8,7 +8,7 @@ import type {WorldChunk} from './world';
 export function groveBatch(chunks:WorldChunk[]){
  const transform=new Object3D(),color=new Color();
  const size=chunks.reduce((n,c)=>n+c.blocks.length,0);
- const transforms=new Float32Array(size*16),colors=new Float32Array(size*3);
+ const pages=instancePages(size),{transforms,colors}=pages;
  let offset=0;
  const point=new Vector3();
  const cells=chunks.map(({blocks})=>{
@@ -25,30 +25,21 @@ export function groveBatch(chunks:WorldChunk[]){
   return {first,end:offset,bounds,tier:-1};
  });
  const view=new Matrix4(),previous=new Matrix4(),frustum=new Frustum();
- let lastFog=-1,lastNear:InstancedMesh|undefined,lastFar:InstancedMesh|undefined;
- function submit(mesh:InstancedMesh,tier:number){
+ const mountNear=pageMounts(),mountFar=pageMounts();
+ let lastFog=-1;
+ function submit(mesh:InstanceTarget,tier:number){
   let n=0;
-  if(!mesh.instanceColor&&size)mesh.setColorAt(0,color);
-  for(const c of cells){
-   if(c.tier!==tier)continue;
-   mesh.instanceMatrix.array.set(transforms.subarray(c.first*16,c.end*16),n*16);
-   mesh.instanceColor!.array.set(colors.subarray(c.first*3,c.end*3),n*3);
-   n+=c.end-c.first;
+  for(const c of cells)if(c.tier===tier){
+   for(let i=c.first;i<c.end;i++)pages.selected[n++]=i;
   }
-  mesh.count=n;mesh.visible=n>0;
-  if(n){
-   refreshCasterBounds(mesh);
-   mesh.instanceMatrix.needsUpdate=true;
-   mesh.instanceColor!.needsUpdate=true;
-  }
+  pages.submit(mesh,n);
  }
- function update(camera:Camera,fog:number,near:InstancedMesh,far:InstancedMesh){
+ function update(camera:Camera,fog:number,near:InstanceTarget,far:InstanceTarget){
   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  const fresh=lastNear!==near||lastFar!==far;
-  if(!fresh&&fog===lastFog&&view.equals(previous))return;
-  previous.copy(view);lastFog=fog;lastNear=near;lastFar=far;
+  let high=mountNear(near),low=mountFar(far);
+  if(!high&&!low&&fog===lastFog&&view.equals(previous))return;
+  previous.copy(view);lastFog=fog;
   frustum.setFromProjectionMatrix(view,camera.coordinateSystem);
-  let high=fresh,low=fresh;
   for(const c of cells){
    const b=c.bounds,d=b.center.distanceTo(camera.position);
    const depth=-point.copy(b.center).applyMatrix4(camera.matrixWorldInverse).z;

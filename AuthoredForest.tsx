@@ -17,6 +17,7 @@ import {SCENES} from './adventure';
 import type {Block} from './world';
 import {understory} from './understory';
 import {forestBatch,outsideCorridor} from './forestBatch';
+import {pageSizes} from './instancePages';
 import type {Game} from './game';
 
 type Asset={near:THREE.BufferGeometry;far:THREE.BufferGeometry;middle?:THREE.BufferGeometry};
@@ -54,9 +55,10 @@ function layeredRock():Asset{
  return {near,far:near};
 }
 function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;material:MeshStandardNodeMaterial;low:boolean;game:Game}){
- const near=useRef<THREE.InstancedMesh>(null),far=useRef<THREE.InstancedMesh>(null);
- const middle=useRef<THREE.InstancedMesh>(null);
- const update=useMemo(()=>forestBatch(blocks,asset.far),[blocks,asset,material,low]);
+ const {update,sizes,near,far,middle}=useMemo(()=>({
+  update:forestBatch(blocks,asset.far),sizes:pageSizes(blocks.length),
+  near:[] as THREE.InstancedMesh[],far:[] as THREE.InstancedMesh[],middle:[] as THREE.InstancedMesh[]
+ }),[blocks,asset,material,low]);
  const solid=useMemo(()=>{
   const m=material.clone();m.alphaTest=0;m.opacityNode=null;
   return m;
@@ -64,17 +66,19 @@ function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;
  useEffect(()=>()=>solid.dispose(),[solid]);
  const hero=useMemo(()=>new THREE.Vector3(),[]);
  useFrame(({camera})=>{
-  const clearance=update(camera,near.current!,far.current!,low,game.mode==='intro'||game.flying||game.landing||camera.position.y>115,middle.current??undefined);
+  const clearance=update(camera,near,far,low,game.mode==='intro'||game.flying||game.landing||camera.position.y>115,asset.middle?middle:undefined);
   if(game.mode==='menu')hero.set(3.7,2.1,9.5);
   else hero.set(game.player.x,game.floor(game.player)+game.player.y+1.2,game.player.z);
-  far.current!.material=outsideCorridor(clearance,hero.distanceTo(camera.position))?solid:material;
+  const distant=outsideCorridor(clearance,hero.distanceTo(camera.position))?solid:material;
+  for(const page of far)page.material=distant;
  });
- // Batches change membership. Their bind-time bounds are not suitable for culling.
- return <><MirrorSource><instancedMesh ref={near} args={[asset.near,material,blocks.length]}
-  frustumCulled={false} castShadow receiveShadow/></MirrorSource>
-  {asset.middle&&<MirrorSource><instancedMesh ref={middle} args={[asset.middle,material,blocks.length]}
-    frustumCulled={false} castShadow receiveShadow/></MirrorSource>}
-  <instancedMesh ref={far} renderOrder={1} args={[asset.far,material,blocks.length]} frustumCulled={false} receiveShadow/>
+ return <>
+  <MirrorSource>{sizes.map((size,i)=><instancedMesh key={i} visible={false} ref={m=>{near[i]=m!;}}
+   args={[asset.near,material,size]} frustumCulled={false} castShadow receiveShadow/>)}</MirrorSource>
+  {asset.middle&&<MirrorSource>{sizes.map((size,i)=><instancedMesh key={i} visible={false} ref={m=>{middle[i]=m!;}}
+   args={[asset.middle!,material,size]} frustumCulled={false} castShadow receiveShadow/>)}</MirrorSource>}
+  {sizes.map((size,i)=><instancedMesh key={i} visible={false} ref={m=>{far[i]=m!;}} renderOrder={1}
+   args={[asset.far,material,size]} frustumCulled={false} receiveShadow/>)}
  </>;
 }
 function RootBeds({low}:{low:boolean}){
