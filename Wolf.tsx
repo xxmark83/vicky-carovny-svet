@@ -16,7 +16,6 @@ import {introCastIndex} from './cinematic';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
-import {distance} from './map';
 import type {Game} from './game';
 import {groundPose} from './groundPose';
 import {blink,footArc,legAngles} from './characterMotion';
@@ -39,8 +38,10 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
  const previous=useRef({x:game.wolf.x,z:game.wolf.z}),gait=useRef(0),pace=useRef(0);
 
  const attention=useMemo(()=>new THREE.Vector3(),[]);
+ const reaction=useRef({curve:0,turn:0,eager:0});
  useEffect(()=>{
   previous.current={x:game.wolf.x,z:game.wolf.z};
+  reaction.current={curve:0,turn:0,eager:0};
   root.current?.position.set(game.wolf.x,game.floor(game.wolf),game.wolf.z);
  },[game]);
 
@@ -48,10 +49,11 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   const model=root.current;
   if(!model||game.mode==='paused')return;
   const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.mode==='building'?game.meadowTime:game.elapsed+game.portalTime;
-  const travelled=Math.min(dt*8,distance(previous.current,game.wolf));
+  const dx=game.wolf.x-previous.current.x,dz=game.wolf.z-previous.current.z;
+  const step=Math.hypot(dx,dz),travelled=Math.min(dt*8,step);
   pace.current=THREE.MathUtils.damp(pace.current,Math.min(1,travelled/Math.max(dt,.001)/4),8,dt);
   gait.current+=travelled*4.8;
-  previous.current={x:game.wolf.x,z:game.wolf.z};
+  previous.current.x=game.wolf.x;previous.current.z=game.wolf.z;
   const song=listen(game,t);
   const fish=visitor(game);
   if(game.dragon.shot){
@@ -132,8 +134,24 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   gift.position.set(0,.9,.51);
   const localTurn=Math.atan2(attention.x,attention.z)-model.rotation.y;
   const watching=seeking||resting||mood==='sniff'||mood==='pet'||mood==='wait'||mood==='protect'||mood==='happy';
-  const facing=watching&&!hero?THREE.MathUtils.clamp(shortest(localTurn),-.6,.6):Math.sin(t*1.1)*.07;
-  const turn=THREE.MathUtils.lerp(facing,THREE.MathUtils.clamp(shortest(song.target-model.rotation.y),-.88,.88),song.weight);
+  // Use the actual path tangent, not the next navigation waypoint. Lateral
+  // velocity is continuous through a U-turn and zero on a teleport.
+  const follow=game.mode==='playing'&&mood==='follow'&&!game.flying&&!hero&&!seeking;
+  const pose=reaction.current;
+  const lateral=follow&&step>.0001&&step<=dt*8?
+   (dx*Math.cos(model.rotation.y)-dz*Math.sin(model.rotation.y))/step:0;
+  pose.curve=THREE.MathUtils.damp(pose.curve,lateral*THREE.MathUtils.smoothstep(game.wolfSpeed,.3,2.4)*(1-song.weight),13,dt);
+  // When the child catches up, check in over the nearer shoulder. Let
+  // authored cues and interactions take priority over incidental glances.
+  const nearby=follow?(1-THREE.MathUtils.smoothstep(attention.lengthSq(),4,14))*
+   (1-THREE.MathUtils.smoothstep(game.wolfSpeed,.18,1.3)):0;
+  const glance=nearby*THREE.MathUtils.smoothstep(Math.sin(t*1.37),-.6,.45);
+  const facing=watching&&!hero?THREE.MathUtils.clamp(shortest(localTurn),-.6,.6):
+   Math.sin(t*1.1)*.07+glance*Math.sin(localTurn)*.72;
+  const focus=THREE.MathUtils.lerp(facing,THREE.MathUtils.clamp(shortest(song.target-model.rotation.y),-.88,.88),song.weight);
+  pose.turn=THREE.MathUtils.damp(pose.turn,focus+.43*pose.curve,14,dt);
+  const turn=pose.turn;
+  pose.eager=THREE.MathUtils.damp(pose.eager,happy?1:behavior.rub,12,dt);
   const award=star.current!;
   award.visible=game.dragon.solved&&(!game.dragon.shot||t-game.dragon.shot.at>=4.37);
   award.rotation.z=.12*Math.sin(t*2.9)+.24*Math.sin(game.wolfGait)*Math.min(1,game.wolfSpeed/3);
@@ -148,7 +166,7 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
     const approach=THREE.MathUtils.clamp(d-.88,0,1.5)*behavior.rub/Math.max(.01,d);
     model.position.x+=attention.x*approach;model.position.z+=attention.z*approach;
    }
-   poseWolf(actor,game,t,turn,resting,behavior,song);
+   poseWolf(actor,game,t,turn,resting,behavior,song,pose.curve,pose.eager);
    if(flower.visible||badge.current!.visible||gift.visible||pin.visible||award.visible){
     scarfPin(actor,flower.position);
     award.position.copy(flower.position);award.position.x-=.167;award.position.z+=.046;award.position.y-=.036;
@@ -159,10 +177,10 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
    }
    return;
   }
-  head.current!.rotation.y=THREE.MathUtils.damp(head.current!.rotation.y,
-   turn,8,dt);
+  head.current!.rotation.y=turn;
   tail.current!.rotation.x=THREE.MathUtils.damp(tail.current!.rotation.x,resting?-.46:.24+behavior.rub*.28,8,dt);
-  tail.current!.rotation.y=Math.sin(t*(happy||behavior.rub>.1?11:5))*(resting?.035:happy?.68:.24+.46*behavior.rub+.28*song.answer);
+  tail.current!.rotation.y=THREE.MathUtils.lerp(Math.sin(t*5),Math.sin(t*11),pose.eager)*
+   (resting?.035:.24+.44*pose.eager+.28*song.answer)+.31*pose.curve;
   const nod=resting?.55:mood==='protect'?-.22:mood==='sniff'?.32:mood==='wait'?-.35:mood==='pet'?-.15:mood==='play'?-.25:mood==='alert'?-.12:Math.sin(t*2)*.035;
   head.current!.rotation.x=THREE.MathUtils.damp(head.current!.rotation.x,nod-.67*song.howl-.16*song.answer,10,dt);
   head.current!.rotation.z=THREE.MathUtils.damp(head.current!.rotation.z,happy?Math.sin(t*5)*.1:behavior.tilt+song.tip,15,dt);

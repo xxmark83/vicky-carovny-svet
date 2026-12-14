@@ -7,6 +7,7 @@ import type {Bone,Group} from 'three';
 import type {PartyModel} from './partyModels';
 import type {Game,Enemy} from './game';
 import {heroPose} from './heroMotion';
+import {pawCorrection} from './wolfMotion';
 import {wolfResponse} from './lantern';
 
 const ramp=MathUtils.smoothstep,clamp=MathUtils.clamp;
@@ -114,7 +115,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  shape[1]=Math.sin(g+.46)*pace*.55+pace*.55+(air||jumping?.65:0);
 }
 
-export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:boolean,response:ReturnType<typeof wolfResponse>,song=listen(game,t)){
+export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:boolean,response:ReturnType<typeof wolfResponse>,song=listen(game,t),curve=0,eager=game.wolfMood==='happy'?1:response.rub){
  const {bones:b,actions:a}=actor;
  const mood=game.wolfMood;
  const pet=response.rub;
@@ -126,6 +127,10 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
  // Paw heights differ between the stationary quadruped and running takes.
  actor.scene.position.set(.103,.14*pet+(.129-.08*ramp(calm,.64,2.52))*a.idle.weight+.026*moving,
   .12*(1-moving)-.13*moving);
+ actor.scene.position.y+=pawCorrection(game.wolfGait,a.walk.weight,a.run.weight);
+ // Anticipate a corner with the neck and let the tail counterbalance.
+ // Keep the planted feet on the imported tracks.
+ base(b.neck1);b.neck1.rotateY(curve*.22);b.neck1.rotateZ(-curve*.10);
  base(b.head);b.head.rotateY(turn*.75);
  b.head.rotateX(resting?.45:mood==='sniff'?.29:mood==='protect'?-.21:mood==='wait'?-.25:-.085-.12*pet-.64*song.howl-.11*song.answer);
  // A waiting guide turns one ear back towards the child. His breathing
@@ -145,16 +150,18 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
   expression(actor,cue);
   actor.face.close.value=Math.max(1-blink(t,4.7,1.3),pet*.99,resting?.98:0,song.howl);
  }
- const wagRate=mood==='happy'||pet>0?10:4.7;
- const wag=Math.sin(t*wagRate);
- base(b.tail1);b.tail1.rotateY(wag*(resting?.08:mood==='happy'?.7:.24+pet*.37+.34*song.answer));
+ // Crossfade the wag rhythms instead of changing frequency mid-swing.
+ const wag=MathUtils.lerp(Math.sin(t*4.7),Math.sin(t*10),eager);
+ const sway=1-.55*moving;
+ base(b.tail1);b.tail1.rotateY(wag*(resting?.08:.24*sway+eager*.46+.34*song.answer)+.35*curve);
  b.tail1.rotateX(.25*listenBack-.18*pet-.13*song.answer);
- base(b.tail2);b.tail2.rotateY(Math.sin(t*wagRate-.76)*(mood==='happy'?.39:.21));
+ base(b.tail2);b.tail2.rotateY(MathUtils.lerp(Math.sin(t*4.7-.76),Math.sin(t*10-.76),eager)*(.21*sway+.18*eager)+.19*curve);
  b.tail2.rotateX(.055*Math.sin(t*3.4-.54)+song.answer*.16);
  base(b.earL);base(b.earR);
  b.earL.rotateX(.18*song.answer-.23*song.howl+.056*Math.sin(2.4*t));
  b.earR.rotateX(.16*song.answer-.22*song.howl+.063*Math.sin(2.4*t-.73));
- b.earL.rotateY(-.49*listenBack+.17*sniff-.31*cue.lift);
+ b.earL.rotateY(-.49*listenBack-.36*Math.max(0,turn)+.17*sniff-.31*cue.lift);
+ b.earR.rotateY(.36*Math.max(0,-turn));
  b.earR.rotateX(.33*listenBack-.12*speak-.22*cue.gesture);
  b.earL.rotateZ(response.twitch-.35*song.ears+.26*pet+(resting?.14:0));
  b.earR.rotateZ(-.35*pet+.27*song.ears-Math.sin(t*4)*.04);
