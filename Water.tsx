@@ -21,7 +21,7 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
   const m=new MeshStandardNodeMaterial({metalness:storybook?.12:.22,roughness:storybook?.19:.25,transparent:true,side:THREE.DoubleSide,depthWrite:false});
   const {x,y,z}=positionWorld;
   if(storybook){
-   const flow=attribute('waterFlow','vec3'),falling=flow.x,local=uv();
+   const flow=attribute('waterFlow','vec4'),falling=flow.x,local=uv();
    const drift=sin(x.mul(.76).add(z.mul(.56)).sub(time.mul(.72)));
    const current=sin(z.mul(2.6).add(drift.mul(1.7)).add(x.mul(.82)).sub(time.mul(1.42)));
    const wave=sin(z.mul(5.2).add(x.mul(1.41)).add(current.mul(2.2)).sub(time.mul(2.15)));
@@ -62,7 +62,7 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
    const sweep=x.add(sin(y.mul(.7).add(time.mul(1.8)).add(x.mul(1.5))).mul(.092));
    const stream=sin(sweep.mul(4.5).add(sin(x.mul(1.72)).mul(2.35))).mul(.5).add(.5);
    const line=sin(sweep.mul(12.4).add(x.cos().mul(4))).max(0).pow(5);
-   const streak=cell??sin(y.mul(1.9).add(time.mul(8.7)).add(sweep.mul(3.1))).max(0).pow(4).mul(stream);
+   const streak=sin(y.mul(1.9).add(time.mul(8.7)).add(sweep.mul(3.1))).max(0).pow(4).mul(stream);
    const ribbons=sin(sweep.mul(1.14).add(sin(y.mul(.37).add(time.mul(1.86))).mul(.36))).mul(.5).add(.5);
    const veil=stream.mul(.48).add(line.mul(.4)).add(streak.mul(.32)).mul(ribbons.mul(.57).add(.58));
    const foot=smoothstep(.3,2.1,local.y.add(fleck.mul(.58))).oneMinus();
@@ -74,9 +74,9 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
    const base=crest?mix(tint,vec3(.62,.95,.93),crest.mul(.61)):tint;
    const clear=surf.max(margin).oneMinus().clamp();
    const whitewater=glimmer?mix(curtain.mul(mix(vec3(.32,.68,.83),vec3(1),ribbons)),vec3(.76,1,1),
-     glimmer.mul(foot.mul(.5).add(.52)).mul(stream)):curtain;
+     glimmer.mul(foot.mul(.73).add(.16)).mul(stream)):curtain;
    const shallow=glimmer?base.add(vec3(.11,.38,.28).mul(glimmer).mul(clear)
-     .mul(shallows.add(.17)).mul(sunlight)):base;
+     .mul(shallows.add(.24)).mul(sunlight)):base;
    // Fine threads falling at different speeds break up the large
    // sheets. The same ripples refract a narrow band of reflected sky.
    const filament=sin(sweep.mul(29).add(sin(y.mul(1.51).add(time.mul(6.7))).mul(.63)))
@@ -100,10 +100,13 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
    let bounce=light;
    if(low&&game){
     const toward=cameraPosition.z.sub(z);
-    const across=local.x.add(x.sub(cameraPosition.x).mul(local.y).div(toward.max(.1)));
+    const ratio=local.y.div(toward.max(.1));
+    const across=local.x.add(x.sub(cameraPosition.x).mul(ratio));
+    const elevation=cameraPosition.y.sub(y).mul(ratio);
+    const inside=smoothstep(0,.35,elevation).mul(smoothstep(0,1.3,flow.w.sub(elevation)));
     const width=flow.z.sub(cove?.75:3.5);
     const mask=smoothstep(-.6,.6,width.sub(across.add(caustic.mul(1.24)).abs()))
-     .mul(flow.y).mul(smoothstep(0,2,toward)).mul(clear);
+     .mul(inside).mul(smoothstep(0,2,toward)).mul(clear);
     const reflection=fresnel.mul(.52).add(.18).mul(wave.mul(.48).add(.58)).mul(mask);
     bounce=light.add(vec3(.48,.78,.9).mul(reflection));
    }

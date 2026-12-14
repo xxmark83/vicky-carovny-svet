@@ -26,9 +26,9 @@ export function riverBank(index:number,low:boolean){
   if(!small){
    const edge=random(index+42021);
    for(let i=0;i<9;i++){
-    const offset=4.47+i*(half-1.96)/8;
-    const px=side*offset,pz=length-.44-.48*edge(),s=.38+edge()*.48;
-    m.piece('round',[px,-.12,pz],[s,.19+edge()*.16,s*.8],i%3?'#61928a':'#879f61',0,edge(),.07);
+    const offset=1.38+i*(half+1.35)/8;
+    const px=side*offset,pz=length-.24-.54*edge(),s=.42+edge()*.52;
+    m.piece('round',[px,-.08,pz],[s,.19+edge()*.16,s*.88],i%3?'#61928a':'#879f61',0,edge(),.07);
     if(i%2===0)for(let k=0;k<8;k++){
      m.leaf([px,.015,pz-.26],k*2.35,.2+edge()*.24,.18+edge()*.35,.044,k%2?'#8ac357':'#50965c',.16);
     }

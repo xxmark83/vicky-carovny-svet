@@ -383,6 +383,7 @@ test('cascade UVs run up the curtain and downstream across only the receiving po
   assert.equal(uv.getY(i),i<6?position.getY(i)-4:position.getZ(i)+(i<12?2:-2));
   assert.equal(waterFlow.getX(i),Number(i<6));
   assert.equal(waterFlow.getY(i),Number(i>=6&&i<12));
+  assert.equal(waterFlow.getW(i),i>=6&&i<12?8:0);
   assert.equal(i<6?normal.getZ(i):normal.getY(i),1);
  }
  g.dispose();
@@ -1744,4 +1745,10 @@ test('forest shortcut preserves the camera corridor, geometry extent, wind margi
  camera.position.z=-40;camera.updateMatrixWorld();draw(camera,near,far,false,false);
  assert.equal(far.count,0);
  assert.equal(near.count,1);
+});
+
+test('both valley detail levels leave the conversation circle around Mira clear',()=>{
+ for(const low of [true,false]){
+  assert.ok(forestLookLayout(low).plants.every(p=>Math.hypot(p.x-meetMira.x,p.z-meetMira.z)>1.12));
+ }
 });

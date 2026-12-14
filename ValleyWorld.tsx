@@ -184,7 +184,7 @@ function CascadeSpray({low,game,calm}:{low:boolean;game:Game;calm:boolean}){
   mesh.visible=n>0;mesh.count=n;
   if(n){mesh.instanceMatrix.needsUpdate=true;batch.weights.needsUpdate=true;}
  });
- return <instancedMesh ref={ref} args={[batch.geometry,batch.material,count]} frustumCulled={false}/>;
+ return <instancedMesh ref={ref} renderOrder={1.5} args={[batch.geometry,batch.material,count]} frustumCulled={false}/>;
 }
 export function ValleyWorld({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
  const canopy=useMemo(canopyLight,[]);

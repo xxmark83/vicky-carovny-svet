@@ -1,3 +1,4 @@
+import {meetMira} from './dragon';
 import {PATH,GEMS,SHRINES,CHEST,WORLD_BOUNDS,random,distance,pathDistance} from './map';
 import {reservedForestPlace} from './forestPlaces';
 import {valleyWaterSurface,BRIDGE} from './valleyLayout';
@@ -72,5 +73,6 @@ export function forestLookLayout(low=false){
   if(!inForestLook(p)||protectedPlace(p)||pathDistance(p)<3.6)continue;
   rocks.push({x,y:groundHeight(p)-.05,z,size:.45+rng()*.8,yaw:rng()*6.28,kind:i%3});
  }
- return {stones,plants,rocks};
+ // Keep Mira's interaction ring clear without changing any later RNG draws.
+ return {stones,plants:plants.filter(p=>distance(p,meetMira)>1.12),rocks};
 }
