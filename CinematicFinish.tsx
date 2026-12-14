@@ -70,14 +70,18 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
     .mul(smoothstep(8,27,depth).oneMinus());
    surface=surface.mul(vec3(1).sub(vec3(.096,.081,.064).mul(crease)));
   }
-  const base=mix(surface,air,haze);
+  // Let nearby foliage hold its colour. Stage the second row of trunks
+  // against cooler air without washing out the hero or the sky.
+  const separation=smoothstep(9,43,depth).mul(smoothstep(65,150,depth).oneMinus());
+  const base=mix(surface,air,haze.add(separation.mul(density.min(.009)).mul(8)));
   const color=(mist?mist.composite(base,depth):base).add(halo.rgb);
   const luma=dot(color,vec3(.2126,.7152,.0722));
   const edge=screenUV.sub(.5);
-  const vignette=smoothstep(.22,.96,dot(edge,edge).mul(2)).mul(.16).oneMinus();
+  const vignette=smoothstep(.12,.95,dot(edge,edge).mul(2)).mul(.28).oneMinus();
   const shadows=smoothstep(.035,.46,luma).oneMinus();
-  const graded=mix(vec3(luma),color,1.025).max(0).mul(vignette)
-   .add(vec3(.006,.013,.024).mul(shadows));
+  const shaded=color.mul(vec3(1).sub(vec3(.14,.08,.008).mul(shadows)));
+  const graded=mix(vec3(luma),shaded,.98).max(0).mul(vignette)
+   .add(vec3(.002,.006,.014).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
   return {scenePass,halo,output,air,density,mist};
  },[renderer,scene,camera,enabled,steps,native,profile]);

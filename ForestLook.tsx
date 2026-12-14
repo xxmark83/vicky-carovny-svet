@@ -161,8 +161,8 @@ function Instances({cells,game,geometry,material,slope,colors,wide}:{
    }
    o.rotateY(p.yaw+(slope&&p.kind%2?Math.PI:0));o.rotateX(p.pitch??0);
    const flower=colors===flowerColors;
-   o.scale.set(p.size*(wide?1.4:flower?.52:1)*(1-.47*wear),p.size*(flower?.68:1),p.size*(wide?1.2:flower?.52:1)*(1-.32*wear));
-   if(colors)color.set(colors[p.kind%colors.length]).lerp(moss,wear*.87);
+   o.scale.set(p.size*(wide?1.4:flower?.9:1)*(1-.12*wear),p.size*(flower?.94:1),p.size*(wide?1.2:flower?.9:1)*(1-.1*wear));
+   if(colors)color.set(colors[p.kind%colors.length]).lerp(moss,wear*.48);
   },!!colors));
  },[cells,geometry,slope,colors,wide]);
  useFrame(({camera})=>pages.forEach((batch,i)=>batch.update(camera,game.flying?86:65,meshes.current[i]!)));

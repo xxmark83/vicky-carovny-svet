@@ -585,3 +585,18 @@ test('the meadow wolf recognizes roof pieces as shelter but not lanterns',()=>{
  for(let i=0;i<420;i++)g.update(.05,idle());
  assert.ok(g.meadowWolf.resting);
 });
+
+import {compassMark} from './compassMark';
+test('the trail inlay points toward the goal in all quadrants and clears nearby interactions',()=>{
+ const player={x:3,z:-5};
+ assert.equal(compassMark(player,player),null);
+ assert.equal(compassMark(player,{x:9,z:-5}),null);
+ for(const dx of [-8,0,8])for(const dz of [-9,0,9]){
+  if(!dx&&!dz)continue;
+  const mark=compassMark(player,{x:player.x+dx,z:player.z+dz})!;
+  const length=Math.hypot(dx,dz);
+  assert.ok(Math.abs(Math.hypot(mark.x-player.x,mark.z-player.z)-3.35)<1e-6);
+  assert.ok(Math.abs(-Math.sin(mark.yaw)-dx/length)<1e-6);
+  assert.ok(Math.abs(-Math.cos(mark.yaw)-dz/length)<1e-6);
+ }
+});

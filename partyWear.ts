@@ -20,13 +20,18 @@ export function makeWear(actor:PartyModel,low:boolean){
  });
  const edge=uniform(0);
  const silhouette=normalView.dot(positionViewDirection).abs().oneMinus().clamp().pow(3);
- const glow=vec3(.014,.019,.027).add(vec3(1,.74,.34).mul(silhouette.mul(edge)));
+ // Soft skylight catches the upper planes of the coat and guard hairs.
+ // Weight the warm edge towards the shoulders instead of outlining feet.
+ const facingUp=smoothstep(-.48,.76,normalView.y);
+ const rim=silhouette.mul(edge).mul(facingUp.mul(1.25).add(.6));
+ const glow=vec3(.012,.018,.03).add(vec3(1,.69,.32).mul(rim));
  mat.emissiveNode=glow;
  if(!wolf){
   const dye=attribute('color','vec3');
   const brass=smoothstep(.57,.84,dye.r);
   const opal=smoothstep(.61,.96,dye.g).mul(smoothstep(.55,.89,dye.b));
-  mat.emissiveNode=glow.add(dye.mul(brass.mul(.48).add(opal.mul(.74))));
+  const bounce=facingUp.mul(.23).add(.105);
+  mat.emissiveNode=glow.add(dye.mul(brass.mul(.42).add(opal.mul(.65)).add(bounce)));
   mat.roughnessNode=brass.mul(-.31).add(.62);
  }
  const layer=new T.SkinnedMesh(geometry,mat);
