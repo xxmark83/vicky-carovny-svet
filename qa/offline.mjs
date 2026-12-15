@@ -44,7 +44,8 @@ try{
  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
- assert.match(await run('document.title'),/Beta 1\.1/);
+ assert.match(await run('document.title'),/Beta 1\.2/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/Beta 1\.2/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');
