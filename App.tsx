@@ -1,3 +1,5 @@
+import {gameStorage as localStorage} from './gameStorage';
+import {OfflineGame} from './OfflineGame';
 import {ButterflyDial,DragonDial} from './DragonDial';
 import {SkyDial} from './SkyDial';
 import {LilyDialog} from './LilyDialog';
@@ -125,7 +127,7 @@ export default function App(){
  const [character,setCharacter]=useState(()=>{try{return characterKind(localStorage.getItem(CHARACTER_SAVE));}catch{return characterKind(null);}});
  useEffect(()=>{try{localStorage.setItem(CHARACTER_SAVE,character);}catch{}},[character]);
  const [build]=useState(()=>{try{const b=new CreativeBuild(JSON.parse(localStorage.getItem(BUILD_SAVE)||'null'));b.starUnlocked=localStorage.getItem(REWARD_SAVE)==='yes'||b.cells.some(c=>c.kind===5);b.sunUnlocked=localStorage.getItem(DESERT_REWARD_SAVE)==='yes'||b.cells.some(c=>c.kind===11);return b;}catch{return new CreativeBuild();}});
- useEffect(()=>{let revision=build.revision,rewardStored=false;const save=()=>{let failed=false;if(build.starUnlocked&&!rewardStored){try{localStorage.setItem(REWARD_SAVE,'yes');rewardStored=true;}catch{failed=true;}}if(revision===build.revision&&!build.storageError){build.storageError=failed;return;}try{localStorage.setItem(BUILD_SAVE,JSON.stringify(build.save()));revision=build.revision;build.storageError=failed;}catch{build.storageError=true;}};const timer=setInterval(save,500);window.addEventListener('pagehide',save);const hidden=()=>{if(document.hidden)save();};document.addEventListener('visibilitychange',hidden);return()=>{save();clearInterval(timer);window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hidden);};},[build]);
+ useEffect(()=>{let revision=build.revision,rewardStored=false;const save=()=>{let failed=false;if(build.starUnlocked&&!rewardStored){try{rewardStored=localStorage.setItem(REWARD_SAVE,'yes');failed=!rewardStored;}catch{failed=true;}}if(revision===build.revision&&!build.storageError){build.storageError=failed;return;}try{const stored=localStorage.setItem(BUILD_SAVE,JSON.stringify(build.save()));revision=build.revision;build.storageError=failed||!stored;}catch{build.storageError=true;}};const timer=setInterval(save,500);window.addEventListener('pagehide',save);const hidden=()=>{if(document.hidden)save();};document.addEventListener('visibilitychange',hidden);return()=>{save();clearInterval(timer);window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hidden);};},[build]);
  const [friends]=useState(()=>{try{SHARED_FRIENDS.load(JSON.parse(localStorage.getItem(FRIENDS_SAVE)||'null'));}catch{}return SHARED_FRIENDS;});const [album,setAlbum]=useState(false);
  useEffect(()=>{let revision=friends.revision;const save=()=>{if(revision===friends.revision)return;try{localStorage.setItem(FRIENDS_SAVE,JSON.stringify(friends.save()));revision=friends.revision;}catch{}};const timer=setInterval(save,500);window.addEventListener('pagehide',save);const hidden=()=>{if(document.hidden)save();};document.addEventListener('visibilitychange',hidden);return()=>{save();clearInterval(timer);window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hidden);};},[friends]);
  const [rightStick,setRightStick]=useState(()=>localStorage.getItem('vicky-stick')==='right');
@@ -140,7 +142,7 @@ export default function App(){
  useEffect(()=>{sounds.current.voice=voice;},[voice]);const [toast,setToast]=useState('');const [autoQuality,setAutoQuality]=useState(false);const onSlow=useCallback(()=>{setProfile(p=>profileKeys[Math.max(0,profileKeys.indexOf(p)-1)]);setAutoQuality(true);},[]);const viewDrag=useRef<{id:number;x:number;y:number;dragged:boolean;mouse:boolean;started:number;fired:boolean}|null>(null);const onReady=useCallback((renderer:string)=>{setReadyLevel(game.level);setBackend(renderer);},[game.level]);const onError=useCallback(()=>{setError(true);game.mode='paused';},[game]);
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · Beta 1.0 · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · Beta 1.1 · ${game.info.title}`;},[game.level]);
  game.character=character;
  game.difficulty=difficulty;
  if(game.build!==build){game.build=build;game.ensureBuildExit();}
@@ -213,7 +215,7 @@ export default function App(){
   <section className="intro-content">
    <StoryTitle/>
    <div className="story-notes">
-    <span className="eyebrow">{game.desert?'AURI A SLUNEČNÍ SRDCE · LEVEL 2':'AURI A TŘI SVĚTLA · LEVEL 1'} · Beta 1.0</span>
+    <span className="eyebrow">{game.desert?'AURI A SLUNEČNÍ SRDCE · LEVEL 2':'AURI A TŘI SVĚTLA · LEVEL 1'} · Beta 1.1</span>
     <p className="intro-copy">{game.desert?'Auri nás vede do Zlaté pouště. Oázy ztratily vodu! Vikoušek a její vlk osvobodí kamarády a najdou Sluneční srdce.':'Drak Auri ztrácí své kouzelné světlo. Vikoušek a její vlk ho mohou zachránit. Pojď s námi rozzářit Kouzelný les!'}</p>
     <div className="intro-goals"><span><Gem/> 10 diamantů</span><span><Sparkles/> {game.desert?'3 oázy':'3 svatyně'}</span><span><Gift/> 1 velký poklad</span></div>
    </div>
@@ -236,6 +238,8 @@ export default function App(){
     <button className="how" onClick={()=>setHelp(true)}><BookOpen/> Jak se hraje</button>
     {(!game.desert||filmSeen)&&<button className="how film" disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
    </div>
+   {localStorage.temporary&&<small role="status">Úložiště není dostupné. Postup se po zavření může ztratit.</small>}
+   {location.protocol!=='file:'&&!location.pathname.endsWith('/vikousek-offline.html')&&<OfflineGame/>}
   </section>
   <div className="chapter"><span>{game.desert?'DRUHÉ DOBRODRUŽSTVÍ':'PRVNÍ DOBRODRUŽSTVÍ'}</span><b>0{game.info.number} <span>/ {game.info.title.toUpperCase()}</span></b></div>
   <div className="intro-note">Malá hrdinka. Velké dobrodružství.</div>

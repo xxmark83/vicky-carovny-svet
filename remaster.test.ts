@@ -1790,3 +1790,24 @@ test('Mira clears the view on approach while the interaction ring stays put',()=
  }
  assert.deepEqual(meetMira,origin);
 });
+
+test('portable game stays playable with storage disabled or full',async()=>{
+ const {makeGameStorage}=await import('./gameStorage.ts');
+ const blocked=makeGameStorage(()=>{throw Error('Storage disabled');});
+ assert.equal(blocked.getItem('settings'),null);
+ assert.equal(blocked.temporary,true);
+ assert.equal(blocked.setItem('save','forest'),false);
+ assert.equal(blocked.getItem('save'),'forest');
+ blocked.removeItem('save');
+ assert.equal(blocked.getItem('save'),null);
+ const full=makeGameStorage(()=>({
+  getItem:()=> 'old',
+  setItem:()=>{throw Error('Quota');},
+  removeItem:()=>{throw Error('Quota');}
+ }));
+ assert.equal(full.getItem('save'),'old');
+ assert.equal(full.setItem('save','new'),false);
+ assert.equal(full.getItem('save'),'new');
+ full.removeItem('save');
+ assert.equal(full.getItem('save'),null);
+});

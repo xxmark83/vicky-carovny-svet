@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Vikoušek a kouzelný svět",
+  "short_name": "Vikoušek",
+  "lang": "cs",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1e4438",
+  "theme_color": "#142d28",
+  "icons": [
+    {"src":"/icons/gem-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/icons/gem-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

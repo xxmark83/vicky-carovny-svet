@@ -1,32 +1,35 @@
 {
   "name": "vicky-carovny-svet",
-  "version": "3.39.0",
+  "version": "3.40.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/build-offline.mjs && node scripts/build-portable.mjs",
     "lint": "tsc --noEmit && node qa/lint-render.mjs",
     "test:performance": "node --import tsx --test --test-isolation=none performance.test.ts upload.test.ts",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --import tsx --test --test-isolation=none game.test.ts remaster.test.ts performance.test.ts upload.test.ts",
     "assets:build": "node scripts/build-forest-assets.mjs",
+    "test:offline": "node qa/offline-assets.mjs",
     "test:assets": "node scripts/validate-assets.mjs && node qa/cast.mjs && node --import tsx qa/party.mjs && node --import tsx qa/wardrobe.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
     "@react-three/fiber": "^9.3.0",
+    "lucide-react": "^0.468.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "three": "^0.180.0",
-    "lucide-react": "^0.468.0"
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
     "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^5.0.3",
+    "tsx": "^4.20.5",
     "typescript": "~5.9.2",
-    "vite": "^7.1.7",
-    "tsx": "^4.20.5"
+    "vite": "^7.1.7"
   }
 }
