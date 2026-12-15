@@ -56,9 +56,9 @@ function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boo
    const yaw=fish?bearing(game.player,fish):song?game.player.yaw+shortest(bearing(game.player,game.wolf)-game.player.yaw)*song.response*.88:actor&&pet?game.player.yaw+toWolf*THREE.MathUtils.smoothstep(game.petTime,0,.32):game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
   const airborne=air||game.landing||game.player.y>0;
   const planted=!hero&&game.mode!=='intro'&&!airborne&&!pet;
-  const stride=actor&&planted&&game.mode==='playing'&&(!joy||game.walking)
-   &&!game.attackTime&&!game.swordCharge&&!game.hurtFlash;
-  const support=planted&&!stride?groundPose(game,low,'vicky',game.player,root.current!.rotation.y,phase,Math.min(1,speed*3)):null;
+  const boots=actor&&planted&&game.mode==='playing'&&(!joy||game.walking);
+  const stride=boots&&!game.attackTime&&!game.swordCharge&&!game.hurtFlash;
+  const support=planted&&!boots?groundPose(game,low,'vicky',game.player,root.current!.rotation.y,phase,Math.min(1,speed*3)):null;
   if(support)root.current!.position.y=support.y+(joy&&!actor?Math.abs(Math.sin(t*5))*.2:0);
   if(actor){
    const state=motion.current;
@@ -68,7 +68,7 @@ function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boo
    if(pet)root.current!.position.y+=.12;
    poseVicky(actor,game,t,air,tool.current!,crown.current!,
     stride?state.turn:0,stride?speed-state.speed:0);
-   if(stride)settleBoots(root.current!,actor,game,low);
+   if(boots)settleBoots(root.current!,actor,game,low);
    return;
   }
   tool.current!.visible=!game.song.shot&&!game.fair.visit;

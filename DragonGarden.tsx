@@ -1,3 +1,4 @@
+import {passByMira} from './miraHover';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -29,9 +30,11 @@ function Mira({game:g,calm}:Props){
   const active=q.playingStones||q.solved;
   const wave=calm?0:Math.sin(t*2.9)*.081;
   const high=calm?0:flight;
-  const x=pos.x+high*Math.sin(now*1.63)*.81;
-  const z=pos.z+high*Math.cos(now*1.63)*.34;
-  const y=g.standing(pos)+(active?1.64:1.28)+wave+high*1.16;
+  const aside=!q.stage&&!s?passByMira(g.player,g.cameraYaw,calm):null;
+  const x=(aside?.x??pos.x)+high*Math.sin(now*1.63)*.81;
+  const z=(aside?.z??pos.z)+high*Math.cos(now*1.63)*.34;
+  const y=g.standing(aside??pos)+(aside?.rise??0)+(active?1.64:1.28)+wave+high*1.16;
+  if(g.mode==='paused'&&m.visible)return;
   path.set(x,y,z);
   if(!m.visible||m.position.distanceToSquared(path)>70)m.position.copy(path);
   else m.position.lerp(path,1-Math.exp(-dt*12));
@@ -40,7 +43,7 @@ function Mira({game:g,calm}:Props){
   if(!m.visible)return;
   const a=s?Math.atan2(camera.position.x-x,camera.position.z-z):Math.atan2(g.player.x-x,g.player.z-z);
   m.rotation.y+=shortest(a-m.rotation.y)*(1-Math.exp(-dt*10));
-  m.rotation.z=calm?0:-high*.21*Math.cos(now*1.63);
+  m.rotation.z=calm?0:(aside?.bank??0)-high*.21*Math.cos(now*1.63);
   m.scale.setScalar(1.71+high*.24);
   const orb=aura.current!;
   orb.position.set(0,.01,-.48);

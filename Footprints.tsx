@@ -1,3 +1,4 @@
+import {passByMira} from './miraHover';
 import {meetMira} from './dragon';
 import {den} from './chimes';
 import {useEffect,useMemo,useRef} from 'react';
@@ -111,7 +112,9 @@ function createBatch(){
    if(!game.dragon.stage||game.dragon.shot&&!game.dragon.solved)
     {
      const lift=calm?0:Math.sin(game.elapsed*2.9);
-     quad(corners(meetMira,0,1.73+.16*lift,1.54+.12*lift,scratch),tiles.shade,shade,.39-.055*lift);
+     const aside=game.dragon.shot?null:passByMira(game.player,game.cameraYaw,calm);
+     quad(corners(aside??meetMira,0,1.73+.16*lift,1.54+.12*lift,scratch),tiles.shade,shade,
+      (.39-.055*lift)/(1+(aside?.rise??0)));
     }
    const t=game.chimes.shot?game.elapsed-game.chimes.shot.at:0;
    const hop=!calm&&game.chimes.shot?.returning&&t>2.1&&t<2.85;

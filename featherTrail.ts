@@ -126,8 +126,15 @@ export function familyAt(t:number,step:number,age=Infinity){
  const swim=settled?ease((age-.96)/2.32):0;
  const push=settled?ease((age-.2)/.8):0;
  const hello=settled?pulse(age,2.77,5.48,.67):0;
+ // Wait in the opening under the arch, then paddle down the channel as
+ // the duckling rounds the last bend. Using trail distance keeps the wake,
+ // the reflection and a restored game on the same continuous path.
+ const approach=ease((step-15)/9);
  const rock=Math.sin(t*.92);
- const mother={x:20.92+.27*rock,z:-44.62+.31*Math.cos(t*.71)};
+ const mother={
+  x:21.57-.65*approach+(.15+.12*approach)*rock,
+  z:-45.98+1.36*approach+(.18+.13*approach)*Math.cos(t*.71)
+ };
  const child={
   x:land.x+(21.89-land.x)*push+(mother.x+1.15-21.89)*swim-.07*hello,
   z:land.z+(-41.94-land.z)*push+(mother.z+.34+41.94)*swim

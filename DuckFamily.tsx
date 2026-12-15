@@ -42,7 +42,12 @@ function Duck({game,low,calm,adult}:Props&{adult:boolean}){
   const afloat=waterY-.236*scale+.019*Math.sin(t*3.1+(adult?1.8:0));
   o.position.set(p.x,T.MathUtils.lerp(ground,afloat,water)+lift,p.z);
   const turnTo=Math.atan2(game.player.x-p.x,game.player.z-p.z);
-  const angle=adult?.43+.16*Math.sin(t*.91)+.19*hello:q.complete?
+  // The parent notices the approaching child, then turns back towards
+  // the duckling as it enters the water. Give the head a slight lead.
+  const approach=adult&&!calm&&!q.complete?(1-ease((distance(p,game.player)-3)/6))*(1-ease((q.step-15)/9)):0;
+  const idle=.43+.16*Math.sin(t*.91);
+  const attention=.86*Math.sin(turnTo-idle)*approach*ease(distance(p,game.player));
+  const angle=adult?idle+attention*.48+.19*hello:q.complete?
    Math.PI+.19+(2.81-hello*.37)*swim:walking?Math.PI-(featherAt(q.step+1).x-p.x):
    distance(p,game.player)<7?turnTo:.34*Math.sin(t*.77);
   const delta=game.mode==='paused'?0:Math.min(dt,.2);
@@ -51,7 +56,7 @@ function Duck({game,low,calm,adult}:Props&{adult:boolean}){
   o.rotation.z=.061*step+.035*Math.sin(t*2.7)*water;
   const tilt=adult?-1:1;
   head.current!.rotation.set(.045*Math.sin(t*3.4)+hello*(adult?.096:-.125),
-   adult?.16*Math.sin(t*1.72)+.18*hello:-hello*.18+.11*Math.cos(t*2.1),
+   adult?.16*Math.sin(t*1.72)+.18*hello+attention*.52:-hello*.18+.11*Math.cos(t*2.1),
    .078*Math.cos(t*1.93)+tilt*hello*.19);
   const blink=q.shot?0:pulse((t+(adult?1.6:.39))%4.17,1.4,1.59,.07);
   eyes.current!.scale.y=1-.90*Math.max(blink,hello*pulse(age,3.23,3.81,.22));

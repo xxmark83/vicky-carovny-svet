@@ -1752,3 +1752,41 @@ test('both valley detail levels leave the conversation circle around Mira clear'
   assert.ok(forestLookLayout(low).plants.every(p=>Math.hypot(p.x-meetMira.x,p.z-meetMira.z)>1.12));
  }
 });
+
+test('the mother approaches in the water and meets the duckling without a jump at the shore',()=>{
+ const pool=basins.at(-1)!;
+ for(let t=0;t<42;t+=.25){
+  const distant=familyAt(t,-1).mother;
+  assert.ok(distant.z< -45.65&&distant.x>21.3);
+  assert.deepEqual(familyAt(t,lastStep).mother,familyAt(t,home,0).mother);
+  let prev=distant;
+  for(let i=0;i<=lastStep*10;i++){
+   const p=familyAt(t,i/10).mother;
+   assert.ok(p.z>pool.z+.75&&p.z<pool.z+pool.length-.75);
+   assert.ok(Math.abs(p.x-pool.x)<pool.width/2-.4);
+   assert.ok(Math.hypot(p.x-prev.x,p.z-prev.z)<.03);
+   prev=p;
+  }
+ }
+});
+
+import {passByMira} from './miraHover.ts';
+
+test('Mira clears the view on approach while the interaction ring stays put',()=>{
+ const origin={...meetMira};
+ const start=passByMira({x:0,z:12},0,false);
+ assert.equal(start.x,origin.x);assert.equal(start.z,origin.z);
+ const inFront={x:2.87,z:8.32};
+ const moving=passByMira(inFront,0,false),calm=passByMira(inFront,0,true);
+ assert.ok(moving.x-inFront.x>1.5&&calm.bank===0&&calm.rise<moving.rise);
+ const reversed=passByMira(inFront,Math.PI,false);
+ assert.equal(reversed.x,origin.x);assert.equal(reversed.z,origin.z);
+ let last=moving;
+ for(let i=1;i<=720;i++){
+  const p=passByMira(inFront,i*Math.PI/360,false);
+  assert.ok(Math.hypot(p.x-origin.x,p.z-origin.z)<=1.361);
+  assert.ok(Math.hypot(p.x-last.x,p.z-last.z,p.rise-last.rise)<.15);
+  last=p;
+ }
+ assert.deepEqual(meetMira,origin);
+});
