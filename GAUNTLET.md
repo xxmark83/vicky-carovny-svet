@@ -1,5 +1,7 @@
 # Vikoušek · Forest development log
 
+[Beta 1.1 · Stiahnutie celej hry a hranie bez pripojenia](docs/offline-beta11/README.md)
+
 [Phase 5 · Character motion, foot placement and replay](docs/motion-phase5/README.md)
 
 [Phase 4 · Forest light, shadows, waterfalls and review](docs/light-water-phase4/README.md)
