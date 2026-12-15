@@ -77,7 +77,7 @@ export function LanternGlow({game}:{game:Game}){
   for(const l of lights){
    o.position.set(l.x,l.y,l.z);
    const distance2=o.position.distanceToSquared(camera.position);
-   if(distance2>90**2)continue;
+   if(distance2>90**2||distance2<2.2**2)continue;
    o.translateZ(.37);
    // Contain the halo as a nearby lantern passes in front of the cast.
    o.scale.setScalar((2.4+dark*.7)*(.60+.40*THREE.MathUtils.smoothstep(distance2,4,81)));

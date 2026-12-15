@@ -1,3 +1,4 @@
+import {MeshBasicNodeMaterial} from 'three/webgpu';
 import {attribute,positionLocal,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {breezeAt,lightWeather} from './mist';
 import {basins,riverBank} from './riverbank';
@@ -29,7 +30,13 @@ export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
   flowers.emissiveNode=ink.mul(bell).mul(dusk);
   return {t,wind,dusk};
  },[flowers]);
- const glass=useMemo(()=>new T.MeshBasicMaterial({vertexColors:true}),[]);
+ // The glowing panes must disappear along with the lamp housing when
+ // the camera crosses a lamp. Share the existing player and fade uniforms.
+ const glass=useMemo(()=>{
+  const m=new MeshBasicNodeMaterial({vertexColors:true,alphaTest:.5});
+  m.opacityNode=matte.opacityNode;
+  return m;
+ },[matte]);
  const windows=useMemo(()=>new T.MeshBasicMaterial({vertexColors:true}),[]);
  const groups=useRef<Array<T.Group|null>>([]);
  const parts=useMemo(()=>{
