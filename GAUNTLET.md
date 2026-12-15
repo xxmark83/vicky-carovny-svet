@@ -1,5 +1,7 @@
 # Vikoušek · Forest development log
 
+[Phase 5 · Character motion, foot placement and replay](docs/motion-phase5/README.md)
+
 [Phase 4 · Forest light, shadows, waterfalls and review](docs/light-water-phase4/README.md)
 
 [Phase 3 · WebGPU and simulation measurements, screenshots and rollback](docs/webgpu-phase3/README.md)

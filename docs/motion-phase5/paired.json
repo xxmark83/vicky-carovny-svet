@@ -1,0 +1,155 @@
+{
+  "level": "forest",
+  "profile": "balanced",
+  "backend": "webgpu",
+  "adapter": "swiftshader",
+  "serialized": false,
+  "results": [
+    {
+      "name": "cove",
+      "before": {
+        "samples": 4,
+        "fps": 0.7272991745154366,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 1200,
+        "p95": 1699.9000000000015,
+        "p99": 1699.9000000000015,
+        "budget": 16.666666666666668,
+        "misses": 4,
+        "spikes": 0,
+        "frameMs": 1374.95,
+        "cpuMedianMs": 60.5,
+        "writes": 433.5,
+        "writeBytes": 151226,
+        "textureWrites": 0,
+        "geometries": 347,
+        "textures": 74,
+        "startup": {
+          "firstFrameMs": 14930,
+          "warmupMs": 8083
+        },
+        "draws": 340.75,
+        "triangles": 776345,
+        "compute": 0,
+        "detail": {
+          "worldVisits": 2198,
+          "localMatrices": 2493,
+          "empty": 0,
+          "draws": 342,
+          "repeat": 0,
+          "coincident": 0,
+          "doubleSided": 5
+        }
+      },
+      "after": {
+        "samples": 4,
+        "fps": 0.9125961077776006,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 1033.300000000003,
+        "p95": 1216.5999999999985,
+        "p99": 1216.5999999999985,
+        "budget": 16.666666666666668,
+        "misses": 4,
+        "spikes": 0,
+        "frameMs": 1095.77,
+        "cpuMedianMs": 37,
+        "writes": 434.5,
+        "writeBytes": 151365,
+        "textureWrites": 0,
+        "geometries": 347,
+        "textures": 74,
+        "startup": {
+          "firstFrameMs": 12771,
+          "warmupMs": 6494
+        },
+        "draws": 340.75,
+        "triangles": 776357,
+        "compute": 0,
+        "detail": {
+          "worldVisits": 2198,
+          "localMatrices": 2518,
+          "empty": 0,
+          "draws": 342,
+          "repeat": 0,
+          "coincident": 0,
+          "doubleSided": 5
+        }
+      }
+    },
+    {
+      "name": "stride",
+      "before": {
+        "samples": 38,
+        "fps": 0.3825658692852964,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 2699.800000000003,
+        "p95": 4949.899999999994,
+        "p99": 5049.800000000003,
+        "budget": 16.666666666666668,
+        "misses": 38,
+        "spikes": 0,
+        "frameMs": 2613.93,
+        "cpuMedianMs": 43.1,
+        "writes": 638.82,
+        "writeBytes": 190756.63,
+        "textureWrites": 0,
+        "geometries": 360,
+        "textures": 78,
+        "startup": {
+          "firstFrameMs": 14930,
+          "warmupMs": 8083
+        },
+        "draws": 452.39,
+        "triangles": 932972.21,
+        "compute": 0,
+        "detail": {
+          "worldVisits": 2198,
+          "localMatrices": 2525,
+          "empty": 0,
+          "draws": 450,
+          "repeat": 0,
+          "coincident": 0,
+          "doubleSided": 5
+        }
+      },
+      "after": {
+        "samples": 38,
+        "fps": 0.6568962000283503,
+        "onePercent": null,
+        "pointOnePercent": null,
+        "p50": 1566.5,
+        "p95": 3283.199999999997,
+        "p99": 3333.100000000006,
+        "budget": 16.666666666666668,
+        "misses": 38,
+        "spikes": 2,
+        "frameMs": 1522.31,
+        "cpuMedianMs": 30.85,
+        "writes": 640.68,
+        "writeBytes": 190911.26,
+        "textureWrites": 0,
+        "geometries": 360,
+        "textures": 78,
+        "startup": {
+          "firstFrameMs": 12771,
+          "warmupMs": 6494
+        },
+        "draws": 452.39,
+        "triangles": 932922.32,
+        "compute": 0,
+        "detail": {
+          "worldVisits": 2198,
+          "localMatrices": 2544,
+          "empty": 0,
+          "draws": 450,
+          "repeat": 0,
+          "coincident": 0,
+          "doubleSided": 5
+        }
+      }
+    }
+  ]
+}

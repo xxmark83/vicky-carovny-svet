@@ -1,0 +1,105 @@
+{
+  "matched": true,
+  "scenarios": [
+    {
+      "level": "forest",
+      "difficulty": "story",
+      "frames": 360,
+      "movingFrames": 185,
+      "airFrames": 38,
+      "swings": 7,
+      "casts": 1,
+      "enemyHP": [
+        0,
+        3,
+        3,
+        3,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        12
+      ],
+      "sha256": "e2758442d53f6a797fec147093138c711ee0f166fb6ffcca7b85d9cb114188b4"
+    },
+    {
+      "level": "forest",
+      "difficulty": "adventure",
+      "frames": 360,
+      "movingFrames": 185,
+      "airFrames": 38,
+      "swings": 7,
+      "casts": 1,
+      "enemyHP": [
+        0,
+        3,
+        3,
+        3,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        12
+      ],
+      "sha256": "e2758442d53f6a797fec147093138c711ee0f166fb6ffcca7b85d9cb114188b4"
+    },
+    {
+      "level": "desert",
+      "difficulty": "story",
+      "frames": 360,
+      "movingFrames": 185,
+      "airFrames": 38,
+      "swings": 7,
+      "casts": 1,
+      "enemyHP": [
+        0,
+        3,
+        3,
+        3,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        12
+      ],
+      "sha256": "59111cd5363800cd87a2ba824e31302a1582c264b0cd48cb5a692411556b0779"
+    },
+    {
+      "level": "desert",
+      "difficulty": "adventure",
+      "frames": 360,
+      "movingFrames": 185,
+      "airFrames": 38,
+      "swings": 7,
+      "casts": 1,
+      "enemyHP": [
+        0,
+        3,
+        3,
+        3,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        12
+      ],
+      "sha256": "59111cd5363800cd87a2ba824e31302a1582c264b0cd48cb5a692411556b0779"
+    }
+  ]
+}

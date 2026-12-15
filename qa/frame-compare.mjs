@@ -32,6 +32,10 @@ const results=before.shots.map((a,i)=>{
  assert.deepEqual(a.camera,b.camera,'Different camera matrices');
  const path=s=>s.frames.map(f=>[f.x,f.z]);
  assert.deepEqual(path(a),path(b),'Different movement');
+ if(a.name==='stride'){
+  const pose=s=>s.frames.map(f=>[...f.pose,...f.companion]);
+  assert.deepEqual(pose(a),pose(b),'Different facing, speed, gait or companion trajectory');
+ }
  const targets=s=>s.audit.passes.map(p=>[p.kind,p.width,p.height,p.layers]);
  if(b.mode==='playing'){
   assert.deepEqual(targets(a),targets(b),'Render passes or resolution changed');

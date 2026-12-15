@@ -16,7 +16,7 @@ export function trackFrames(){
  // Scope seeding to synchronous gameplay, outside node/material creation.
  Clock.prototype.getDelta=function(){
   // Neither shader compilation nor the CDP round trip may advance the camera.
-  const dt=!current?0:current.index<current.warm?1/10:1/60;
+  const dt=!current?0:current.index<current.warm?1/10:current.name==='stride'?1/20:1/60;
   this.elapsedTime=current?current.t+current.index/60:0;
   return dt;
  };
@@ -161,6 +161,15 @@ export function trackFrames(){
   const original=Math.random;
   try{
   Math.random=random;
+  if(current.name==='stride'&&current.index>=current.warm){
+   const i=current.index-current.warm;
+   // Three physics ticks per sampled pose. Accelerate, arc to the right,
+   // straighten, then brake. Keep normal camera smoothing and follower AI.
+   const angle=Math.PI*.49*Math.max(0,Math.min(1,(i-9)/7,(30-i)/7));
+   const speed=i<32?1:0;
+   for(let j=0;j<3;j++)lab.simulate(1/60,{x:Math.sin(angle)*speed,z:-Math.cos(angle)*speed,
+    jump:false,attack:false,magic:false,interact:false});
+  }
   if(current.walk||current.name==='combat'||current.name==='burst'){
    const action=current.name==='combat';
    lab.simulate(1/60,{x:0,z:current.walk?-1:0,jump:false,attack:action,attackTap:action&&current.index===0,magic:action&&current.index===2,interact:false});
@@ -182,6 +191,12 @@ export function trackFrames(){
   const rendered=info.calls!==frame.token;
   frame.draws=rendered?info.drawCalls:0;frame.triangles=rendered?info.triangles:0;
   frame.calls=info.calls-frame.token;
+  if(current.name==='stride'&&current.index>current.warm){
+   const g=lab.qa;
+   frame.companion=[g.wolf.x,g.wolf.z,g.wolf.yaw,g.wolfGait];
+   frame.pose=[g.player.yaw,g.heroGait,g.heroSpeed];
+   lab.motionFrames.push(lab.readFrame(renderer.domElement));
+  }
   frame.x=lab.qa.player.x;frame.z=lab.qa.player.z;
   delete frame.token;
   if(detail)finishDetail();

@@ -1,0 +1,77 @@
+{
+  "samplesPerSpeed": 48,
+  "baseline": [
+    {
+      "speed": 1.5,
+      "meanClipMm": 7.16,
+      "maxClipMm": 37,
+      "meanAbsHeightMm": 20.42,
+      "peakMm": 43
+    },
+    {
+      "speed": 2.1,
+      "meanClipMm": 7.51,
+      "maxClipMm": 37,
+      "meanAbsHeightMm": 19.35,
+      "peakMm": 40
+    },
+    {
+      "speed": 2.625,
+      "meanClipMm": 7.84,
+      "maxClipMm": 53,
+      "meanAbsHeightMm": 28.4,
+      "peakMm": 51
+    },
+    {
+      "speed": 3.15,
+      "meanClipMm": 9.06,
+      "maxClipMm": 57,
+      "meanAbsHeightMm": 45.99,
+      "peakMm": 101
+    },
+    {
+      "speed": 4.5,
+      "meanClipMm": 8.07,
+      "maxClipMm": 50,
+      "meanAbsHeightMm": 49.86,
+      "peakMm": 123
+    }
+  ],
+  "current": [
+    {
+      "speed": 1.5,
+      "meanClipMm": 1.17,
+      "maxClipMm": 13,
+      "meanAbsHeightMm": 2.89,
+      "peakMm": 12
+    },
+    {
+      "speed": 2.1,
+      "meanClipMm": 3.68,
+      "maxClipMm": 14,
+      "meanAbsHeightMm": 4.5,
+      "peakMm": 9
+    },
+    {
+      "speed": 2.625,
+      "meanClipMm": 1.29,
+      "maxClipMm": 8,
+      "meanAbsHeightMm": 2.92,
+      "peakMm": 14
+    },
+    {
+      "speed": 3.15,
+      "meanClipMm": 1.73,
+      "maxClipMm": 20,
+      "meanAbsHeightMm": 35.2,
+      "peakMm": 89
+    },
+    {
+      "speed": 4.5,
+      "meanClipMm": 1.07,
+      "maxClipMm": 13,
+      "meanAbsHeightMm": 44.86,
+      "peakMm": 123
+    }
+  ]
+}

@@ -24,6 +24,10 @@ const tasks=[
  ]:[]),
  ...(wanted?extra:[])
 ].filter(task=>!wanted||wanted.includes(task.name));
+if(wanted?.includes('stride')){
+ assert.ok(process.env.READBACK,'Stride capture requires READBACK=1');
+ tasks.push({name:'stride',x:0,z:12,t:6,mode:'playing',warm:9,count:38});
+}
 assert.ok(tasks.length);
 const series={level,profile,backend,serialized:!!process.env.SERIAL_GPU,shots:[]};
 assert.ok(Number.isInteger(count)&&count>0);
@@ -37,6 +41,7 @@ try{
  if(process.env.READBACK){
   assert.equal(backend,'webgpu');
   await run(`(()=>{
+   window.motionFrames=[];
    const results=auditFrames.results;
    auditFrames.results=[];
    results.push=shot=>{
@@ -61,6 +66,14 @@ try{
    assert.ok(shot.frames.every(f=>f.draws>0),'Missing rendered frame');
   }else if(!process.env.REFERENCE){
    assert.ok(shot.frames.every(f=>!f.compute&&!f.calls&&!f.draws),'Pause still submits GPU work');
+  }
+  if(task.name==='stride'){
+   assert.equal(await run('motionFrames.length'),task.count);
+   for(let k=0;k<task.count;k++){
+    const image=await run('motionFrames['+k+']');
+    assert.ok(image.length>10000);
+    await writeFile(dir+'/stride-'+String(k).padStart(2,'0')+'.png',Buffer.from(image,'base64'));
+   }
   }
   if(png){
    assert.ok(png.length>(shot.name==='empty'?500:10000),'Blank '+shot.name);
