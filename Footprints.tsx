@@ -141,7 +141,7 @@ function createBatch(){
    quad(corners(game.player,game.player.yaw,1.14,1.04,scratch),tiles.shade,shade,.39/(1+height*2));
   quad(corners(game.wolf,game.wolf.yaw,1.16,1.86,scratch),tiles.shade,shade,.38);
   if(!low&&game.mode!=='building'){
-   if(!game.flying&&!game.landing&&height<.035)contacts(game.character,game.player,game.heroGait,game.heroSpeed);
+   if(!game.flying&&!game.landing&&height<.035)contacts(game.character==='marek'?'vicky':game.character,game.player,game.heroGait,game.heroSpeed);
    if(!['roll','play','happy'].includes(game.wolfMood))contacts('wolf',game.wolf,game.wolfGait,game.wolfSpeed);
   }
   geometry.setDrawRange(0,count*6);

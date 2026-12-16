@@ -4,8 +4,8 @@ import {ease,pulse,shortest} from './wolfSong';
 import {clearApproach} from './perception';
 
 export const den={x:-2.34,z:8.65};
-const woodland=[{x:3.3,z:4.5},{x:6.05,z:.28},{x:3.35,z:-4.3}];
-const dunes=[{x:-5.85,z:4.7},{x:-10.9,z:1.75},{x:-14.8,z:-2.3}];
+export const woodland=[{x:3.3,z:4.5},{x:6.05,z:.28},{x:3.35,z:-4.3}];
+export const dunes=[{x:-5.85,z:4.7},{x:-10.9,z:1.75},{x:-14.8,z:-2.3}];
 export const chimeColors=['#60fff1','#ffe273','#ff93ae'];
 const duration=5.8;
 type Meeting={at:number;yaw:number;returning:boolean;beat:number};

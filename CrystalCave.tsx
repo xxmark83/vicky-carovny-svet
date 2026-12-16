@@ -63,6 +63,7 @@ function Section({index,game}:{index:number;game:Game}){
 
 export function CrystalCave({game}:{game:Game}){
  const {stone,shards,stems,caps}=useMemo(grotto,[]);
+ const cutaway=useMemo(()=>stone.filter(b=>b.p[1]<3),[stone]);
  const assets=useMemo(()=>({
   cap:new T.SphereGeometry(.62,9,6,0,Math.PI*2,0,Math.PI/2),
   shard:new T.OctahedronGeometry(.63),
@@ -80,12 +81,12 @@ export function CrystalCave({game}:{game:Game}){
  });
  return <>
   <Box p={[17,-.87,-54]} s={[20,.55,22]} c="#183a54"/>
-  <Box p={[17,6.65,-54]} s={[21,1,23]} c="#202d4d"/>
-  <Box p={[17,3,-63.7]} s={[20,7,1]} c="#233b57"/>
+  {game.mode!=='craft'&&<Box p={[17,6.65,-54]} s={[21,1,23]} c="#202d4d"/>}
+  {game.mode!=='craft'&&<Box p={[17,3,-63.7]} s={[20,7,1]} c="#233b57"/>}
   <Box p={[17,-.3,-48]} s={[19,.6,6]} c="#607389"/>
   <Box p={[17,-.3,-60]} s={[19,.6,6]} c="#607389"/>
   {[-1,1].map(side=><Box key={side} p={[17+side*5.75,-.3,-54]} s={[7.5,.6,6]} c="#536f86"/>)}
-  <Cubes blocks={stone} geometry={assets.rock}/>
+  <Cubes blocks={game.mode==='craft'?cutaway:stone} geometry={assets.rock}/>
   <Cubes blocks={shards} material={assets.crystal} geometry={assets.shard}/>
   <Cubes blocks={stems} geometry={assets.rounded}/>
   <Cubes blocks={caps} material={assets.fungi} geometry={assets.cap}/>

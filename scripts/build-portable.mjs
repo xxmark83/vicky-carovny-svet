@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, writeFileSync, mkdirSync} from 'node:fs';
 import {extname} from 'node:path';
 import {build} from 'vite';
+import {instanceLimit} from './instance-limit.mjs';
 import react from '@vitejs/plugin-react';
 
 const media={
@@ -63,7 +64,7 @@ const plugin={
  }
 };
 const {output}=await build({
- configFile:false,plugins:[plugin,react()],logLevel:'error',
+ configFile:false,plugins:[plugin,instanceLimit(),react()],logLevel:'error',
  build:{write:false,copyPublicDir:false,cssCodeSplit:false,assetsInlineLimit:Infinity,
   rollupOptions:{input:'main.tsx',output:{format:'iife',inlineDynamicImports:true}}}
 });

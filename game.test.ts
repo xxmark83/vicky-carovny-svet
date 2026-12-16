@@ -641,3 +641,88 @@ test('the trail inlay points toward the goal in all quadrants and clears nearby 
   assert.ok(Math.abs(-Math.cos(mark.yaw)-dz/length)<1e-6);
  }
 });
+
+import {heroLine} from './characters.ts';
+import {WorldCraft,Field,baseY,crystalOf,craftAreas,craftKey,limit as fieldLimit} from './worldCraft.ts';
+import {surfacePlane} from './walkSurface.ts';
+
+test('Marek shares the human movement clock and uses Czech names and agreement',()=>{
+ assert.equal(characterKind('marek'),'marek');
+ assert.equal(heroLine('marek','Vikoušku, dokázala jsi to!'),'Marku, dokázal jsi to!');
+ assert.equal(heroLine('marek','Vikoušek a její vlk'),'Marek a jeho vlk');
+ for(const level of ['forest','desert'] as const){
+  const a=new Game(undefined,level),b=new Game(undefined,level);
+  b.character='marek';a.startAdventure();b.startAdventure();
+  for(let i=0;i<24;i++)for(const g of [a,b])g.update(.032,{...idle(),z:-1});
+  assert.deepEqual(a.player,b.player);assert.equal(a.heroGait,b.heroGait);
+  assert.deepEqual(a.save(),b.save());
+ }
+});
+test('field construction freezes the simulation and preserves progression and position',()=>{
+ const g=new Game();g.startAdventure();g.gems.add(1);const before=g.save();
+ assert.ok(g.craft.begin(g));g.update(.05,{...idle(),attack:true,z:-1});g.damage();
+ assert.equal(g.health,5);assert.deepEqual(g.save(),before);
+ g.craft.finish(g);assert.equal(g.mode,'playing');assert.deepEqual(g.save(),before);
+ g.toggleFlight();assert.equal(g.craft.begin(g),false);
+});
+test('forest, cave and desert keep independent buildings and share mined materials',()=>{
+ const data=new Map<string,string>();
+ const store={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);return true;}};
+ const craft=new WorldCraft(store);
+ for(const a of craftAreas){
+  const g=new Game(undefined,a==='desert'?'desert':'forest');g.craft=craft;g.startAdventure();
+  if(a==='cave'){g.inCave=true;Object.assign(g.player,CAVE.spawn);}
+  assert.ok(craft.begin(g));assert.ok(!craft.unlocked(g,crystalOf(a)));
+  assert.ok(craft.mine(g));assert.ok(!craft.mine(g));assert.ok(craft.unlocked(g,crystalOf(a)));
+  const options=craft.candidates(g);assert.ok(options.length>=15);
+  assert.ok(craft.edit(g,{...options[0],kind:crystalOf('forest')}));
+  assert.equal(g.build.cells.length,0);assert.ok(validateSave(g.save()));
+ }
+ const restored=new WorldCraft(store);
+ for(const a of craftAreas){
+  assert.ok(restored.fields[a].mined);assert.equal(restored.fields[a].cells.length,1);
+  assert.deepEqual(restored.fields[a].cells,craft.fields[a].cells);assert.ok(data.has(craftKey(a)));
+ }
+});
+test('ground, attached sides, doorways, collision, removal and undo use the same grid',()=>{
+ const g=new Game(),c=g.craft;g.startAdventure();c.begin(g);
+ const p={x:0,z:9,y:0,kind:1};assert.equal(baseY('forest',p),0);
+ assert.equal(c.edit(g,{...p,y:1}),false);assert.ok(c.edit(g,p));assert.ok(g.canMove(p));
+ assert.equal(surfacePlane(g,p,false).y,1);
+ assert.ok(c.edit(g,{...p,y:1}));assert.equal(g.canMove(p),false);
+ assert.ok(c.edit(g,{...p,y:2}));assert.ok(c.edit(g,{...p,y:2,x:1}));assert.ok(g.canMove({x:1,z:9}));
+ c.erase=true;assert.ok(c.edit(g,p));assert.equal(c.field(g).cells.length,0);
+ c.undo(g);assert.equal(c.field(g).cells.length,4);assert.equal(g.canMove(p),false);
+ c.finish(g);g.toggleFlight();Object.assign(g.player,{x:0,z:9});assert.equal(g.canLand,false);
+ g.toggleFlight();assert.ok(g.landingGoal&&!c.field(g).column(g.landingGoal));
+});
+test('quest objects, player, wolf, pools, remote cells and locked parts stay protected',()=>{
+ const g=new Game();g.startAdventure();const c=g.craft;c.begin(g);
+ assert.ok(!c.allowed(g,g.player)&&!c.allowed(g,g.wolf));
+ assert.equal(c.canPlace(g,{x:0,z:9,y:0,kind:crystalOf('forest')}),false);
+ assert.equal(c.canPlace(g,{x:0,z:9,y:0,kind:5}),false);
+ assert.equal(c.allowed(g,{x:10,z:12}),false);
+ for(const q of [...g.layout.shrines,...g.layout.gems,g.layout.chest]){
+  Object.assign(g.player,{x:q.x,z:q.z+3});assert.equal(c.allowed(g,q),false);
+ }
+ g.inCave=true;Object.assign(g.player,CAVE.spawn);g.caveBoards=3;
+ assert.equal(c.allowed(g,{x:17,z:-52}),false);assert.equal(c.allowed(g,CAVE.exit),false);
+ assert.ok(!c.candidates(g).some(p=>Math.abs(p.x-17)<=2));
+});
+test('invalid construction saves do not crash or replace the adventure',()=>{
+ const cell={x:0,z:9,y:0,kind:2};
+ for(const cells of [[null],[cell,cell],[{...cell,y:80}],[{...cell,x:1000}],[{...cell,kind:999}],Array(fieldLimit+1).fill(cell)]){
+  assert.deepEqual(new Field('forest',JSON.stringify({version:1,cells})).cells,[]);
+ }
+ assert.equal(new Field('forest','{broken').cells.length,0);
+ const g=new Game();g.craft=new WorldCraft({getItem:()=>null,setItem:()=>false});
+ g.startAdventure();g.craft.begin(g);assert.ok(g.craft.edit(g,cell));assert.equal(g.craft.storageError,true);
+});
+test('the forest crystal also unlocks the original meadow without changing old drawings',()=>{
+ const g=new Game();g.startAdventure();const kind=crystalOf('forest');
+ const tile={x:3,z:4,y:0,kind};
+ assert.equal(g.build.canPlace(tile),false);
+ g.craft.begin(g);assert.ok(g.craft.mine(g));g.craft.finish(g);
+ assert.ok(g.build.place(tile));assert.deepEqual(new CreativeBuild(g.build.save()).cells,[tile]);
+ assert.equal(g.build.unlocked(crystalOf('desert')),false);
+});

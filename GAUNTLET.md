@@ -1,5 +1,7 @@
 # Vikoušek · Forest development log
 
+**Beta 1.3** · Marek a stavanie priamo v dobrodružstve. [Ovládanie a pravidlá](README.md)
+
 **Beta 1.2** · Vydanie s novým označením v menu, názve stránky a samostatnom súbore HTML. Pravidlá hry a formát uloženého postupu zostávajú rovnaké ako v Bete 1.1.
 
 [Beta 1.1 · Stiahnutie celej hry a hranie bez pripojenia](docs/offline-beta11/README.md)

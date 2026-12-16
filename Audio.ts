@@ -55,7 +55,7 @@ export class Sounds {
   for(const event of coalesceSounds(events)){const previous=this.effectAt.get(event.kind)??-Infinity;if(now-previous<.065)continue;this.effectAt.set(event.kind,now);synthesizeEffect(this.ctx,this.effects,this.noise,event,this.variation++);}
  }
 
- tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.lilies.active>=0||['menu','intro','playing','won','building'].includes(g.mode));this.dialogue.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0);
+ tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.lilies.active>=0||['menu','intro','playing','won','building','craft'].includes(g.mode));this.dialogue.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0);
  this.master.gain.setTargetAtTime(active?this.volume:0,now,.1);this.effects!.gain.setTargetAtTime(this.enabled?1.3:0,now,.04);this.band!.gain.setTargetAtTime(this.music?(this.speaking||this.dialogue.talking?.20:now<this.focusUntil?.48:g.mode==='building'?.55:.75):0,now,.08);
  this.rain?.gain.setTargetAtTime(atmosphereForWorld(g).rain*.018,now,.8);this.wind?.gain.setTargetAtTime(g.inCave?.012:g.flying?.025:.012,now,.5);
  if(now>=this.waterUpdate&&this.waterPosition&&this.waterFilter){

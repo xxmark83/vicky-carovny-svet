@@ -13,8 +13,8 @@ assert.deepEqual(files.map(f=>f.path).sort(),all.sort());
 const html=String(await dist('vikousek-offline.html'));
 assert.doesNotMatch(html,/<script[^>]+\bsrc=|<link[^>]+href="(?!data:)/i);
 for(const content of [String(await dist('index.html')),worker,html]){
- assert.ok(content.includes('Beta 1.2'),'Missing offline release label');
- assert.ok(!content.includes('Beta 1.1'),'Found previous offline release label');
+ assert.ok(content.includes('Beta 1.3'),'Missing offline release label');
+ assert.ok(!content.includes('Beta 1.2'),'Found previous offline release label');
 }
 const packed=JSON.parse(html.split('<script id="packed" type="application/json">')[1].split('</script>')[0]);
 for(const file of files){

@@ -1,0 +1,196 @@
+import type {Game} from './game';
+import {BUILD_KINDS,firstGem,canRotatePiece,cellKey,inBuildLot,LANTERN_KIND,STAIR_KIND,type BuildCell} from './building';
+import {distance,type Vec} from './map';
+import {CAVE} from './adventure';
+import {meetMira,starRoute} from './dragon';
+import {den,woodland,dunes} from './chimes';
+import {hosts} from './lantern';
+import {stalls} from './lanternFair';
+import {glades} from './wolfSong';
+import {brook,springs} from './lilies';
+import {FOREST_GARDENS} from './forestPlaces';
+import {DESERT_SECRET} from './desert';
+import {plankHeight,surfacePlane} from './walkSurface';
+
+export const craftAreas=['forest','desert','cave'] as const;
+export type Area=typeof craftAreas[number];
+export const areaOf=(g:Game):Area=>g.inCave?'cave':g.level;
+export const craftKey=(area:Area)=>'vikousek-workshop-v1-'+area;
+export const limit=600,reach=7;
+export const pieces=BUILD_KINDS;
+export {firstGem} from './building';
+export const crystalOf=(a:Area)=>firstGem+craftAreas.indexOf(a);
+export const gridKey=(x:number,z:number)=>x*2048+z;
+const directions=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const point=(x:number,z:number)=>({x,z});
+const outside=(g:Game,p:Vec)=>distance(g.player,p)>reach+.01;
+export function baseY(area:Area,p:Vec):number{
+ return Math.round(surfacePlane({desert:area==='desert',inCave:area==='cave'},p,false).y);
+}
+export function crystalPoint(area:Area):Vec{
+ return area==='cave'?{x:14,z:-49}:area==='desert'?{x:-3,z:9}:{x:2,z:8};
+}
+function protectedSite(g:Game,p:Vec){
+ if(g.inCave)return Math.abs(p.x-17)<=2||p.x<=10||p.x>=24||p.z< -60||p.z> -46;
+ const route=starRoute(g);
+ const close=(q:Vec)=>distance(q,p)<1.55;
+ return (!g.desert&&(inBuildLot(p,1)||plankHeight(p)!==undefined||
+  [CAVE.entry,{...CAVE.entry,z:CAVE.entry.z+2},brook,...FOREST_GARDENS,...Object.values(hosts),...stalls,...glades].some(close)))||
+  (g.desert&&[DESERT_SECRET,...springs].some(close))||
+  [meetMira,den,...(g.desert?dunes:woodland),route.spring,...route.stones,...route.steps,{x:0,z:12},g.layout.chest,
+   ...g.layout.gems,...g.layout.shrines,...g.layout.homes,...g.layout.roots,...g.layout.heals].some(close);
+}
+function connected(area:Area,cells:BuildCell[]){
+ const byKey=new Map(cells.map(c=>[cellKey(c),c]));
+ const queue=cells.filter(c=>c.y===baseY(area,c)),seen=new Set(queue.map(cellKey));
+ for(const c of queue)for(const [x,y,z] of directions){
+  const k=cellKey({x:c.x+x,y:c.y+y,z:c.z+z});
+  const n=byKey.get(k);
+  if(n&&!seen.has(k)){seen.add(k);queue.push(n);}
+ }
+ return cells.filter(c=>seen.has(cellKey(c)));
+}
+function valid(area:Area,c:BuildCell){
+ if(!c||![c.x,c.z,c.y,c.kind].every(Number.isInteger)||c.kind<0||c.kind>=pieces.length)return false;
+ const [x,minZ,maxZ]=area==='desert'?[87,-318,28]:[200,-520,30];
+ if(Math.abs(c.x)>x||c.z<minZ||c.z>maxZ||area==='cave'&&(c.x<11||c.x>23||c.z< -60||c.z> -46||Math.abs(c.x-17)<=2))return false;
+ if(c.turn!==undefined&&(!canRotatePiece(c.kind)||!Number.isInteger(c.turn)||c.turn<0||c.turn>3))return false;
+ const y=c.y-baseY(area,c);
+ return y>=0&&y<(area==='cave'?4:8);
+}
+type Store={getItem:(key:string)=>string|null;setItem:(key:string,value:string)=>boolean};
+type Flash=BuildCell&{at:number;remove:boolean};
+export class Field {
+ cells:BuildCell[]=[];
+ mined=false;
+ history:BuildCell[][]=[];
+ private columns=new Map<number,BuildCell[]>();
+ private index=new Map<string,BuildCell>();
+ constructor(readonly area:Area,raw?:string|null){
+  if(!raw)return;
+  try{
+   const data=JSON.parse(raw);
+   if(data?.version!==1||!Array.isArray(data.cells)||data.cells.length>limit)return;
+   const cells:BuildCell[]=data.cells;
+   if(!cells.every(c=>valid(area,c))||new Set(cells.map(cellKey)).size!==cells.length)return;
+   this.mined=data.mined===true;
+   this.replace(connected(area,cells));
+  }catch{ /* A broken drawing must never prevent loading the story. */ }
+ }
+ replace(cells:BuildCell[]){
+  this.cells=cells;this.columns.clear();this.index.clear();
+  for(const c of cells){
+   this.index.set(cellKey(c),c);
+   const id=gridKey(c.x,c.z),column=this.columns.get(id)??[];
+   column.push(c);this.columns.set(id,column);
+  }
+  for(const column of this.columns.values())column.sort((a,b)=>a.y-b.y);
+ }
+ at(c:BuildCell){return this.index.get(cellKey(c));}
+ column(p:Vec){return this.columns.get(gridKey(Math.round(p.x),Math.round(p.z)));}
+ // One-cube steps are automatic. A two-cube gap remains a usable doorway.
+ deck(p:Vec):number|undefined{
+  const column=this.column(p);
+  if(!column)return;
+  const c=column[0];
+  if(c.y!==baseY(this.area,c)||c.kind===LANTERN_KIND)return;
+  if(c.kind!==STAIR_KIND)return c.y+1;
+  const u=p.x-c.x,v=p.z-c.z,depth=[-v,-u,v,u][c.turn??0];
+  return c.y+Math.max(1,Math.min(3,Math.ceil((depth+.5)*3)))/3;
+ }
+ solid(p:Vec){
+  if(!this.cells.length)return false;
+  const col=this.column(p);
+  if(!col)return false;
+  const floor=baseY(this.area,col[0]);
+  return col[0].y===floor?col[0].kind===LANTERN_KIND||!!col[1]&&col[1].y<floor+3:col[0].y<floor+2;
+ }
+ save(){return JSON.stringify({version:1,mined:this.mined,cells:this.cells});}
+}
+export class WorldCraft {
+ fields:Record<Area,Field>;
+ selected=1;turn=0;erase=false;yaw=0;zoom=1;
+ hover:BuildCell|null=null;flash:Flash|null=null;storageError=false;
+ notice='';revision=0;
+ constructor(private storage?:Store){
+  const read=(a:Area)=>new Field(a,storage?.getItem(craftKey(a)));
+  this.fields={forest:read('forest'),desert:read('desert'),cave:read('cave')};
+ }
+ field(g:Game){return this.fields[areaOf(g)];}
+ unlocked(g:Game,kind:number){return kind<firstGem?g.build.unlocked(kind):!!this.fields[craftAreas[kind-firstGem]]?.mined;}
+ begin(g:Game){
+  if(g.mode!=='playing'||g.flying||g.landing||g.player.y>0||g.inDialog||g.song.shot||g.lantern.shot||
+    g.fair.visit||g.dragon.shot||g.chimes.shot||g.lilies.shot||g.trail.shot||g.auriLanding)return false;
+  if(!g.desert&&!g.inCave&&inBuildLot(g.player))return g.enterBuild();
+  g.cancelSword();g.attackTime=0;g.velocity={x:0,z:0};g.walking=false;g.heroSpeed=0;
+  g.mode='craft';this.yaw=g.cameraYaw;this.zoom=1;this.hover=null;this.erase=false;
+  this.notice=this.nearCrystal(g)?'Klepni na zářící krystal!':'Klepni na políčko nebo na kostku.';
+  return true;
+ }
+ finish(g:Game){
+  if(g.mode!=='craft')return;
+  this.hover=null;g.mode='playing';g.wolfPath=[];g.wolfPlanAt=0;
+ }
+ nearCrystal(g:Game){return !this.field(g).mined&&!outside(g,crystalPoint(areaOf(g)));}
+ private record(g:Game){
+  this.revision++;
+  const f=this.field(g);
+  if(this.storage)this.storageError=!this.storage.setItem(craftKey(f.area),f.save());
+ }
+ mine(g:Game){
+  if(g.mode!=='craft'||!this.nearCrystal(g))return false;
+  const f=this.field(g),p=crystalPoint(f.area);
+  f.mined=true;this.selected=crystalOf(f.area);g.build.crystals.add(this.selected);this.erase=false;
+  this.flash={...p,y:baseY(f.area,p),kind:this.selected,at:performance.now(),remove:false};
+  this.notice=pieces[this.selected].name+' září! Teď z něj můžeš stavět všude.';
+  g.soundQueue.emit('gem');this.record(g);return true;
+ }
+ choose(kind:number){this.selected=kind;this.erase=false;this.hover=null;this.notice=pieces[kind].name+' · Klepni na místo.';}
+ allowed(g:Game,p:Vec){
+  if(outside(g,p)||distance(p,g.player)<1.32||distance(p,g.wolf)<1.15||!g.terrainOpen(p)||protectedSite(g,p))return false;
+  if(!this.field(g).mined&&distance(p,crystalPoint(areaOf(g)))<1)return false;
+  if(!g.inCave&&g.enemies.some(e=>e.hp>0&&distance(e,p)<1.25))return false;
+  const plane=surfacePlane({inCave:g.inCave,desert:g.desert},p,false);
+  return Math.hypot(plane.dx,plane.dz)<.85;
+ }
+ candidates(g:Game){
+  const cells:BuildCell[]=[],area=areaOf(g);
+  for(let i=-reach;i<=reach;i++)for(let j=-reach;j<=reach;j++){
+   const p=point(Math.round(g.player.x)+i,Math.round(g.player.z)+j);
+   if(this.allowed(g,p))cells.push({...p,y:baseY(area,p),kind:0});
+  }
+  return cells;
+ }
+ canPlace(g:Game,c:BuildCell){
+  const f=this.field(g);
+  if(g.mode!=='craft'||!valid(f.area,c)||!this.unlocked(g,c.kind)||!this.allowed(g,c)||f.at(c)||f.cells.length>=limit)return false;
+  return c.y===baseY(f.area,c)||directions.some(([x,y,z])=>f.at({...c,x:c.x+x,y:c.y+y,z:c.z+z}));
+ }
+ edit(g:Game,c:BuildCell){
+  const f=this.field(g);
+  if(g.mode!=='craft'||outside(g,c))return false;
+  if(this.erase?!f.at(c):!this.canPlace(g,c)){
+   this.notice=this.erase?'Klepni přímo na svou kostku.':f.cells.length>=limit?'Košík je plný. Zkus gumu.':'Zkus volné políčko nebo vršek kostky.';
+   return false;
+  }
+  f.history.push(f.cells);if(f.history.length>40)f.history.shift();
+  const next=this.erase?connected(f.area,f.cells.filter(k=>cellKey(k)!==cellKey(c))):[...f.cells,{...c}];
+  f.replace(next);this.record(g);this.hover=null;
+  this.flash={...c,at:performance.now(),remove:this.erase};
+  this.notice=this.erase?'Kostka je zpátky v košíku.':c.kind===LANTERN_KIND?'Lucerna ti ukáže cestu zpátky!':'Klepni na vršek nebo bok a stav dál.';
+  g.soundQueue.emit(this.erase?'unbuild':'construct',c.kind);
+  return true;
+ }
+ undo(g:Game){
+  if(g.mode!=='craft')return;
+  const f=this.field(g),prev=f.history.at(-1);
+  if(!prev)return;
+  const changed=prev.find(c=>!f.at(c))??f.cells.find(c=>!prev.includes(c));
+  if(changed&&outside(g,changed)){this.notice='Vrať se k poslední stavbě.';return;}
+  if(prev.some(c=>!f.at(c)&&(distance(c,g.player)<1.32||distance(c,g.wolf)<1.15))){
+   this.notice='Ustup kousek od stavby a zkus to znovu.';return;
+  }
+  f.history.pop();f.replace(prev);this.record(g);this.hover=null;
+  this.notice='Poslední krok je zpátky.';g.soundQueue.emit('unbuild');
+ }
+}

@@ -1,3 +1,4 @@
+import {heroLine} from './characters';
 import {useEffect,useRef,useState} from 'react';
 import type {Game} from './game';
 import {dialogue} from './dialogue';
@@ -31,7 +32,7 @@ export function VoiceGuide({game,enabled,introSound=false,volume=.5,onSpeaking}:
   if(seen.current===id||!riddle&&!intro&&!game.voiceHintId)return;
   const voice=chooseCzechVoice(voices);if(!voice)return;
   seen.current=id;const token=++session.current;window.speechSynthesis.cancel();notify.current(false);
-  const u=new SpeechSynthesisUtterance(spokenText(riddle||(intro?introTitle:game.voiceHint)));u.voice=voice;u.lang='cs-CZ';u.rate=intro?1:.94;u.pitch=1.04;u.volume=Math.min(1,volume*1.4);
+  const u=new SpeechSynthesisUtterance(heroLine(game.character,spokenText(riddle||(intro?introTitle:game.voiceHint))));u.voice=voice;u.lang='cs-CZ';u.rate=intro?1:.94;u.pitch=1.04;u.volume=Math.min(1,volume*1.4);
   const finish=()=>{if(session.current===token)notify.current(false);};u.onstart=()=>{if(session.current===token)notify.current(true);};u.onend=finish;u.onerror=finish;window.speechSynthesis.speak(u);
  },[enabled,dubbed,game,game.mode,game.voiceHintId,riddle,introTitle,introSound,volume,voices]);
  useEffect(()=>()=>{session.current++;if('speechSynthesis' in window)window.speechSynthesis.cancel();notify.current(false);},[]);

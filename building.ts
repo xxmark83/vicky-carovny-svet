@@ -4,10 +4,16 @@ import {SHARED_FRIENDS} from './friends';
 import type {Friends} from './friends';
 export const BUILD_SAVE='vicky-creative-meadow-v1';
 export const BUILD_LOT={x:-37,z:-2,size:18,height:8,limit:600};
+export const crystals=[
+ {name:'Smaragd',color:'#39eac0',icon:'✦',place:'v lese'},
+ {name:'Jantar',color:'#ffad32',icon:'✦',place:'v poušti'},
+ {name:'Ametyst',color:'#bc92ff',icon:'✦',place:'v jeskyni'}
+];
+export const firstGem=15;
 export const BUILD_KINDS=[{name:'Tráva',color:'#80b849',icon:'🌱'},{name:'Dřevo',color:'#bd8d53',icon:'🪵'},{name:'Kámen',color:'#98a9ad',icon:'🪨'},{name:'Růžová',color:'#f29fc4',icon:'💗'},{name:'Květiny',color:'#eac55e',icon:'🌼'},{name:'Hvězda',color:'#f6aad4',icon:'⭐'},{name:'Voda',color:'#5cc3e8',icon:'💧'},{name:'Cihla',color:'#c9684f',icon:'🧱'},{name:'Mráček',color:'#f4f7fb',icon:'☁️'},{name:'Kouzlo',color:'#8d6fd1',icon:'🔮'},{name:'Zlato',color:'#f2c230',icon:'🪙'},{name:'Slunce',color:'#f59a3c',icon:'☀️'},
  {name:'Schody',color:'#b68052',icon:'🪜'},
  {name:'Střecha',color:'#a74e55',icon:'🏠'},
- {name:'Lucerna',color:'#edb858',icon:'🏮'},
+ {name:'Lucerna',color:'#edb858',icon:'🏮'},...crystals,
 ];
 // Friends bring cubes as gifts: the adventure feeds the building, which is where children return.
 export const FRIEND_GIFTS=[{kind:6,friends:1},{kind:7,friends:2},{kind:8,friends:3},{kind:9,friends:5},{kind:10,friends:7}];
@@ -25,11 +31,12 @@ const neighbors=(p:BuildCell)=>[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-
 export function supportedCells(cells:BuildCell[]){const map=new Map(cells.map(c=>[cellKey(c),c])),seen=new Set<string>(),queue=cells.filter(c=>c.y===0);for(const c of queue)seen.add(cellKey(c));for(let i=0;i<queue.length;i++)for(const n of neighbors(queue[i])){const k=cellKey(n);if(!seen.has(k)&&map.has(k)){seen.add(k);queue.push(map.get(k)!);}}return cells.filter(c=>seen.has(cellKey(c)));}
 export function validateBuild(v:unknown):v is BuildSave{if(!v||typeof v!=='object')return false;const s=v as BuildSave;return s.version===1&&Array.isArray(s.cells)&&s.cells.length<=BUILD_LOT.limit&&s.cells.every(validCell)&&new Set(s.cells.map(cellKey)).size===s.cells.length&&supportedCells(s.cells).length===s.cells.length;}
 export class CreativeBuild {
+ crystals=new Set<number>();
  cells:BuildCell[]=[];starUnlocked=false;sunUnlocked=false;friends:Friends=SHARED_FRIENDS;
- unlocked(kind:number){const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?this.starUnlocked:kind===SUN_KIND?this.sunUnlocked:gift?this.friends.size>=gift.friends:kind>=0&&kind<STAR_KIND||kind===LANTERN_KIND||canRotatePiece(kind);}
+ unlocked(kind:number){if(kind>=firstGem)return kind<BUILD_KINDS.length&&this.crystals.has(kind);const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?this.starUnlocked:kind===SUN_KIND?this.sunUnlocked:gift?this.friends.size>=gift.friends:kind>=0&&kind<STAR_KIND||kind===LANTERN_KIND||canRotatePiece(kind);}
  // The next present is shown as a wrapped teaser so the child always sees one reachable goal.
  nextGift(){const g=FRIEND_GIFTS.find(g=>this.friends.size<g.friends);return g?{kind:g.kind,missing:g.friends-this.friends.size}:null;}
- lockedNotice(kind:number){const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?'Hvězdnou kostku najdeš v Auriho pokladu.':kind===SUN_KIND?'Sluneční kostku najdeš v pokladu Zlaté pouště.':gift?`Tuhle kostku ti přinese kamarád. Osvoboď ještě ${gift.friends-this.friends.size}.`:'';}pan={x:0,z:0};inspiration=false;selected=0;turn=0;erase=false;hover:BuildCell|null=null;yaw=0;zoom=1;revision=0;storageError=false;notice='Vyber kostku a klepni na louku.';history:BuildCell[][]=[];
+ lockedNotice(kind:number){if(kind>=firstGem&&kind<BUILD_KINDS.length)return 'Krystal najdeš '+crystals[kind-firstGem].place+'.';const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?'Hvězdnou kostku najdeš v Auriho pokladu.':kind===SUN_KIND?'Sluneční kostku najdeš v pokladu Zlaté pouště.':gift?`Tuhle kostku ti přinese kamarád. Osvoboď ještě ${gift.friends-this.friends.size}.`:'';}pan={x:0,z:0};inspiration=false;selected=0;turn=0;erase=false;hover:BuildCell|null=null;yaw=0;zoom=1;revision=0;storageError=false;notice='Vyber kostku a klepni na louku.';history:BuildCell[][]=[];
  constructor(saved?:unknown){if(validateBuild(saved))this.cells=saved.cells.map(c=>({...c}));}
  selectPiece(kind:number){
   this.selected=kind;

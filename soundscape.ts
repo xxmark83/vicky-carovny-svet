@@ -8,6 +8,8 @@ import {clearApproach} from './perception';
 import {pool} from './crystalBridge';
 
 export function surfaceAt(g:Game,p:Vec=g.player){
+ const piece=g.craft?.field(g).column(p)?.[0];
+ if(piece)return piece.kind===1||piece.kind===12?'wood':piece.kind===0||piece.kind===4?'grass':'stone';
  if(g.inCave)return Math.abs(p.x-pool.x)<pool.halfWidth&&p.z<pool.near&&p.z>pool.far?'wood':'stone';
  if(g.desert)return 'sand';
  if(plankHeight(p)!==undefined)return 'wood';

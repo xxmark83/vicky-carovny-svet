@@ -1,6 +1,6 @@
 // Original layered effects, generated locally. Short transients leave room for narration.
 export type Surface='sand'|'stone'|'wood'|'grass';
-export type SoundKind='step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'howl'|'chime'|'chorus'|'wolf'|'takeoff'|'land'|'peep'|'splash';
+export type SoundKind='construct'|'unbuild'|'step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'howl'|'chime'|'chorus'|'wolf'|'takeoff'|'land'|'peep'|'splash';
 export type SoundEvent={kind:SoundKind;animal?:number;surface?:Surface};
 export type SoundLayer={voice:OscillatorType|'noise';from:number;to:number;at:number;length:number;gain:number;filter?:BiquadFilterType;attack?:number};
 const tone=(from:number,to:number,at:number,length:number,gain:number,voice:OscillatorType='sine'):SoundLayer=>({voice,from,to,at,length,gain});
@@ -47,6 +47,8 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
   return [tone(f*2,f*2.005,0,.99,.085),tone(f*3,f*3,.16,.84,.042),tone(f*4,f*4,.31,.91,.032)];
  }
  const plans:Record<Exclude<SoundKind,'animal'|'step'|'howl'|'chime'|'chorus'>,SoundLayer[]>={
+ construct:[tone(198,72,0,.082,.095,'triangle'),air(1400,320,0,.05,.04),...sparkle([392,523,659].slice((event.animal??0)%2),.04,.054)],
+ unbuild:[tone(626,265,0,.16,.061),tone(335,148,.06,.12,.038,'triangle'),air(1800,390,0,.09,.04)],
  swing:[air(700,3200,0,.16,.19),tone(350,120,.012,.13,.09,'triangle'),tone(1080,620,.045,.16,.045)],
  charged:[air(450,4500,0,.25,.22),tone(180,750,0,.19,.12,'triangle'),tone(880,440,.06,.25,.09),...sparkle([1320,1760],.06,.06).map(n=>({...n,at:n.at+.13}))],
  shot:[tone(420,1500,0,.075,.12,'triangle'),tone(1500,450,.055,.22,.105),air(2400,700,.02,.13,.08),tone(1900,2300,.12,.1,.035)],

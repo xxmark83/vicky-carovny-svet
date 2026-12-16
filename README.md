@@ -1,4 +1,16 @@
-# Vikoušek a kouzelný svět — 3.39.0
+# Vikoušek a kouzelný svět · Beta 1.3 (3.41.0)
+
+## Marek a kouzelné stavění
+
+V nabídce jsou Vikoušek, slepice a Marek. Výběr se pamatuje v prohlížeči a všichni tři sdílejí postup. Marek má vlastní účes, portrét, oblečení, české oslovení a lidskou animaci chůze. Nahrané příběhové hlasy jsou společné.
+
+Na zemi zvol kostku vedle pauzy nebo stiskni **B**. Hra se zastaví a ukáže volná políčka. Vyber díl a klepni na zem, horní nebo boční stěnu. Na mobilu posouvej paletu do stran. Šipky otáčejí kameru, lupy mění vzdálenost. **R** otáčí schody a střechy. Guma vrátí díl i části bez opory, **Z** vrátí poslední úpravu. Zvol Hotovo nebo stiskni **Esc**. Na původní louce se dál otevře dílna s předlohou domečku.
+
+- Smaragd roste vpravo u lesní brány, jantar vlevo na začátku pouště a ametyst vlevo u vstupu do jeskyně. U krystalu otevři stavění a klepni na něj nebo na Těžit. Každý trvale zpřístupní jeden materiál ve všech třech oblastech i na louce. Zvířátka i poklady dál přinášejí další díly.
+- Ze dřeva můžeš položit chodník, z kamenů postavit věž, lucernou označit cestu. Jednu vrstvu postava překročí, vysoké stěny ji zastaví. Na mapě označují zlaté kostky skupiny staveb. Značka jeskyně je u vodopádu.
+- Staví se do sedmi metrů od postavy. Posuň se a znovu otevři stavění, aby šlo pokračovat dál. Každá oblast má vlastní limit 600 dílů, výška je osm pater venku a čtyři v jeskyni. Úkoly, most v jeskyni, obyvatelé a strmé svahy mají chráněná místa. Krajinu nelze rozkopat. Těžba je dobrovolná a k dokončení dobrodružství ji nepotřebuješ.
+- Stavby se ukládají místně do samostatných položek `vikousek-workshop-v1-forest`, `-desert` a `-cave`. Restart příběhu je nemaže. Historie posledních čtyřiceti úprav v každé oblasti platí do zavření hry. Přenesení samostatného HTML do jiného zařízení nepřenáší uložené stavby.
+- WebGL2 na zařízeních s limitem 16 KiB používá pro více než 256 matic atributy. Úprava ve `scripts/instance-limit.mjs` platí i pro přenosný soubor a při změně implementace Three.js vyžaduje kontrolu.
 
 Lesní údolí podle výtvarné předlohy: skutečný výškový svět, pěší výprava k zámku a jednoduchý čarovný let. React 19, TypeScript, react-three-fiber 9, Three.js 0.180, Vite a Vercel.
 
