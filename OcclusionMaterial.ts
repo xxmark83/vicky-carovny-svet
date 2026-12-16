@@ -14,8 +14,9 @@ export function useHeroFadeMaterial(game:Game){
   return m;
  },[hero,active]);
  useFrame((_,dt)=>{
-  active.value=MathUtils.damp(active.value,game.mode==='intro'?0:1,8,dt);
+  active.value=MathUtils.damp(active.value,game.mode==='intro'?0:game.mode==='craft'||game.mode==='building'?2:1,8,dt);
   if(game.mode==='menu')hero.value.set(3.7,2.1,9.5);
+  else if(game.mode==='craft'&&(game.craft.anchor||game.craft.focus))hero.value.set((game.craft.anchor??game.craft.focus)!.x,(game.craft.anchor??game.craft.focus)!.y+1.5,(game.craft.anchor??game.craft.focus)!.z);
   else hero.value.set(game.player.x,game.floor(game.player)+game.player.y+1.2,game.player.z);
  });
  useEffect(()=>()=>material.dispose(),[material]);

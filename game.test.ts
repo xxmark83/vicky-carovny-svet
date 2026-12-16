@@ -235,8 +235,8 @@ import {waterfallRocks} from './landscapeDetails.ts';
 import {animalBodyMotion,animalMaterial} from './animalMotion.ts';
 test('creative cubes snap to a bounded lattice, require support and reject overwrites',()=>{const b=new CreativeBuild();assert.equal(b.place({x:0,y:1,z:0,kind:0}),false);assert.equal(b.place({x:0,y:0,z:0,kind:1}),true);assert.equal(b.place({x:0,y:0,z:0,kind:2}),false);assert.equal(b.place({x:0,y:1,z:0,kind:3}),true);assert.equal(b.place({x:1,y:1,z:0,kind:4}),true);for(const c of [{x:-1,y:0,z:0,kind:1},{x:18,y:0,z:0,kind:1},{x:0,y:8,z:0,kind:1},{x:0,y:0,z:0,kind:9},{x:.1,y:0,z:0,kind:1}])assert.equal(b.place(c),false);assert.equal(b.cells.length,3);});
 test('removing a support returns disconnected cubes and undo restores the whole structure',()=>{const b=new CreativeBuild();for(let y=0;y<3;y++)b.place({x:2,y,z:2,kind:2});b.place({x:3,y:2,z:2,kind:3});b.remove({x:2,y:0,z:2,kind:2});assert.equal(b.cells.length,0);b.undo();assert.equal(b.cells.length,4);assert.ok(validateBuild(b.save()));b.undo();assert.equal(b.cells.length,3);});
-test('creative save roundtrip is independent of story reset and malformed saves cannot create huge meshes',()=>{const b=new CreativeBuild();b.place({x:5,y:0,z:6,kind:4});const g=new Game();g.build=b;g.gems.add(0);const restored=new CreativeBuild(JSON.parse(JSON.stringify(b.save())));assert.deepEqual(restored.save(),b.save());assert.notEqual(BUILD_SAVE,'vicky-forest-save-v1');assert.equal(new Game().build.cells.length,0);assert.equal(b.cells.length,1);for(const data of [null,{version:1,cells:[{x:2,y:3,z:2,kind:0}]},{version:1,cells:[b.cells[0],b.cells[0]]},{version:1,cells:new Array(601).fill(b.cells[0])},{version:2,cells:[]},{version:1,cells:[{x:0,y:NaN,z:0,kind:0}]}]){assert.equal(validateBuild(data),false);assert.equal(new CreativeBuild(data).cells.length,0);}});
-test('creative limit stops growth without losing an existing house or undo',()=>{const b=new CreativeBuild();for(let y=0;y<2;y++)for(let x=0;x<18;x++)for(let z=0;z<18;z++)b.place({x,y,z,kind:1});assert.equal(b.cells.length,BUILD_LOT.limit);assert.ok(validateBuild(b.save()));assert.equal(b.place({x:0,y:2,z:0,kind:1}),false);assert.ok(b.history.length<=50);b.undo();assert.equal(b.cells.length,599);});
+test('creative save roundtrip is independent of story reset and malformed saves cannot create huge meshes',()=>{const b=new CreativeBuild();b.place({x:5,y:0,z:6,kind:4});const g=new Game();g.build=b;g.gems.add(0);const restored=new CreativeBuild(JSON.parse(JSON.stringify(b.save())));assert.deepEqual(restored.save(),b.save());assert.notEqual(BUILD_SAVE,'vicky-forest-save-v1');assert.equal(new Game().build.cells.length,0);assert.equal(b.cells.length,1);for(const data of [null,{version:1,cells:[{x:2,y:3,z:2,kind:0}]},{version:1,cells:[b.cells[0],b.cells[0]]},{version:1,cells:new Array(BUILD_LOT.limit+1).fill(b.cells[0])},{version:2,cells:[]},{version:1,cells:[{x:0,y:NaN,z:0,kind:0}]}]){assert.equal(validateBuild(data),false);assert.equal(new CreativeBuild(data).cells.length,0);}});
+test('creative limit stops growth without losing an existing house or undo',()=>{const b=new CreativeBuild();for(let y=0;y<Math.ceil(BUILD_LOT.limit/324);y++)for(let x=0;x<18;x++)for(let z=0;z<18;z++)b.place({x,y,z,kind:1});assert.equal(b.cells.length,BUILD_LOT.limit);assert.ok(validateBuild(b.save()));assert.equal(b.place({x:0,y:7,z:0,kind:1}),false);assert.ok(b.history.length<=50);b.undo();assert.equal(b.cells.length,BUILD_LOT.limit-1);});
 test('building freezes the adventure and returns Vicky to a free position with progress intact',()=>{const g=new Game();g.mode='playing';Object.assign(g.player,CREATIVE_MEADOW);g.gems.add(0);const before=g.save();assert.ok(g.enterBuild());const frozen=g.save(),health=g.health;for(let i=0;i<100;i++)g.update(.05,{...idle(),attack:true,x:1,jump:true});g.damage();assert.equal(g.mode,'building');assert.deepEqual(g.save(),frozen);assert.equal(g.health,health);g.build.place({x:9,y:0,z:9,kind:1});g.leaveBuild();assert.equal(g.mode,'playing');assert.ok(g.canMove(g.player));assert.equal(g.gems.size,1);assert.equal(g.elapsed,before.elapsed);assert.ok(distance(g.player,CREATIVE_MEADOW)<3);});
 test('meadow is reachable, flat, protected and never required to finish the story',()=>{const g=new Game();g.mode='playing';assert.ok(findRoute(g.player,CREATIVE_MEADOW.gate,p=>g.canMove(p)).length);for(let x=-37;x<-19;x++)for(let z=-2;z<16;z++){assert.equal(groundHeight({x,z}),0);assert.ok(g.canMove({x,z}));}Object.assign(g.player,CREATIVE_MEADOW.gate);assert.equal(g.enterBuild(),true);g.leaveBuild();Object.assign(g.player,{x:0,z:-80});assert.equal(g.enterBuild(),false);assert.equal(g.gems.size,0);assert.equal(g.ready,false);assert.ok(g.crowd.filter(e=>!e.air).every(e=>!meadowSanctuary(e)));Object.assign(g.player,CREATIVE_MEADOW);g.damage();assert.equal(g.health,5);});
 test('menu building restores menu camera and never writes a meadow position into the adventure',()=>{const g=new Game(),before=g.save();assert.ok(g.enterBuild());assert.deepEqual(g.save(),before);g.leaveBuild();assert.equal(g.mode,'menu');assert.deepEqual(g.save(),before);});
@@ -701,7 +701,7 @@ test('quest objects, player, wolf, pools, remote cells and locked parts stay pro
  assert.ok(!c.allowed(g,g.player)&&!c.allowed(g,g.wolf));
  assert.equal(c.canPlace(g,{x:0,z:9,y:0,kind:crystalOf('forest')}),false);
  assert.equal(c.canPlace(g,{x:0,z:9,y:0,kind:5}),false);
- assert.equal(c.allowed(g,{x:10,z:12}),false);
+ assert.equal(c.allowed(g,{x:11,z:12}),false);
  for(const q of [...g.layout.shrines,...g.layout.gems,g.layout.chest]){
   Object.assign(g.player,{x:q.x,z:q.z+3});assert.equal(c.allowed(g,q),false);
  }
@@ -725,4 +725,73 @@ test('the forest crystal also unlocks the original meadow without changing old d
  g.craft.begin(g);assert.ok(g.craft.mine(g));g.craft.finish(g);
  assert.ok(g.build.place(tile));assert.deepEqual(new CreativeBuild(g.build.save()).cells,[tile]);
  assert.equal(g.build.unlocked(crystalOf('desert')),false);
+});
+
+import {design,plans,stroke,type Plan} from './plans.ts';
+import {oreOf,heightLimit,reach} from './worldCraft.ts';
+import {cellKey as key14} from './building.ts';
+
+test('all four plans snap, rotate, keep an open entrance and undo as a single edit',()=>{
+ const center={x:8,y:0,z:8,kind:1};
+ for(const plan of Object.keys(plans) as Plan[])for(let turn=0;turn<4;turn++){
+  const b=new CreativeBuild(),parts=design(plan,center,turn);
+  assert.equal(new Set(parts.map(key14)).size,parts.length);
+  assert.ok(b.stamp(parts),plan);assert.ok(validateBuild(b.save()));
+  assert.equal(b.stamp(parts),false);assert.equal(b.cells.length,parts.length);
+  b.undo();assert.equal(b.cells.length,0);b.redo();assert.deepEqual(b.cells,parts);
+  b.undo();b.place(center);b.redo();assert.deepEqual(b.cells,[center]);
+ }
+});
+test('mining progress survives reloading and unlocks all three new materials across areas',()=>{
+ const data=new Map<string,string>(),store={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);return true;}};
+ const craft=new WorldCraft(store);
+ for(const a of craftAreas){
+  const g=new Game(undefined,a==='desert'?'desert':'forest');g.startAdventure();g.craft=craft;
+  if(a==='cave'){g.inCave=true;Object.assign(g.player,CAVE.spawn);}
+  assert.ok(!craft.chip(g));assert.ok(craft.begin(g));assert.ok(craft.chip(g));assert.ok(craft.chip(g));
+  assert.equal(new WorldCraft(store).fields[a].chips,2);assert.ok(!craft.unlocked(g,oreOf(a)));
+  assert.ok(craft.chip(g));assert.ok(!craft.chip(g));assert.ok(g.build.unlocked(oreOf(a)));
+ }
+ const loaded=new WorldCraft(store);
+ for(const a of craftAreas)assert.ok(loaded.unlocked(new Game(),oreOf(a)));
+ assert.equal(new Field('cave',JSON.stringify({version:1,chips:123,cells:[]})).chips,0);
+});
+test('plans avoid objectives, fit in both worlds and allow the hero to enter the cottage',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.startAdventure();const c=g.craft;c.begin(g);
+  c.selectPlan(g,'cottage');const center=c.anchor!;
+  assert.ok(c.validPreview);assert.equal(c.preview.length,58);assert.equal(c.field(g).cells.length,0);
+  assert.ok(c.commit(g));assert.ok(g.canMove(center));assert.ok(g.canMove({...center,z:center.z+1}));assert.ok(!g.canMove({...center,x:center.x+2}));
+  c.undo(g);assert.equal(c.field(g).cells.length,0);c.undo(g,true);assert.equal(c.field(g).cells.length,58);
+  const restored=new Field(level,c.field(g).save());assert.deepEqual(restored.cells,c.field(g).cells);
+  c.selectPlan(g,'tower');c.showPlan(g,{x:0,z:12,kind:1,y:0});assert.ok(!c.commit(g));assert.equal(c.field(g).cells.length,58);
+ }
+});
+test('drag tools have atomic undo and never partially paint through protected positions',()=>{
+ const g=new Game();g.startAdventure();const c=g.craft;c.begin(g);const a={x:0,z:9,y:0,kind:1};
+ c.resetTool('line');c.trace(g,a,{...a,z:6});assert.equal(c.preview.length,4);assert.ok(c.commit(g));
+ c.undo(g);assert.equal(c.field(g).cells.length,0);
+ c.resetTool('floor');c.trace(g,a,{...a,x:1,z:7});assert.equal(c.preview.length,6);
+ assert.ok(c.commit(g));assert.equal(c.field(g).cells.length,6);
+ c.undo(g);c.resetTool('floor');c.trace(g,a,{...a,z:12,x:1});assert.ok(!c.commit(g));assert.equal(c.field(g).cells.length,0);
+ assert.equal(stroke(a,{...a,x:99},'floor').length,0);
+ c.cut=1;assert.ok(!c.fits(g,[a,{...a,y:1}]));
+ assert.equal(reach,10);assert.equal(heightLimit('forest'),12);assert.equal(heightLimit('cave'),4);
+});
+test('legacy saves and all 1800 connected pieces are kept with the new limits',()=>{
+ const legacy={version:1,mined:true,cells:[{x:0,z:9,y:0,kind:2}]};
+ const f=new Field('forest',JSON.stringify(legacy));assert.equal(f.chips,0);assert.equal(f.mined,true);
+ const cells=[];for(let i=0;i<1800;i++){
+  const p={x:(i%15)-7,z:Math.floor(i/15)%10+1};
+  cells.push({...p,y:baseY('forest',p)+Math.floor(i/150),kind:1});
+ }
+ assert.equal(new Field('forest',JSON.stringify({...legacy,cells})).cells.length,1800);
+});
+test('steps reach the second storey from below but a tall column still blocks entry from the side',()=>{
+ const g=new Game();g.startAdventure();const f=g.craft.field(g);
+ f.replace([{x:0,z:9,y:0,kind:STAIR_KIND},{x:0,z:8,y:0,kind:2},{x:0,z:8,y:1,kind:STAIR_KIND}]);
+ assert.ok(f.canStep({x:0,z:8.55},{x:0,z:8.4}));
+ assert.ok(!f.canStep({x:1,z:8},{x:.49,z:8}));
+ Object.assign(g.player,{x:0,z:8.55});g.move(g.player,0,-.2);assert.ok(Math.abs(g.player.z-8.35)<1e-6);
+ assert.ok(g.standing(g.player)>1);
 });

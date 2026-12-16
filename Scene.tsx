@@ -171,15 +171,16 @@ function Simulation({game,input}:{game:Game;input:React.RefObject<Input>}){
  },-4);
  return null;
 }
-const forestSky=new THREE.Color('#a9d8ff'),moonSky=new THREE.Color('#818dfb');
+const forestSky=new THREE.Color('#aedaff'),moonSky=new THREE.Color('#818dfb');
 const moonKey=new THREE.Color('#90baff'),moonBounce=new THREE.Color('#685d95');
 function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:boolean;low:boolean}){
  const alignShadow=useMemo(shadowRig,[]);
+ const lastShadow=useRef({revision:-1,cut:-1,yaw:NaN,focus:null as unknown,light:null as THREE.DirectionalLight|null});
  const {camera,scene,gl}=useThree();const previous=useRef({game,mode:game.mode,cave:game.inCave});const sun=useRef<THREE.DirectionalLight>(null),ambient=useRef<THREE.AmbientLight>(null),hemi=useRef<THREE.HemisphereLight>(null),sky=useMemo(()=>new THREE.Color(),[]);const look=useMemo(()=>new THREE.Vector3(-1,1.8,7),[]),desiredLook=useMemo(()=>new THREE.Vector3(),[]),pos=useMemo(()=>new THREE.Vector3(),[]);
  useEffect(()=>{scene.fog=new THREE.Fog('#bad5d1',38,115);return ()=>{scene.fog=null;};},[scene]);
  useFrame((_,dt)=>{const mobile=window.innerWidth<700;const portrait=window.innerWidth/window.innerHeight<.9;
  if(game.mode==='intro'){const shot=introCameraAt(game.introTime,game.level);pos.set(...shot.position);desiredLook.set(...shot.look);}
- else if(game.mode==='building'){const a=game.build.yaw,zoom=game.build.zoom;pos.set(-28+game.build.pan.x+Math.sin(a)*22*zoom,(portrait?30:24)*zoom,7+game.build.pan.z+Math.cos(a)*(portrait?29:23)*zoom);desiredLook.set(-28+game.build.pan.x,0,7+game.build.pan.z);}
+ else if(game.mode==='building'){const a=game.build.yaw,zoom=game.build.zoom*(portrait?.93:.79);pos.set(-28+game.build.pan.x+Math.sin(a)*22*zoom,(portrait?30:24)*zoom,7+game.build.pan.z+Math.cos(a)*(portrait?29:23)*zoom);desiredLook.set(-28+game.build.pan.x,0,7+game.build.pan.z);}
  else if(game.mode==='menu'){if(portrait){pos.set(-1.4,4,22.9);desiredLook.set(.03,-1.42,9.5);}else{pos.set(-1.4,4,20.2);desiredLook.set(-1.4-Math.min(5.2,window.innerWidth/window.innerHeight*1.65),1.2,9.5);}}
  else if(game.inCave){const a=game.cameraYaw;pos.set(THREE.MathUtils.clamp(game.player.x+Math.sin(a)*5,10,24),3.8,THREE.MathUtils.clamp(game.player.z+Math.cos(a)*5,-61,-44));desiredLook.set(game.player.x-Math.sin(a)*1.5,1.4,game.player.z-Math.cos(a)*1.5);}
  else if(game.mode==='won'){const CHEST=game.layout.chest;const u=calm?.65:THREE.MathUtils.smoothstep(game.portalTime,0,6.6);
@@ -234,9 +235,11 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   }
  }
  if(game.mode==='craft'){
-  const a=game.craft.yaw,z=game.craft.zoom*(portrait?1.18:1),p=game.player,h=game.floor(p);
+  const kit=game.craft,a=kit.yaw,preview=kit.tool==='plan'?kit.anchor:null;
+  const focus=preview??kit.focus,p=focus??game.player,z=kit.zoom*(portrait?1.18:1),h=game.floor(p)+
+    (kit.cut?Math.max(0,kit.cut-2):focus?(kit.plan==='cottage'||kit.plan==='tower'?1.85:.55):Math.max(0,game.standing(p)-game.floor(p)));
   pos.set(p.x+Math.sin(a)*8.6*z,h+10.8*z,p.z+Math.cos(a)*8.6*z);
-  desiredLook.set(p.x-Math.sin(a)*1.25,h+.6,p.z-Math.cos(a)*1.25);
+  desiredLook.set(p.x-Math.sin(a)*(focus?0:1.25),h+.6,p.z-Math.cos(a)*(focus?0:1.25));
  }
  const scenic=game.desert||game.inCave?0:Math.max(Math.max(0,1-distance(game.player,CASTLE)/100),...CASCADES.map(p=>Math.max(0,1-distance(game.player,p)/85)));
  if(camera instanceof THREE.PerspectiveCamera){camera.fov=THREE.MathUtils.damp(camera.fov,game.mode==='intro'?58:game.flying?64:portrait?59:52+scenic*10+Math.min(2,game.heroSpeed*.55),3,dt);camera.far=1050;camera.updateProjectionMatrix();}
@@ -247,7 +250,7 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  camera.updateMatrixWorld();
  // 3.18.0: the desert has its own sunset and night, and a gust of sand warms and thickens the haze.
  const weather=weatherForWorld(game),night=game.inCave?0:skyGradient(weather).night,sand=sandForWorld(game);sky.set(game.desert?desertSky(weather.daylight):weather.sky).lerp(new THREE.Color('#9cabb8'),weather.overcast*(game.desert?.3:.58)).lerp(new THREE.Color('#3a4580'),night*.6).lerp(new THREE.Color('#ecc994'),sand*(game.flying||game.landing?.2:.45));if(scene.background instanceof THREE.Color)scene.background.lerp(game.inCave?new THREE.Color('#253844'):sky,Math.min(1,dt*1.5));if(scene.fog instanceof THREE.Fog)scene.fog.color.lerp(game.inCave?new THREE.Color('#253844'):sky,Math.min(1,dt));
- const exposure=game.inCave?1.32:game.desert?.96+night*.22:1.04+night*.22+weather.overcast*.07;
+ const exposure=game.inCave?1.37:game.desert?1.02+night*.22:1.10+night*.22+weather.overcast*.07;
  gl.toneMappingExposure=THREE.MathUtils.damp(gl.toneMappingExposure,exposure,2,Math.min(dt,.1));
  if(ambient.current)ambient.current.intensity=game.inCave?.33:(game.desert?.15:.21)+weather.overcast*.17;
  if(hemi.current){
@@ -255,7 +258,20 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   hemi.current.color.set(game.inCave?'#9eeaff':night>.5?'#9096ff':'#b9dcff');
   hemi.current.groundColor.set(game.desert?'#e59e61':game.inCave?'#967cac':'#b59981');
  }
- if(sun.current){sun.current.intensity=(game.inCave?.2:weather.intensity)*(1-night*.32);sun.current.color.set(weather.sun).lerp(new THREE.Color('#ffcd98'),.35).lerp(new THREE.Color('#b9c8ff'),night*.65);const p=game.mode==='intro'?{x:desiredLook.x,z:desiredLook.z}:game.player,h=game.mode==='intro'?game.floor(p):game.floor(game.player);const span=game.flying?70:game.mode==='intro'?65:low?25:29;
+ if(sun.current){
+  // The adventure is frozen while building. Redraw sunlight for geometry
+  // changes and viewpoint cuts, not for blinking gems or cursor movement.
+  const kit=game.craft,last=lastShadow.current,shadow=sun.current.shadow;
+  const freeze=game.mode==='craft';
+  const yaw=Math.round(kit.yaw*10);
+  if(freeze){
+   if(shadow.autoUpdate||last.light!==sun.current||last.revision!==kit.revision||last.cut!==kit.cut||last.yaw!==yaw||last.focus!==(kit.anchor??kit.focus)){
+    shadow.needsUpdate=true;
+    last.revision=kit.revision;last.cut=kit.cut;last.yaw=yaw;last.focus=kit.anchor??kit.focus;last.light=sun.current;
+   }
+  }
+  shadow.autoUpdate=!freeze;
+  sun.current.intensity=(game.inCave?.2:weather.intensity)*(1-night*.32);sun.current.color.set(weather.sun).lerp(new THREE.Color('#ffcd98'),.35).lerp(new THREE.Color('#b9c8ff'),night*.65);const p=game.mode==='intro'?{x:desiredLook.x,z:desiredLook.z}:game.player,h=game.mode==='intro'?game.floor(p):game.floor(game.player);const span=game.flying?70:game.mode==='intro'?65:low?25:29;
   alignShadow(sun.current,p,h,weather,span,shadowSize);
   if(game.desert){
    sun.current.shadow.radius*=1+night*.49+sand*.7;

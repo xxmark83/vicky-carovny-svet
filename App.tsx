@@ -12,7 +12,7 @@ import type {Difficulty} from './controls';
 import {getEngine,engines} from './engineMode';
 import {profileKeys,profiles,savedProfile} from './graphics';
 import {FIRST_OASIS} from './desert';
-import {WorldCraft,craftAreas,crystalOf} from './worldCraft';
+import {WorldCraft,craftAreas,crystalOf,oreOf,mineSteps} from './worldCraft';
 import {CraftHUD} from './CraftHUD';
 import {MarekPortrait} from './Marek';
 import {characterKind,CHARACTER_SAVE,heroLine,vocative,team} from './characters';
@@ -130,7 +130,7 @@ export default function App(){
  const [character,setCharacter]=useState(()=>{try{return characterKind(localStorage.getItem(CHARACTER_SAVE));}catch{return characterKind(null);}});
  useEffect(()=>{try{localStorage.setItem(CHARACTER_SAVE,character);}catch{}},[character]);
  const [craft]=useState(()=>new WorldCraft(localStorage));
- const [build]=useState(()=>{try{const b=new CreativeBuild(JSON.parse(localStorage.getItem(BUILD_SAVE)||'null'));for(const a of craftAreas)if(craft.fields[a].mined)b.crystals.add(crystalOf(a));b.starUnlocked=localStorage.getItem(REWARD_SAVE)==='yes'||b.cells.some(c=>c.kind===5);b.sunUnlocked=localStorage.getItem(DESERT_REWARD_SAVE)==='yes'||b.cells.some(c=>c.kind===11);return b;}catch{return new CreativeBuild();}});
+ const [build]=useState(()=>{try{const b=new CreativeBuild(JSON.parse(localStorage.getItem(BUILD_SAVE)||'null'));for(const a of craftAreas){if(craft.fields[a].mined)b.crystals.add(crystalOf(a));if(craft.fields[a].chips===mineSteps)b.crystals.add(oreOf(a));}b.starUnlocked=localStorage.getItem(REWARD_SAVE)==='yes'||b.cells.some(c=>c.kind===5);b.sunUnlocked=localStorage.getItem(DESERT_REWARD_SAVE)==='yes'||b.cells.some(c=>c.kind===11);return b;}catch{return new CreativeBuild();}});
  useEffect(()=>{let revision=build.revision,rewardStored=false;const save=()=>{let failed=false;if(build.starUnlocked&&!rewardStored){try{rewardStored=localStorage.setItem(REWARD_SAVE,'yes');failed=!rewardStored;}catch{failed=true;}}if(revision===build.revision&&!build.storageError){build.storageError=failed;return;}try{const stored=localStorage.setItem(BUILD_SAVE,JSON.stringify(build.save()));revision=build.revision;build.storageError=failed||!stored;}catch{build.storageError=true;}};const timer=setInterval(save,500);window.addEventListener('pagehide',save);const hidden=()=>{if(document.hidden)save();};document.addEventListener('visibilitychange',hidden);return()=>{save();clearInterval(timer);window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hidden);};},[build]);
  const [friends]=useState(()=>{try{SHARED_FRIENDS.load(JSON.parse(localStorage.getItem(FRIENDS_SAVE)||'null'));}catch{}return SHARED_FRIENDS;});const [album,setAlbum]=useState(false);
  useEffect(()=>{let revision=friends.revision;const save=()=>{if(revision===friends.revision)return;try{localStorage.setItem(FRIENDS_SAVE,JSON.stringify(friends.save()));revision=friends.revision;}catch{}};const timer=setInterval(save,500);window.addEventListener('pagehide',save);const hidden=()=>{if(document.hidden)save();};document.addEventListener('visibilitychange',hidden);return()=>{save();clearInterval(timer);window.removeEventListener('pagehide',save);document.removeEventListener('visibilitychange',hidden);};},[friends]);
@@ -146,7 +146,7 @@ export default function App(){
  useEffect(()=>{sounds.current.voice=voice;},[voice]);const [toast,setToast]=useState('');const [autoQuality,setAutoQuality]=useState(false);const onSlow=useCallback(()=>{setProfile(p=>profileKeys[Math.max(0,profileKeys.indexOf(p)-1)]);setAutoQuality(true);},[]);const viewDrag=useRef<{id:number;x:number;y:number;dragged:boolean;mouse:boolean;started:number;fired:boolean}|null>(null);const onReady=useCallback((renderer:string)=>{setReadyLevel(game.level);setBackend(renderer);},[game.level]);const onError=useCallback(()=>{setError(true);game.mode='paused';},[game]);
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · Beta 1.3 · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · Beta 1.4 · ${game.info.title}`;},[game.level]);
  game.character=character;
  game.craft=craft;
  const line=(s:string)=>heroLine(character,s);
@@ -165,7 +165,7 @@ export default function App(){
   paused=game.mode==='paused';
   const drag=viewDrag.current;if(game.mode==='playing'&&drag?.mouse&&!drag.dragged&&!drag.fired&&performance.now()-drag.started>180){drag.fired=true;input.current.attack=true;input.current.attackTap=true;}refresh();},120);return ()=>clearInterval(timer);},[game]);
  // Audio runs on animation frames, independently of the slower text HUD refresh.
- useEffect(()=>{let frame=0;const update=()=>{sounds.current.tick(game);const events=game.soundQueue.drain();if(!document.hidden&&game.mode==='playing')buzz(events);if(!document.hidden&&['playing','won','craft'].includes(game.mode))sounds.current.playEvents(events);frame=requestAnimationFrame(update);};frame=requestAnimationFrame(update);return()=>{cancelAnimationFrame(frame);game.soundQueue.clear();};},[game]);
+ useEffect(()=>{let frame=0;const update=()=>{sounds.current.tick(game);const events=game.soundQueue.drain();if(!document.hidden&&game.mode==='playing')buzz(events);if(!document.hidden&&['playing','won','craft','building'].includes(game.mode))sounds.current.playEvents(events);frame=requestAnimationFrame(update);};frame=requestAnimationFrame(update);return()=>{cancelAnimationFrame(frame);game.soundQueue.clear();};},[game]);
  useEffect(()=>{const save=()=>{if(game.mode==='craft'||game.mode==='playing'||game.mode==='paused'||game.mode==='lost'||game.mode==='building'&&game.buildReturn?.mode==='playing'){try{localStorage.setItem(storySaveKey(game.level),JSON.stringify(game.save()));}catch{}}if(game.mode==='won'){try{localStorage.removeItem(storySaveKey(game.level));if(game.desert)localStorage.setItem(DESERT_REWARD_SAVE,'yes');}catch{}}};const timer=setInterval(save,2500);const hidden=()=>{if(document.hidden&&game.mode==='playing'){game.cancelSword();game.mode='paused';input.current={...EMPTY};save();refresh();}};document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',save);return ()=>{clearInterval(timer);save();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',save);};},[game]);
  useEffect(()=>{const keys=new Set<string>();const apply=()=>{input.current.x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));input.current.z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));input.current.rise=keys.has('Space');input.current.fall=keys.has('ShiftLeft')||keys.has('ShiftRight');input.current.turn=Number(keys.has('KeyC'))-Number(keys.has('KeyQ'));input.current.tilt=Number(keys.has('KeyT'))-Number(keys.has('KeyG'));};const down=(e:KeyboardEvent)=>{
   if(e.code==='KeyB'&&!e.repeat&&!game.inDialog&&['playing','craft'].includes(game.mode)){
@@ -173,8 +173,8 @@ export default function App(){
   }
   if(game.mode==='craft'){
    if(!e.repeat&&e.code==='Escape')toggleCraft();
-   if(!e.repeat&&e.code==='KeyZ'){game.craft.undo(game);refresh();}
-   if(!e.repeat&&e.code==='KeyR'){game.craft.turn=(game.craft.turn+1)%4;refresh();}
+   if(!e.repeat&&(e.code==='KeyZ'||e.code==='KeyY')){e.preventDefault();game.craft.undo(game,e.code==='KeyY'||e.shiftKey);refresh();}
+   if(!e.repeat&&e.code==='KeyR'){game.craft.rotate(game);refresh();}
    return;
   }
   if(game.inDialog){
@@ -237,7 +237,7 @@ export default function App(){
   <section className="intro-content">
    <StoryTitle/>
    <div className="story-notes">
-    <span className="eyebrow">{game.desert?'AURI A SLUNEČNÍ SRDCE · LEVEL 2':'AURI A TŘI SVĚTLA · LEVEL 1'} · Beta 1.3</span>
+    <span className="eyebrow">{game.desert?'AURI A SLUNEČNÍ SRDCE · LEVEL 2':'AURI A TŘI SVĚTLA · LEVEL 1'} · Beta 1.4</span>
     <p className="intro-copy">{line(game.desert?'Auri nás vede do Zlaté pouště. Oázy ztratily vodu! Vikoušek a její vlk osvobodí kamarády a najdou Sluneční srdce.':'Drak Auri ztrácí své kouzelné světlo. Vikoušek a její vlk ho mohou zachránit. Pojď s námi rozzářit Kouzelný les!')}</p>
     <div className="intro-goals"><span><Gem/> 10 diamantů</span><span><Sparkles/> {game.desert?'3 oázy':'3 svatyně'}</span><span><Gift/> 1 velký poklad</span></div>
    </div>

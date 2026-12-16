@@ -21,7 +21,7 @@ export function AdaptiveQuality({game,profile,onSlow,engine}:{game:Game;engine:E
   setDpr(max);
  },[max,profile,setDpr,engine]);
  useFrame(({viewport},dt)=>{
-  if(!canAdapt(engine)||document.hidden||game.inDialog||game.mode!=='playing'||profile==='cinematic')return;
+  if(!canAdapt(engine)||document.hidden||game.inDialog||!['playing','craft','building'].includes(game.mode)||profile==='cinematic')return;
   // Do not resize a frame buffer during a short cinematic close-up.
   if(game.dragon.shot||game.chimes.shot||game.trail.shot||game.lilies.shot||game.fair.visit)return;
   const ratio=budget.current.sample(dt,viewport.dpr,max,profile);

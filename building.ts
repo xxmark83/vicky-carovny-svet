@@ -3,22 +3,30 @@ import type {Vec} from './map';
 import {SHARED_FRIENDS} from './friends';
 import type {Friends} from './friends';
 export const BUILD_SAVE='vicky-creative-meadow-v1';
-export const BUILD_LOT={x:-37,z:-2,size:18,height:8,limit:600};
+export const BUILD_LOT={x:-37,z:-2,size:18,height:12,limit:1800};
 export const crystals=[
  {name:'Smaragd',color:'#39eac0',icon:'✦',place:'v lese'},
  {name:'Jantar',color:'#ffad32',icon:'✦',place:'v poušti'},
  {name:'Ametyst',color:'#bc92ff',icon:'✦',place:'v jeskyni'}
 ];
-export const firstGem=15;
+export const firstGem=15,WINDOW=18,FENCE=19,BEAM=20,PLANTER=21,firstOre=22;
+export const isGem=(kind:number)=>kind>=firstGem&&kind<WINDOW;
+export const orePieces=[
+ {name:'Jadeit',color:'#208b78',icon:'🌿',place:'v lese'},
+ {name:'Mozaika',color:'#249ec9',icon:'🔷',place:'v poušti'},
+ {name:'Hvězdné sklo',color:'#8764d3',icon:'✨',place:'v jeskyni'}
+];
 export const BUILD_KINDS=[{name:'Tráva',color:'#80b849',icon:'🌱'},{name:'Dřevo',color:'#bd8d53',icon:'🪵'},{name:'Kámen',color:'#98a9ad',icon:'🪨'},{name:'Růžová',color:'#f29fc4',icon:'💗'},{name:'Květiny',color:'#eac55e',icon:'🌼'},{name:'Hvězda',color:'#f6aad4',icon:'⭐'},{name:'Voda',color:'#5cc3e8',icon:'💧'},{name:'Cihla',color:'#c9684f',icon:'🧱'},{name:'Mráček',color:'#f4f7fb',icon:'☁️'},{name:'Kouzlo',color:'#8d6fd1',icon:'🔮'},{name:'Zlato',color:'#f2c230',icon:'🪙'},{name:'Slunce',color:'#f59a3c',icon:'☀️'},
  {name:'Schody',color:'#b68052',icon:'🪜'},
  {name:'Střecha',color:'#a74e55',icon:'🏠'},
  {name:'Lucerna',color:'#edb858',icon:'🏮'},...crystals,
+ {name:'Okno',color:'#78d9e5',icon:'🪟'},{name:'Plot',color:'#d9a367',icon:'🚧'},
+ {name:'Trám',color:'#91603e',icon:'🪵'},{name:'Truhlík',color:'#dc7b61',icon:'🌷'},...orePieces,
 ];
 // Friends bring cubes as gifts: the adventure feeds the building, which is where children return.
 export const FRIEND_GIFTS=[{kind:6,friends:1},{kind:7,friends:2},{kind:8,friends:3},{kind:9,friends:5},{kind:10,friends:7}];
 export const STAR_KIND=5,SUN_KIND=11,STAIR_KIND=12,ROOF_KIND=13,LANTERN_KIND=14;
-export const canRotatePiece=(kind:number)=>kind===STAIR_KIND||kind===ROOF_KIND;
+export const canRotatePiece=(kind:number)=>kind===STAIR_KIND||kind===ROOF_KIND||kind===FENCE||kind===WINDOW||kind===PLANTER;
 export const giftAt=(friends:number)=>FRIEND_GIFTS.find(g=>g.friends===friends)?.kind??-1;
 export type BuildCell={x:number;y:number;z:number;kind:number;turn?:number};
 export type BuildSave={version:1;cells:BuildCell[]};
@@ -33,16 +41,34 @@ export function validateBuild(v:unknown):v is BuildSave{if(!v||typeof v!=='objec
 export class CreativeBuild {
  crystals=new Set<number>();
  cells:BuildCell[]=[];starUnlocked=false;sunUnlocked=false;friends:Friends=SHARED_FRIENDS;
- unlocked(kind:number){if(kind>=firstGem)return kind<BUILD_KINDS.length&&this.crystals.has(kind);const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?this.starUnlocked:kind===SUN_KIND?this.sunUnlocked:gift?this.friends.size>=gift.friends:kind>=0&&kind<STAR_KIND||kind===LANTERN_KIND||canRotatePiece(kind);}
+ unlocked(kind:number){if(kind>=WINDOW&&kind<firstOre)return true;if(kind>=firstGem)return kind<BUILD_KINDS.length&&this.crystals.has(kind);const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?this.starUnlocked:kind===SUN_KIND?this.sunUnlocked:gift?this.friends.size>=gift.friends:kind>=0&&kind<STAR_KIND||kind===LANTERN_KIND||canRotatePiece(kind);}
  // The next present is shown as a wrapped teaser so the child always sees one reachable goal.
  nextGift(){const g=FRIEND_GIFTS.find(g=>this.friends.size<g.friends);return g?{kind:g.kind,missing:g.friends-this.friends.size}:null;}
- lockedNotice(kind:number){if(kind>=firstGem&&kind<BUILD_KINDS.length)return 'Krystal najdeš '+crystals[kind-firstGem].place+'.';const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?'Hvězdnou kostku najdeš v Auriho pokladu.':kind===SUN_KIND?'Sluneční kostku najdeš v pokladu Zlaté pouště.':gift?`Tuhle kostku ti přinese kamarád. Osvoboď ještě ${gift.friends-this.friends.size}.`:'';}pan={x:0,z:0};inspiration=false;selected=0;turn=0;erase=false;hover:BuildCell|null=null;yaw=0;zoom=1;revision=0;storageError=false;notice='Vyber kostku a klepni na louku.';history:BuildCell[][]=[];
+ lockedNotice(kind:number){if(kind>=firstOre&&kind<BUILD_KINDS.length)return 'Vzácný kámen najdeš '+orePieces[kind-firstOre].place+'.';if(isGem(kind))return 'Krystal najdeš '+crystals[kind-firstGem].place+'.';const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?'Hvězdnou kostku najdeš v Auriho pokladu.':kind===SUN_KIND?'Sluneční kostku najdeš v pokladu Zlaté pouště.':gift?`Tuhle kostku ti přinese kamarád. Osvoboď ještě ${gift.friends-this.friends.size}.`:'';}pan={x:0,z:0};inspiration=false;selected=0;turn=0;erase=false;hover:BuildCell|null=null;yaw=0;zoom=1;revision=0;storageError=false;notice='Vyber kostku a klepni na louku.';history:BuildCell[][]=[];future:BuildCell[][]=[];
+ brush:'block'|'line'|'floor'='block';origin:BuildCell|null=null;
+ planCenter:BuildCell={x:9,y:0,z:9,kind:0};
+ preview:BuildCell[]=[];plan:import('./plans').Plan|null=null;
+ canStamp(cells:BuildCell[]){
+  if(!cells.length||this.cells.length+cells.length>BUILD_LOT.limit)return false;
+  const occupied=new Set(this.cells.map(cellKey));
+  return cells.every(c=>this.unlocked(c.kind)&&validCell(c)&&!occupied.has(cellKey(c)))
+   &&cells.some(c=>c.y===0||neighbors(c).some(n=>occupied.has(cellKey(n))));
+ }
+ stamp(cells:BuildCell[]){
+  const next=[...this.cells,...cells];
+  if(!cells.length||cells.some(c=>!this.unlocked(c.kind))||!validateBuild({version:1,cells:next})){
+   this.notice='Zkus volný kousek louky.';return false;
+  }
+  this.remember();this.cells=next;this.revision++;this.preview=[];this.plan=null;
+  this.notice='Hotovo! Teď můžeš stavbu ozdobit.';return true;
+ }
+ redo(){const next=this.future.pop();if(!next)return;this.history.push(this.cells);this.cells=next;this.revision++;this.notice='Stavba je zpátky.';}
  constructor(saved?:unknown){if(validateBuild(saved))this.cells=saved.cells.map(c=>({...c}));}
  selectPiece(kind:number){
-  this.selected=kind;
+  this.plan=null;this.origin=null;this.preview=[];this.selected=kind;
   this.erase=false;
   this.hover=null;
-  this.notice=canRotatePiece(kind)?'Otoč díl podle potřeby a klepni na jeho místo.':'Klepni na louku nebo na bok dílu.';
+  this.notice=this.brush!=='block'?'Táhni po louce a pusť.':canRotatePiece(kind)?'Otoč díl podle potřeby a klepni na jeho místo.':'Klepni na louku nebo na bok dílu.';
  }
  rotatePiece(){
   if(this.erase||!canRotatePiece(this.selected))return;
@@ -53,12 +79,12 @@ export class CreativeBuild {
  panBy(dx:number,dz:number){this.pan.x=Math.max(-7,Math.min(7,this.pan.x+dx));this.pan.z=Math.max(-7,Math.min(7,this.pan.z+dz));this.hover=null;}
  resetView(){this.pan={x:0,z:0};this.yaw=0;this.zoom=1;this.hover=null;}
  save():BuildSave{return {version:1,cells:this.cells.map(c=>({...c}))};}
- at(p:Pick<BuildCell,'x'|'y'|'z'>){return this.cells.find(c=>cellKey(c)===cellKey(p));}
+ at(p:Pick<BuildCell,'x'|'y'|'z'>){return this.cells.find(c=>c.x===p.x&&c.y===p.y&&c.z===p.z);}
  canPlace(p:BuildCell){return validCell(p)&&this.unlocked(p.kind)&&this.cells.length<BUILD_LOT.limit&&!this.at(p)&&(p.y===0||neighbors(p).some(n=>this.at(n)));}
- private remember(){this.history.push(this.cells.map(c=>({...c})));if(this.history.length>50)this.history.shift();}
+ private remember(){this.future=[];this.history.push(this.cells);if(this.history.length>50)this.history.shift();}
  place(p:BuildCell){if(!this.canPlace(p)){this.notice=validCell(p)&&!this.unlocked(p.kind)?this.lockedNotice(p.kind):this.cells.length>=BUILD_LOT.limit?'Košík je plný. Zkus gumu nebo krok zpátky.':p.y>=BUILD_LOT.height?'Věž už dosáhla na obláčky. Stav vedle.':p.x<0||p.z<0||p.x>=18||p.z>=18?'Stavíme jen na zelené louce.':this.at(p)?'Tady už kostka stojí. Klepni na její vršek.':'Kostka potřebuje volné místo a oporu.';return false;}this.remember();this.cells=[...this.cells,{...p}];this.revision++;this.notice='Šikovné ruce, Vikoušku!';return true;}
  remove(p:BuildCell){if(!this.at(p))return false;this.remember();const left=this.cells.filter(c=>cellKey(c)!==cellKey(p));this.cells=supportedCells(left);this.revision++;this.notice=this.cells.length<left.length?'Kostky bez opory se vrátily do košíku.':'Kostka je zpátky v košíku.';return true;}
- undo(){const last=this.history.pop();if(!last)return;this.cells=last;this.revision++;this.notice='Poslední krok je zpátky.';}
+ undo(){const last=this.history.pop();if(!last)return;this.future.push(this.cells);this.cells=last;this.revision++;this.notice='Poslední krok je zpátky.';}
  blocksColumn(p:Vec){if(!inBuildLot(p,.4))return false;return this.cells.some(c=>Math.abs(p.x-(BUILD_LOT.x+c.x+.5))<1&&Math.abs(p.z-(BUILD_LOT.z+c.z+.5))<1);}
  blocksWalking(p:Vec){if(!inBuildLot(p,.4))return false;return this.cells.some(c=>c.y<2&&Math.abs(p.x-(BUILD_LOT.x+c.x+.5))<.85&&Math.abs(p.z-(BUILD_LOT.z+c.z+.5))<.85);}
 }

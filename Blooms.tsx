@@ -26,14 +26,14 @@ const Cell=memo(function Cell({blooms,geometry,material,meshRef}:{blooms:Bloom[]
    anchors.set([b.x,renderedGroundHeight(b)-.02,b.z,b.yaw],i*4);
    // Group the prominent blossoms in drifts with dark gaps between them.
    const patch=.5+.5*Math.sin(b.z*.73+.47*b.x+Math.sin(b.x*1.3));
-   c.set(BLOOM_COLORS[b.color]).multiplyScalar(.46+.54*patch).toArray(colors,i*3);
+   c.set(BLOOM_COLORS[b.color]).multiplyScalar(.62+.52*patch).toArray(colors,i*3);
   });
   g.setAttribute('bloomAnchor',new THREE.InstancedBufferAttribute(anchors,4));
   g.setAttribute('bloomTint',new THREE.InstancedBufferAttribute(colors,3));
   return g;
  },[blooms,geometry]);
  useEffect(()=>()=>cell.dispose(),[cell]);
- useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D();blooms.forEach((b,i)=>{o.position.fromArray(cell.attributes.bloomAnchor.array,i*4);o.rotation.set(0,b.yaw,0);o.scale.set(b.size,b.size*(b.tall?1.21:.81),b.size);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();},[blooms,cell]);
+ useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D();blooms.forEach((b,i)=>{o.position.fromArray(cell.attributes.bloomAnchor.array,i*4);o.rotation.set(0,b.yaw,0);o.scale.set(b.size*1.17,b.size*(b.tall?1.24:.88),b.size*1.17);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();},[blooms,cell]);
  return <instancedMesh ref={m=>{ref.current=m;meshRef(m);}} args={[cell,material,blooms.length]} receiveShadow/>;
 });
 export function Blooms({game,low}:{game:Game;low:boolean}){

@@ -1,4 +1,12 @@
-# Vikoušek a kouzelný svět · Beta 1.3 (3.41.0)
+# Vikoušek a kouzelný svět · Beta 1.4 (3.42.0)
+
+## Dílna a stavění tahem
+
+Vyber **Řadu** a táhni prstem po zemi. **Podlahu** vytvoříš tahem z rohu do rohu. Na louce stejným tlačítkem přepneš zpátky na jedinou kostku. Celou úpravu lze vrátit i obnovit jedním krokem.
+
+V **Dílně** najdeš chaloupku, rozhlednu, zahrádku a vlčí pelíšek. Na louce jsou přímo v nabídce. Klepnutím umísti náhled na volné místo, otoč ho a vyber **Postavit**. V jeskyni se pod strop vejdou dvě menší předlohy. Stavbu můžeš rozebrat, přidat okna, ploty, trámy a truhlíky. V dobrodružství lze při stavění skrýt horní vrstvy a vidět skrz stěny před postavou.
+
+Třikrát klepni na novou žílu a získáš jadeit v lese, mozaiku v poušti nebo hvězdné sklo v jeskyni. Odemčené díly zůstávají dostupné i na louce. Při stavění se přepočítají stíny po změně stavby nebo výhledu. Pohyb kurzoru sám o sobě nový průchod pro stíny nepotřebuje.
 
 ## Marek a kouzelné stavění
 
@@ -8,7 +16,7 @@ Na zemi zvol kostku vedle pauzy nebo stiskni **B**. Hra se zastaví a ukáže vo
 
 - Smaragd roste vpravo u lesní brány, jantar vlevo na začátku pouště a ametyst vlevo u vstupu do jeskyně. U krystalu otevři stavění a klepni na něj nebo na Těžit. Každý trvale zpřístupní jeden materiál ve všech třech oblastech i na louce. Zvířátka i poklady dál přinášejí další díly.
 - Ze dřeva můžeš položit chodník, z kamenů postavit věž, lucernou označit cestu. Jednu vrstvu postava překročí, vysoké stěny ji zastaví. Na mapě označují zlaté kostky skupiny staveb. Značka jeskyně je u vodopádu.
-- Staví se do sedmi metrů od postavy. Posuň se a znovu otevři stavění, aby šlo pokračovat dál. Každá oblast má vlastní limit 600 dílů, výška je osm pater venku a čtyři v jeskyni. Úkoly, most v jeskyni, obyvatelé a strmé svahy mají chráněná místa. Krajinu nelze rozkopat. Těžba je dobrovolná a k dokončení dobrodružství ji nepotřebuješ.
+- Staví se do deseti metrů od postavy. Posuň se a znovu otevři stavění, aby šlo pokračovat dál. Každá oblast má vlastní limit 1 800 dílů, výška je dvanáct vrstev venku a čtyři v jeskyni. Úkoly, most v jeskyni, obyvatelé a strmé svahy mají chráněná místa. Krajinu nelze rozkopat. Těžba je dobrovolná a k dokončení dobrodružství ji nepotřebuješ.
 - Stavby se ukládají místně do samostatných položek `vikousek-workshop-v1-forest`, `-desert` a `-cave`. Restart příběhu je nemaže. Historie posledních čtyřiceti úprav v každé oblasti platí do zavření hry. Přenesení samostatného HTML do jiného zařízení nepřenáší uložené stavby.
 - WebGL2 na zařízeních s limitem 16 KiB používá pro více než 256 matic atributy. Úprava ve `scripts/instance-limit.mjs` platí i pro přenosný soubor a při změně implementace Three.js vyžaduje kontrolu.
 
@@ -342,7 +350,7 @@ Každý má vlastní mapu, deset diamantů, tři probouzená místa, třináct p
 
 V každém světě zůstává 70 putujících pozemních a 498 vzdušných obyvatel. Vedlejší souboje dovolují jen dva současné útoky. Začátek každého dobrodružství má přeskočitelný minutový živý 3D průlet; pak čeká na tlačítko Hrát. Pokračování uložené hry intro neopakuje.
 
-Na bezpečné tvořivé louce v lese lze stavět na 18 × 18 polí, do osmi kostek výšky a do 600 kostek celkem. Pět materiálů, guma, krok zpátky a obrázková předloha domečku. Lesní poklad odemkne hvězdnou kostku. Vlk, zvířátka a Auri navštěvují výtvor. Stavění nemění terén dobrodružství.
+Na bezpečné tvořivé louce v lese lze stavět na 18 × 18 polí, do dvanácti kostek výšky a do 1 800 kostek celkem. K dispozici jsou i předlohy, řady, podlahy, guma a historie úprav. Lesní poklad odemkne hvězdnou kostku. Vlk, zvířátka a Auri navštěvují výtvor. Stavění nemění terén dobrodružství.
 
 ## Ovládání a zvuk
 
