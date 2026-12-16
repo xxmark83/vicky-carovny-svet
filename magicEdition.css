@@ -35,3 +35,14 @@
 @keyframes waterFlight{to{background-position:0 80px}}
 .calm .cover-art::before,.calm .cover-art::after{display:none}
 @media(prefers-reduced-motion:reduce){.cover-art::before,.cover-art::after{display:none}}
+/* Keep the release name outside the playfield, between the two menu links. */
+.app .intro .home-foot{gap:clamp(6px,1.3vw,16px)}
+.app .home-foot .release-mark{
+ flex:none;white-space:nowrap;pointer-events:none;
+ font:850 clamp(10px,1.4dvh,12px)/1.2 'DM Sans Variable',sans-serif;
+ letter-spacing:.09em;color:var(--gold);padding:4px 0 3px;
+ border-block:1px solid #e8c67b66;margin-top:6px
+}
+@media (max-height:510px) and (orientation:landscape){
+ .app .home-foot .release-mark{margin-top:0}
+}
