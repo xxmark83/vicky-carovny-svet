@@ -3,6 +3,8 @@ import {useFrame} from '@react-three/fiber';
 import type {ThreeEvent} from '@react-three/fiber';
 import * as THREE from 'three';
 import type {Game} from './game';
+import {batchKey,paintMaterial} from './paintMaterial';
+import {pattern,finishColor,noteCode} from './paint';
 import {blockLight} from './blockLight';
 import {design,stroke} from './plans';
 import {SoilBox} from './DigSurface';
@@ -62,8 +64,9 @@ export function cutGem(){
 }
 function BuildSpecies({cells,light,kind,onMove,onDown,onUp}:{cells:BuildCell[];light:ReturnType<typeof blockLight>;kind:number;onMove:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void;onDown:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void;onUp:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void}){
  const ref=useRef<THREE.InstancedMesh>(null);
- const shape=meadowPieceGeometry[kind];
+ const shape=meadowPieceGeometry[kind],motif=cells[0]?.finish===undefined?-1:pattern(cells[0].finish);
  const materials=useMemo(()=>{
+  if(motif>=0)return paintMaterial(motif);
   if(isGem(kind)){
    const map=cutGem(),color=BUILD_KINDS[kind].color;
    return new THREE.MeshStandardMaterial({map,emissiveMap:map,color,emissive:color,emissiveIntensity:.65,roughness:.26});
@@ -74,8 +77,8 @@ function BuildSpecies({cells,light,kind,onMove,onDown,onUp}:{cells:BuildCell[];l
   if(kind!==0)return side;
   const top=new THREE.MeshStandardMaterial({map:cubeTexture(kind,true),roughness:.9});
   return [side,side,top,side,side,side];
- },[kind,shape]);
- useEffect(()=>()=>{new Set(Array.isArray(materials)?materials:[materials]).forEach(m=>{m.map?.dispose();m.dispose();});},[materials]);
+ },[kind,shape,motif]);
+ useEffect(()=>()=>{new Set(Array.isArray(materials)?materials:[materials]).forEach(m=>{if(m.emissiveMap!==m.map)m.emissiveMap?.dispose();m.map?.dispose();m.dispose();});},[materials]);
  useLayoutEffect(()=>{
   const mesh=ref.current!,o=new THREE.Object3D();
   cells.forEach((c,i)=>{
@@ -126,8 +129,8 @@ export function CreativeMeadow({game,calm}:{game:Game;calm:boolean}){
  const batches=useMemo(()=>{
   const byKind=new Map<number,BuildCell[]>();
   for(const cell of b.cells){
-   let group=byKind.get(cell.kind);
-   if(!group){group=[];byKind.set(cell.kind,group);}
+   const key=batchKey(cell);let group=byKind.get(key);
+   if(!group){group=[];byKind.set(key,group);}
    group.push(cell);
   }
   return [...byKind];
@@ -138,8 +141,8 @@ export function CreativeMeadow({game,calm}:{game:Game;calm:boolean}){
  useEffect(()=>{if(!active)return;const move=(e:PointerEvent)=>{const p=pointer.current;if(!p||p.id!==e.pointerId||b.origin)return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)p.dragged=true;if(p.dragged){const dx=(e.clientX-p.lastX)*.035*b.zoom,dz=(e.clientY-p.lastY)*.04*b.zoom,c=Math.cos(b.yaw),s=Math.sin(b.yaw);b.panBy(-dx*c-dz*s,dx*s-dz*c);}p.lastX=e.clientX;p.lastY=e.clientY;};const end=()=>{pointer.current=null;if(b.origin){b.origin=null;b.preview=[];}};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);window.addEventListener('blur',end);return()=>{end();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);window.removeEventListener('blur',end);};},[active,b]);
  const decor=useMemo(()=>{const blocks:Block[]=[],add=(x:number,y:number,z:number,s:Block['s'],c:string)=>blocks.push({p:[x,y,z],s,c});for(let i=0;i<=18;i+=3)for(const side of [-1,1]){const x=side<0?-38:-18,z=-2+i;add(x,.52,z,[.16,1,.16],'#b88e50');if(i<18)add(x,.7,z+1.5,[.1,.13,3],'#e0bb78');}for(let i=0;i<36;i++){const x=-38.6+(i%18)*1.2,z=i<18?-3:17.7;add(x,.35,z,[.07,.7,.07],'#5b963d');add(x,.72,z,[.4,.12,.4],i%3?'#ffda78':'#f2a3c8');add(x,.8,z,[.13,.1,.13],'#fff1b5');}for(let i=0;i<10;i++){add(-15+i*1.7,.055,15-i*.1,[1.25,.1,.9],i%2?'#d7c39a':'#bfae86');}return blocks;},[]);
  const target=(e:ThreeEvent<PointerEvent>,cell?:BuildCell):BuildCell=>{
-  if(cell&&(b.erase||b.fill))return {...cell};
-  const turn=canRotatePiece(b.selected)?{turn:b.turn}:{};
+  if(cell&&(b.erase||b.fill||b.paint==='brush'||b.paint==='bucket'))return {...cell};
+  const turn={...(canRotatePiece(b.selected)?{turn:b.turn}:{}),...(b.paint==='place'?{finish:b.dye}:{})};
   if(cell){
    const n=e.face?.normal??new THREE.Vector3(0,1,0);
    const angle=(cell.turn??0)*Math.PI/2,cos=Math.cos(angle),sin=Math.sin(angle);
@@ -157,12 +160,15 @@ export function CreativeMeadow({game,calm}:{game:Game;calm:boolean}){
   if(b.origin){
    const cells=stroke(b.origin,target(e,cell),b.brush);
    b.origin=null;b.preview=[];
-   if(b.stamp(cells))game.soundQueue.emit('construct',b.selected);
+   if(b.stamp(cells))game.soundQueue.emit('construct',b.paint==='place'?noteCode(b.dye):b.selected);
    return;
   }
   if(p.dragged||Math.hypot(e.nativeEvent.clientX-p.x,e.nativeEvent.clientY-p.y)>9)return;const c=target(e,cell);
   if(b.plan){b.planCenter=c;b.preview=design(b.plan,c,b.turn);b.notice='Přesuň předlohu klepnutím nebo zvol Postavit.';return;}
-  if(b.erase&&cell){
+  if(b.paint==='brush'||b.paint==='bucket'){
+   if(!cell)b.notice='Klepni na hotovou kostku.';
+   else if(b.colour(c))game.soundQueue.emit('construct',noteCode(b.dye));
+  }else if(b.erase&&cell){
    if(b.remove(c))game.soundQueue.emit('unbuild',c.kind);
   }else if(!cell&&(b.erase||b.fill||b.pit(c))){
    const fill=!b.erase;
@@ -171,8 +177,8 @@ export function CreativeMeadow({game,calm}:{game:Game;calm:boolean}){
     if(b.flash?.prize)game.soundQueue.emit('treasure');
    }
   }else if(b.fill)b.notice='Klepni na jámu.';
-  else if(b.place(c))game.soundQueue.emit('construct',c.kind);
+  else if(b.place(c))game.soundQueue.emit('construct',c.finish!==undefined?noteCode(c.finish):c.kind);
   b.hover=null;};
- useFrame(()=>{if(!ghost.current||!outline.current)return;const h=b.hover;ghost.current.visible=outline.current.visible=active&&!!h&&!b.erase&&!b.fill&&!b.pit(h)&&!b.origin;if(!h)return;const valid=b.erase?!!b.at(h):b.canPlace(h);ghost.current.position.set(BUILD_LOT.x+h.x+.5,h.y+.5,BUILD_LOT.z+h.z+.5);outline.current.position.copy(ghost.current.position);ghost.current.geometry=outline.current.geometry=meadowPieceGeometry[h.kind]??boxGeometry;ghost.current.rotation.y=outline.current.rotation.y=(h.turn??0)*Math.PI/2;(ghost.current.material as THREE.MeshBasicMaterial).color.set(b.erase?'#f38cab':valid?BUILD_KINDS[b.selected].color:'#ff6d6d');(outline.current.material as THREE.MeshBasicMaterial).color.set(valid?'#fff5bb':'#ff8c8c');});
- return <><Cubes blocks={decor}/><MeadowLanternLights game={game}/>{active&&b.preview.length>0&&<WorkshopPreview cells={b.preview} meadow valid={b.canStamp(b.preview)}/>}{active&&b.inspiration&&<mesh geometry={guideGeometry} material={guideMaterial}/>}<Sign text="Tvořivá louka" color="#ffcf72" position={[-15,0,18]}/><SoilBox p={[-28,-.155,7]} s={[18,.35,18]} color="#91bc60"/>{active&&<WorkshopMagic game={game} calm={calm} meadow/>}<mesh position={[-28,.02,7]} rotation={[-Math.PI/2,0,0]} onPointerMove={e=>move(e)} onPointerDown={down} onPointerUp={e=>up(e)} onPointerLeave={()=>{b.hover=null;}}><planeGeometry args={[18,18]}/><meshBasicMaterial visible={false} colorWrite={false} depthWrite={false}/></mesh>{active&&<gridHelper args={[18,18,'#e6eeb1','#afcf7e']} position={[-28,.035,7]}/>}{batches.map(([kind,cells])=><BuildSpecies key={kind} light={light} cells={cells} kind={kind} onMove={move} onDown={down} onUp={up}/>)}<mesh ref={ghost} geometry={boxGeometry} scale={1.015} visible={false}><meshBasicMaterial transparent opacity={.45} depthWrite={false}/></mesh><mesh ref={outline} geometry={boxGeometry} scale={1.025} visible={false}><meshBasicMaterial color="#fff5bb" wireframe transparent opacity={.85} depthWrite={false}/></mesh></>;
+ useFrame(()=>{if(!ghost.current||!outline.current)return;const h=b.hover;ghost.current.visible=outline.current.visible=active&&!!h&&!b.erase&&!b.fill&&!b.pit(h)&&!b.origin;if(!h)return;const valid=b.paint==='bucket'||b.paint==='brush'||(b.erase?!!b.at(h):b.canPlace(h));ghost.current.position.set(BUILD_LOT.x+h.x+.5,h.y+.5,BUILD_LOT.z+h.z+.5);outline.current.position.copy(ghost.current.position);ghost.current.geometry=outline.current.geometry=meadowPieceGeometry[h.kind]??boxGeometry;ghost.current.rotation.y=outline.current.rotation.y=(h.turn??0)*Math.PI/2;(ghost.current.material as THREE.MeshBasicMaterial).color.set(b.erase?'#f38cab':valid?b.paint?finishColor(b.dye):BUILD_KINDS[b.selected].color:'#ff6d6d');(outline.current.material as THREE.MeshBasicMaterial).color.set(valid?'#fff5bb':'#ff8c8c');});
+ return <><Cubes blocks={decor}/><MeadowLanternLights game={game}/>{active&&b.preview.length>0&&<WorkshopPreview cells={b.preview} meadow valid={b.canStamp(b.preview)}/>}{active&&b.inspiration&&<mesh geometry={guideGeometry} material={guideMaterial}/>}<Sign text="Tvořivá louka" color="#ffcf72" position={[-15,0,18]}/><SoilBox p={[-28,-.155,7]} s={[18,.35,18]} color="#91bc60"/>{active&&<WorkshopMagic game={game} calm={calm} meadow/>}<mesh position={[-28,.02,7]} rotation={[-Math.PI/2,0,0]} onPointerMove={e=>move(e)} onPointerDown={down} onPointerUp={e=>up(e)} onPointerLeave={()=>{b.hover=null;}}><planeGeometry args={[18,18]}/><meshBasicMaterial visible={false} colorWrite={false} depthWrite={false}/></mesh>{active&&<gridHelper args={[18,18,'#e6eeb1','#afcf7e']} position={[-28,.035,7]}/>}{batches.map(([key,cells])=><BuildSpecies key={key} light={light} cells={cells} kind={cells[0].kind} onMove={move} onDown={down} onUp={up}/>)}<mesh ref={ghost} geometry={boxGeometry} scale={1.015} visible={false}><meshBasicMaterial transparent opacity={.45} depthWrite={false}/></mesh><mesh ref={outline} geometry={boxGeometry} scale={1.025} visible={false}><meshBasicMaterial color="#fff5bb" wireframe transparent opacity={.85} depthWrite={false}/></mesh></>;
 }

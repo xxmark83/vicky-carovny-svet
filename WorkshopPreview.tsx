@@ -1,6 +1,7 @@
 import {useLayoutEffect,useMemo,useRef} from 'react';
 import {InstancedMesh,Object3D,Color} from 'three';
 import {meadowPieceGeometry} from './meadowPieces';
+import {finishColor} from './paint';
 import {boxGeometry} from './Voxel';
 import {BUILD_KINDS,BUILD_LOT,type BuildCell} from './building';
 
@@ -31,7 +32,7 @@ function PreviewPart({cells,valid,meadow=false,glass=false,kind}:PreviewProps&{k
    tmp.position.set(c.x+(meadow?BUILD_LOT.x+.5:0),c.y+.5,c.z+(meadow?BUILD_LOT.z+.5:0));
    tmp.rotation.y=(c.turn??0)*Math.PI/2;
    tmp.scale.setScalar(glass?.968:.965);tmp.updateMatrix();m.setMatrixAt(i,tmp.matrix);
-   m.setColorAt(i,valid?shape?tint.set('#ffffff'):tint.set(BUILD_KINDS[c.kind].color).lerp(hot,.16):tint.set('#ff5144'));
+   m.setColorAt(i,valid?c.finish!==undefined?tint.set(finishColor(c.finish)):shape?tint.set('#ffffff'):tint.set(BUILD_KINDS[c.kind].color).lerp(hot,.16):tint.set('#ff5144'));
   });
   m.count=cells.length;m.instanceMatrix.needsUpdate=true;
   if(m.instanceColor)m.instanceColor.needsUpdate=true;

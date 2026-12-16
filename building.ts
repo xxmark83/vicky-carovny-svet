@@ -1,3 +1,4 @@
+import {validFinish,paintCells,MusicTrail,type PaintMode} from './paint';
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
 import {CREATIVE_MEADOW,distance} from './map';
 import type {Vec} from './map';
@@ -29,18 +30,28 @@ export const FRIEND_GIFTS=[{kind:6,friends:1},{kind:7,friends:2},{kind:8,friends
 export const STAR_KIND=5,SUN_KIND=11,STAIR_KIND=12,ROOF_KIND=13,LANTERN_KIND=14;
 export const canRotatePiece=(kind:number)=>kind===STAIR_KIND||kind===ROOF_KIND||kind===FENCE||kind===WINDOW||kind===PLANTER;
 export const giftAt=(friends:number)=>FRIEND_GIFTS.find(g=>g.friends===friends)?.kind??-1;
-export type BuildCell={x:number;y:number;z:number;kind:number;turn?:number};
+export type BuildCell={x:number;y:number;z:number;kind:number;turn?:number;finish?:number};
 export type BuildSave={version:1;cells:BuildCell[];pits?:Pit[];rainbow?:boolean};
 export const cellKey=(p:Pick<BuildCell,'x'|'y'|'z'>)=>`${p.x}:${p.y}:${p.z}`;
 export const inBuildLot=(p:Vec,pad=0)=>p.x>=BUILD_LOT.x-pad&&p.x<BUILD_LOT.x+BUILD_LOT.size+pad&&p.z>=BUILD_LOT.z-pad&&p.z<BUILD_LOT.z+BUILD_LOT.size+pad;
 export const meadowSanctuary=(p:Vec)=>distance(p,CREATIVE_MEADOW)<19;
-const validCell=(p:BuildCell)=>p&&[p.x,p.y,p.z,p.kind].every(Number.isInteger)&&p.x>=0&&p.x<BUILD_LOT.size&&p.z>=0&&p.z<BUILD_LOT.size&&p.y>=0&&p.y<BUILD_LOT.height&&p.kind>=0&&p.kind<BUILD_KINDS.length&&(p.turn===undefined||canRotatePiece(p.kind)&&Number.isInteger(p.turn)&&p.turn>=0&&p.turn<4);
+const validCell=(p:BuildCell)=>p&&[p.x,p.y,p.z,p.kind].every(Number.isInteger)&&p.x>=0&&p.x<BUILD_LOT.size&&p.z>=0&&p.z<BUILD_LOT.size&&p.y>=0&&p.y<BUILD_LOT.height&&p.kind>=0&&p.kind<BUILD_KINDS.length&&(p.finish===undefined||validFinish(p.finish))&&(p.turn===undefined||canRotatePiece(p.kind)&&Number.isInteger(p.turn)&&p.turn>=0&&p.turn<4);
 const neighbors=(p:BuildCell)=>[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(([x,y,z])=>({...p,x:p.x+x,y:p.y+y,z:p.z+z}));
 // Every structure must connect back to the ground; unsupported cubes return to the basket.
 export function supportedCells(cells:BuildCell[]){const map=new Map(cells.map(c=>[cellKey(c),c])),seen=new Set<string>(),queue=cells.filter(c=>c.y===0);for(const c of queue)seen.add(cellKey(c));for(let i=0;i<queue.length;i++)for(const n of neighbors(queue[i])){const k=cellKey(n);if(!seen.has(k)&&map.has(k)){seen.add(k);queue.push(map.get(k)!);}}return cells.filter(c=>seen.has(cellKey(c)));}
 export function validateBuild(v:unknown):v is BuildSave{if(!v||typeof v!=='object')return false;const s=v as BuildSave;return s.version===1&&(s.pits===undefined||validPits(s.pits,p=>p.x>=0&&p.x<18&&p.z>=0&&p.z<18))&&Array.isArray(s.cells)&&s.cells.length<=BUILD_LOT.limit&&s.cells.every(validCell)&&new Set(s.cells.map(cellKey)).size===s.cells.length&&supportedCells(s.cells).length===s.cells.length&&!s.pits?.some(p=>s.cells.some(c=>c.x===p.x&&c.z===p.z&&c.y===0));}
 export class CreativeBuild {
  crystals=new Set<number>();
+ music=new MusicTrail();paint:PaintMode|null=null;dye=8;
+ colour(p:BuildCell){
+  if(this.paint!=='brush'&&this.paint!=='bucket')return false;
+  const result=paintCells(this.cells,p,this.dye,this.paint==='bucket');
+  if(!result){this.notice='Vyber jinou barvu nebo kostku.';return false;}
+  this.remember();this.cells=result.cells;this.revision++;this.hover=null;
+  this.flash={...p,finish:this.dye,at:performance.now(),remove:false,size:result.size};
+  this.notice=result.size>1?'Nový kabátek pro celou stěnu!':'Zkus další barvu!';
+  return true;
+ }
  pits:Pit[]=[];pitIndex=indexPits(this.pits);rainbow=false;fill=false;flash:WorkshopFlash|null=null;
  setPits(pits:Pit[]){this.pits=pits;this.pitIndex=indexPits(pits);}
  pit(p:Vec){return this.pitIndex.get(pitKey(p.x,p.z));}
@@ -88,6 +99,7 @@ export class CreativeBuild {
   }
  }
  selectPiece(kind:number){
+  this.paint=null;
   this.plan=null;this.origin=null;this.preview=[];this.selected=kind;
   this.erase=false;this.fill=false;
   this.hover=null;

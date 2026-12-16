@@ -1,23 +1,35 @@
+import {finishId} from './paint';
 import {canRotatePiece,cellKey,ROOF_KIND,LANTERN_KIND,WINDOW,FENCE,BEAM,PLANTER,type BuildCell} from './building';
 
 export type Tool='block'|'line'|'floor'|'wall'|'plan';
-export type Plan='cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion';
+export type Plan='cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion'|'piano'|'heart';
 export const plans:Record<Plan,{name:string;icon:string}>={
  cottage:{name:'Chaloupka',icon:'🏡'},tower:{name:'Rozhledna',icon:'🏰'},
  garden:{name:'Zahrádka',icon:'🌷'},shelter:{name:'Vlčí pelíšek',icon:'🐾'},
- gate:{name:'Květná brána',icon:'🌸'},pavilion:{name:'Altánek',icon:'🏮'}
+ gate:{name:'Květná brána',icon:'🌸'},pavilion:{name:'Altánek',icon:'🏮'},
+ piano:{name:'Duhové piano',icon:'🎹'},heart:{name:'Velké srdce',icon:'💖'}
 };
 // The footprint is relative to the centre. Leave a two-block entry and
 // enough clear headroom for the hero and the companion.
 export function design(id:Plan,origin:BuildCell,turn:number){
  const cells=new Map<string,BuildCell>();
- const add=(x:number,y:number,z:number,kind:number,r=0)=>{
+ const add=(x:number,y:number,z:number,kind:number,r=0,finish?:number)=>{
   for(let i=0;i<turn;i++)[x,z]=[z,-x];
   const c:BuildCell={x:origin.x+x,z:origin.z+z,y:origin.y+y,kind};
+  if(finish!==undefined)c.finish=finish;
   if(canRotatePiece(kind))c.turn=(r+turn)%4;
   cells.set(cellKey(c),c);
  };
- if(id==='cottage'){
+ if(id==='piano'){
+  for(let i=0;i<8;i++)add(i-4,0,0,3,0,finishId(3,i));
+ }else if(id==='heart'){
+  const rows=['.##.##.','#######','#######','.#####.','..###..','...#...'];
+  rows.forEach((row,j)=>[...row].forEach((ch,i)=>{
+   if(ch==='#')add(i-3,5-j,0,3,0,finishId(j===2&&i===3?1:0,j<2?7:0));
+  }));
+  add(0,4,0,3,0,finishId(2,2));
+  add(-1,0,0,PLANTER);add(1,0,0,PLANTER);
+ }else if(id==='cottage'){
   for(let y=0;y<3;y++)for(let x=-2;x<=2;x++)for(let z=-1;z<=1;z++){
    if(Math.abs(x)!==2&&!z||z===1&&x===0&&y<2)continue;
    const corner=Math.abs(x)===2&&z!==0;

@@ -149,7 +149,7 @@ export default function App(){
  useEffect(()=>{sounds.current.voice=voice;},[voice]);const [toast,setToast]=useState('');const [autoQuality,setAutoQuality]=useState(false);const onSlow=useCallback(()=>{setProfile(p=>profileKeys[Math.max(0,profileKeys.indexOf(p)-1)]);setAutoQuality(true);},[]);const viewDrag=useRef<{id:number;x:number;y:number;dragged:boolean;mouse:boolean;started:number;fired:boolean}|null>(null);const onReady=useCallback((renderer:string)=>{setReadyLevel(game.level);setBackend(renderer);},[game.level]);const onError=useCallback(()=>{setError(true);game.mode='paused';},[game]);
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · Beta 1.6 · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · Beta 1.7 · ${game.info.title}`;},[game.level]);
  game.character=character;
  game.craft=craft;
  const line=(s:string)=>heroLine(character,s);
@@ -169,8 +169,8 @@ export default function App(){
   if(game.mode==='craft'||game.mode==='building'){
    const c=game.craft,b=game.build;
    const state=game.mode==='craft'
-    ?[game.mode,c.revision,c.preview,c.notice,c.yaw,c.storageError,c.focus,c.cut]
-    :[game.mode,b.revision,b.preview,b.notice,b.storageError,game.meadowWolf.resting];
+    ?[game.mode,c.revision,c.preview,c.notice,c.yaw,c.storageError,c.focus,c.cut,c.music.playing]
+    :[game.mode,b.revision,b.preview,b.notice,b.storageError,game.meadowWolf.resting,b.music.playing];
    if(state.every((v,i)=>v===last[i]))return;
    last=state;
   }else if(last.length)last=[];
@@ -181,6 +181,7 @@ export default function App(){
  useEffect(()=>{let frame=0;const update=()=>{sounds.current.tick(game);const events=game.soundQueue.drain();if(!document.hidden&&game.mode==='playing')buzz(events);if(!document.hidden&&['playing','won','craft','building'].includes(game.mode))sounds.current.playEvents(events);frame=requestAnimationFrame(update);};frame=requestAnimationFrame(update);return()=>{cancelAnimationFrame(frame);game.soundQueue.clear();};},[game]);
  useEffect(()=>{const save=()=>{if(game.mode==='craft'||game.mode==='playing'||game.mode==='paused'||game.mode==='lost'||game.mode==='building'&&game.buildReturn?.mode==='playing'){try{localStorage.setItem(storySaveKey(game.level),JSON.stringify(game.save()));}catch{}}if(game.mode==='won'){try{localStorage.removeItem(storySaveKey(game.level));if(game.desert)localStorage.setItem(DESERT_REWARD_SAVE,'yes');}catch{}}};const timer=setInterval(save,2500);const hidden=()=>{if(document.hidden&&game.mode==='playing'){game.cancelSword();game.mode='paused';input.current={...EMPTY};save();refresh();}};document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',save);return ()=>{clearInterval(timer);save();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',save);};},[game]);
  useEffect(()=>{const keys=new Set<string>();const apply=()=>{input.current.x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));input.current.z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));input.current.rise=keys.has('Space');input.current.fall=keys.has('ShiftLeft')||keys.has('ShiftRight');input.current.turn=Number(keys.has('KeyC'))-Number(keys.has('KeyQ'));input.current.tilt=Number(keys.has('KeyT'))-Number(keys.has('KeyG'));};const down=(e:KeyboardEvent)=>{
+  if(document.querySelector('.paint-dialog[open]'))return;
   if(e.code==='KeyB'&&!e.repeat&&!game.inDialog&&['playing','craft'].includes(game.mode)){
    e.preventDefault();keys.clear();toggleCraft();return;
   }
@@ -279,7 +280,7 @@ export default function App(){
      {(!game.desert||filmSeen)&&<button disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
      {location.protocol!=='file:'&&!location.pathname.endsWith('/vikousek-offline.html')&&<OfflineGame/>}
      {saved&&<button disabled={!loaded} onClick={()=>start(false)}><RotateCcw/> Začít od začátku</button>}
-     <span className="eyebrow">Beta 1.6</span>
+     <span className="eyebrow">Beta 1.7</span>
     </div>
    </dialog>
   </section>

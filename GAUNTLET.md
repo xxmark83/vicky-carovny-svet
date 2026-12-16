@@ -1,5 +1,7 @@
 # Vikoušek · Forest development log
 
+**Beta 1.7** · Barvy, vzory, štětec, kbelík, hudební kostky a dvě nové předlohy. [Barevná dílna](README.md)
+
 **Beta 1.6** · Jednoduchá nabídka, stavění u meče, zeď tahem, květná brána a altánek. [Jak stavět](README.md)
 
 **Beta 1.5** · Zlaté tlačidlo Stavět, ukážka prvého ťuknutia, krumpáč, tri vrstvy terénu, zasypanie a dúhová odmena. [Ako stavať](README.md)

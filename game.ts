@@ -1,3 +1,4 @@
+import {musical,noteCode,finishColor} from './paint';
 import {WorldCraft} from './worldCraft';
 import {SkyTrail} from './skyTrail';
 import {DragonQuest} from './dragon';
@@ -154,13 +155,26 @@ export class Game {
  // A freed animal joins the lasting collection; only the first of its kind is announced.
  befriend(kind:number){const id=friendId(kind,this.desert);if(!this.friends.add(id))return false;const gift=giftAt(this.friends.size);this.newFriend={id,until:this.elapsed+(gift<0?6:8),gift};this.voiceHint=`Nový kamarád! ${FRIEND_CAST[id].name}.${gift<0?'':` Přinesl ti novou stavební kostku: ${BUILD_KINDS[gift].name}.`}`;this.voiceHintId++;this.revision++;return true;}
  craft=new WorldCraft();
+ private lastMusicKey:import('./building').BuildCell|undefined;
+ playStep(grounded:boolean){
+  const field=this.craft.field(this);
+  const column=grounded&&field.cells.length?field.column(this.player):undefined;
+  const tile=column?.[0];
+  const key=tile&&musical(tile)&&field.deck(this.player)===tile.y+1?tile:undefined;
+  if(key===this.lastMusicKey)return;
+  this.lastMusicKey=key;
+  if(key){
+   this.soundQueue.emit('construct',noteCode(key.finish!));
+   this.burst(key,finishColor(key.finish!),9);
+  }
+ }
  build=new CreativeBuild();buildReturn:{mode:Mode;player:Game['player'];wolf:Game['wolf'];yaw:number;pitch:number}|null=null;
  enterBuild(){
   const fromWorkshop=this.mode==='craft'&&!this.desert&&!this.inCave&&!this.flying&&!this.landing;
   if(this.desert||!fromWorkshop&&this.mode!=='menu'&&(this.mode!=='playing'||this.flying||this.landing||this.inCave||distance(this.player,CREATIVE_MEADOW)>20))return false;
   if(fromWorkshop)this.craft.finish(this);
-  this.dragon.stop();this.chimes.shot=null;this.lilies.shot=null;this.fair.visit=null;this.song.stop();this.buildReturn={mode:this.mode,player:{...this.player},wolf:{...this.wolf},yaw:this.cameraYaw,pitch:this.cameraPitch};this.cancelSword();this.attackTime=0;this.velocity={x:0,z:0};this.walking=false;this.player={...this.player,x:-17,z:14,y:0,vy:0,yaw:-Math.PI/2};this.wolf={x:-17,z:17,yaw:-Math.PI/2};this.cameraYaw=0;this.mode='building';this.meadowWolf=new MeadowWolf();this.build.hover=null;this.build.plan=null;this.build.erase=false;this.build.fill=false;this.build.flash=null;this.build.notice=this.build.pits.length?'Zasyp jámu, nebo stav vedle ní.':'Ťukni na políčko a postav kostku!';this.build.brush='block';this.build.origin=null;this.build.preview=[];return true;}
- leaveBuild(){const back=this.buildReturn;if(!back)return;this.mode=back.mode;this.player=back.player;this.wolf=back.wolf;this.cameraYaw=back.yaw;this.cameraPitch=back.pitch;this.build.hover=null;this.buildReturn=null;this.ensureBuildExit();}
+  this.dragon.stop();this.chimes.shot=null;this.lilies.shot=null;this.fair.visit=null;this.song.stop();this.buildReturn={mode:this.mode,player:{...this.player},wolf:{...this.wolf},yaw:this.cameraYaw,pitch:this.cameraPitch};this.cancelSword();this.attackTime=0;this.velocity={x:0,z:0};this.walking=false;this.player={...this.player,x:-17,z:14,y:0,vy:0,yaw:-Math.PI/2};this.wolf={x:-17,z:17,yaw:-Math.PI/2};this.cameraYaw=0;this.mode='building';this.meadowWolf=new MeadowWolf();this.build.hover=null;this.build.plan=null;this.build.erase=false;this.build.fill=false;this.build.flash=null;this.build.notice=this.build.pits.length?'Zasyp jámu, nebo stav vedle ní.':'Ťukni na políčko a postav kostku!';this.build.paint=null;this.build.music.stop();this.build.brush='block';this.build.origin=null;this.build.preview=[];return true;}
+ leaveBuild(){this.build.music.stop();const back=this.buildReturn;if(!back)return;this.mode=back.mode;this.player=back.player;this.wolf=back.wolf;this.cameraYaw=back.yaw;this.cameraPitch=back.pitch;this.build.hover=null;this.buildReturn=null;this.ensureBuildExit();}
  ensureBuildExit(){if(this.flying)return;
   if(this.craft.field(this).solid(this.player)||!this.desert&&!this.inCave&&this.build.blocksWalking(this.player)){const from={x:this.player.x,z:this.player.z};let free:Vec|undefined;for(let r=1;r<=26&&!free;r++)for(let a=0;a<24;a++){const p={x:from.x+Math.sin(a*Math.PI/12)*r,z:from.z+Math.cos(a*Math.PI/12)*r};if(this.canMove(p)){free=p;break;}}Object.assign(this.player,free||(this.inCave?CAVE.spawn:this.checkpoint));}
   if(!this.canMove(this.wolf)){let free:Vec|undefined;for(let r=1.5;r<=5&&!free;r+=.5)for(let a=0;a<24;a++){const p={x:this.player.x+Math.sin(a*Math.PI/12)*r,z:this.player.z+Math.cos(a*Math.PI/12)*r};if(this.canMove(p)){free=p;break;}}Object.assign(this.wolf,free||{x:this.player.x,z:this.player.z});this.wolfPath=[];}
@@ -276,6 +290,7 @@ export class Game {
  else if(this.landing){if(this.landingGoal){const d=distance(this.player,this.landingGoal),f=Math.min(1,dt*8/Math.max(d,.001));this.player.x+=(this.landingGoal.x-this.player.x)*f;this.player.z+=(this.landingGoal.z-this.player.z)*f;if(d<.15)this.landingGoal=null;else{this.player.y=this.flightY-h;updateWolf(this,dt);return;}}this.flightY=Math.max(h,this.flightY-dt*45);this.player.y=this.flightY-h;if(this.player.y===0){this.landing=false;this.landingTime=.45;this.invulnerable=1.5;this.burst(this.player,'#ead8a9',15);this.wolfMood='happy';this.wolfMoodTime=1.2;this.react('joy',1.2);this.say(this.desert?'Vikoušek: Jsme dole! Pojďme prozkoumat poušť.':'Vikoušek: Jsme dole! Pojďme prozkoumat les.','land');}}
  else{const wasAirborne=this.player.y>0;if(jump&&this.player.y===0){this.jumpBuffer=0;this.player.vy=5.8;this.emitSound('jump');}this.player.vy-=17*dt;this.player.y=Math.max(0,this.player.y+this.player.vy*dt);if(this.player.y===0){this.player.vy=0;if(wasAirborne){this.landingTime=.32;this.burst(this.player,this.inCave?'#96f1ff':this.desert?'#ffcd79':'#e8d8a8',7);this.emitSound('land');}}}
  const grounded=!this.flying&&!this.landing;
+ this.playStep(grounded&&this.player.y===0);
  advanceFeet(this,this.character==='marek'?'vicky':this.character,beforeMove,dt,grounded&&this.player.y===0&&this.landingTime<.25);
 
  updateSword(this,dt,input,attackTap);

@@ -237,8 +237,14 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  }
  if(game.mode==='craft'){
   const kit=game.craft,a=kit.yaw,preview=kit.tool==='plan'?kit.anchor:null;
-  const focus=preview??kit.focus,p=focus??game.player,z=kit.zoom*(portrait?1.18:1),h=game.floor(p)+
-    (kit.cut?Math.max(0,kit.cut-2):focus?(kit.plan==='cottage'||kit.plan==='tower'?1.85:.55):Math.max(0,game.standing(p)-game.floor(p)));
+  const focus=preview??kit.focus,wide=!!focus&&(kit.plan==='heart'||kit.plan==='piano');
+  // Give wide blueprints a little breathing room beside the camera controls.
+  const pad=wide&&portrait?.83:0,dx=focus&&kit.plan==='piano'?-.5:0;
+  const p=focus?{x:focus.x+dx*Math.cos(kit.turn*Math.PI/2)+pad*Math.cos(a),
+   z:focus.z-dx*Math.sin(kit.turn*Math.PI/2)-pad*Math.sin(a)}:game.player;
+  const frame=wide&&portrait?Math.max(1.3,Math.min(2,.76*window.innerHeight/window.innerWidth)):portrait?1.18:1;
+  const z=kit.zoom*frame,h=game.floor(p)+(kit.cut?Math.max(0,kit.cut-2):focus?
+   (kit.plan==='heart'?2.15:kit.plan==='cottage'||kit.plan==='tower'?1.85:.55):Math.max(0,game.standing(p)-game.floor(p)));
   pos.set(p.x+Math.sin(a)*8.6*z,h+10.8*z,p.z+Math.cos(a)*8.6*z);
   desiredLook.set(p.x-Math.sin(a)*(focus?0:1.25),h+.6,p.z-Math.cos(a)*(focus?0:1.25));
  }

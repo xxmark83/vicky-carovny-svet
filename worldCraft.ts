@@ -1,4 +1,5 @@
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
+import {validFinish,paintCells,MusicTrail,musical,noteCode,type PaintMode} from './paint';
 import {RAINBOW} from './building';
 import type {Game} from './game';
 import {design,stroke,plans,type Plan,type Tool} from './plans';
@@ -58,7 +59,7 @@ function connected(area:Area,cells:BuildCell[]){
  return cells.filter(c=>seen.has(cellKey(c)));
 }
 function valid(area:Area,c:BuildCell){
- if(!c||![c.x,c.z,c.y,c.kind].every(Number.isInteger)||c.kind<0||c.kind>=pieces.length)return false;
+ if(!c||![c.x,c.z,c.y,c.kind].every(Number.isInteger)||c.kind<0||c.kind>=pieces.length||c.finish!==undefined&&!validFinish(c.finish))return false;
  const [x,minZ,maxZ]=area==='desert'?[87,-318,28]:[200,-520,30];
  if(Math.abs(c.x)>x||c.z<minZ||c.z>maxZ||area==='cave'&&(c.x<11||c.x>23||c.z< -60||c.z> -46||Math.abs(c.x-17)<=2))return false;
  if(c.turn!==undefined&&(!canRotatePiece(c.kind)||!Number.isInteger(c.turn)||c.turn<0||c.turn>3))return false;
@@ -152,6 +153,18 @@ export class Field {
 }
 export class WorldCraft {
  fields:Record<Area,Field>;
+ music=new MusicTrail();paint:PaintMode|null=null;dye=8;
+ colour(g:Game,hit:BuildCell){
+  if(g.mode!=='craft'||(this.paint!=='bucket'&&this.paint!=='brush'))return false;
+  const f=this.field(g);
+  const result=paintCells(f.cells,hit,this.dye,this.paint==='bucket',
+   c=>!outside(g,c)&&(!this.cut||c.y-baseY(f.area,c)<this.cut));
+  if(!result){this.notice='Zkus jinou barvu nebo bližší kostku.';return false;}
+  f.remember();f.replace(result.cells);this.record(g);this.hover=null;
+  this.flash={...hit,finish:this.dye,at:performance.now(),remove:false,size:result.size};
+  this.notice=result.size>1?'Nový kabátek pro celou stěnu!':'Zkus další barvu!';
+  g.soundQueue.emit('construct',noteCode(this.dye));return true;
+ }
  focus:BuildCell|null=null;
  tool:Tool='block';plan:Plan='cottage';cut=0;
  preview:BuildCell[]=[];validPreview=false;anchor:BuildCell|null=null;
@@ -177,7 +190,7 @@ export class WorldCraft {
  }
  finish(g:Game){
   if(g.mode!=='craft')return;
-  this.focus=null;this.resetTool();this.cut=0;g.mode='playing';g.wolfPath=[];g.wolfPlanAt=0;
+  this.music.stop();this.focus=null;this.resetTool();this.cut=0;g.mode='playing';g.wolfPath=[];g.wolfPlanAt=0;
  }
  nearCrystal(g:Game){return !this.field(g).mined&&!outside(g,crystalPoint(areaOf(g)));}
  private record(g:Game){
@@ -210,7 +223,7 @@ export class WorldCraft {
   this.record(g);return true;
  }
  resetTool(tool:Tool='block'){
-  this.tool=tool;this.erase=false;this.fill=false;this.hover=null;this.preview=[];this.anchor=null;this.validPreview=false;
+  this.paint=null;this.tool=tool;this.erase=false;this.fill=false;this.hover=null;this.preview=[];this.anchor=null;this.validPreview=false;
  }
  choose(kind:number){this.resetTool(this.tool==='plan'?'block':this.tool);this.selected=kind;this.erase=false;this.hover=null;this.notice=pieces[kind].name+' · Klepni na místo.';}
  allowed(g:Game,p:Vec){
@@ -265,7 +278,8 @@ export class WorldCraft {
   f.replace(next);this.record(g);this.hover=null;
   this.flash={...c,at:performance.now(),remove:this.erase};
   this.notice=this.erase?'Kostka je zpátky v košíku.':c.kind===LANTERN_KIND?'Lucerna ti ukáže cestu zpátky!':'Klepni na vršek nebo bok a stav dál.';
-  g.soundQueue.emit(this.erase?'unbuild':'construct',c.kind);
+  g.soundQueue.emit(this.erase?'unbuild':'construct',!this.erase&&c.finish!==undefined?noteCode(c.finish):c.kind);
+  if(!this.erase&&musical(c))this.notice='Zkus po kostkách přeběhnout!';
   return true;
  }
 
@@ -304,12 +318,15 @@ export class WorldCraft {
   // have no viable anchor. Never erase the child's work to make room.
   const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
   // Put the first house beside the path so the way ahead stays visible.
-  const score=(c:BuildCell)=>Math.hypot(c.x-g.player.x+sin*3.1+cos*5,c.z-g.player.z+cos*3.1-sin*5);
+  const showpiece=plan==='piano'||plan==='heart';
+  const score=(c:BuildCell)=>showpiece
+   ?Math.hypot(c.x-g.player.x+sin*4,c.z-g.player.z+cos*4)
+   :Math.hypot(c.x-g.player.x+sin*3.1+cos*5,c.z-g.player.z+cos*3.1-sin*5);
   const options=this.candidates(g).sort((a,b)=>score(a)-score(b));
-  for(const cell of options){
+  for(const turn of plan==='piano'?(g.inCave?[1,0]:[0,1]):[0])for(const cell of options){
    if(this.field(g).column(cell))continue;
-   const proposal=design(plan,cell,0);
-   if(this.fits(g,proposal)){this.showPlan(g,cell);return;}
+   const proposal=design(plan,cell,turn);
+   if(this.fits(g,proposal)){this.turn=turn;this.showPlan(g,cell);return;}
   }
   this.notice='Najdi větší rovné místo nebo vyber menší stavbu.';
  }
@@ -338,7 +355,14 @@ export class WorldCraft {
   const kit=this.tool==='plan';
   if(kit)this.focus=this.anchor;
   this.notice=kit?plans[this.plan].name+' čeká na tvoje ozdoby!':'Hotovo! Přidáno dílů: '+cells.length;
-  this.resetTool(kit?'block':this.tool);g.soundQueue.emit(kit?'gem':'construct',c.kind);return true;
+  const paint=this.paint;
+  this.resetTool(kit?'block':this.tool);if(!kit)this.paint=paint;
+  g.soundQueue.emit(kit?'gem':'construct',c.finish!==undefined?noteCode(c.finish):c.kind);
+  if(kit&&this.plan==='piano'){
+   this.music.start(f.cells);
+   this.notice='Zvol Hotovo a přeběhni po klávesách!';
+  }
+  return true;
  }
  undo(g:Game,redo=false){
   if(g.mode!=='craft')return;

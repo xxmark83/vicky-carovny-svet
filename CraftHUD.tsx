@@ -1,3 +1,4 @@
+import {PaintBox,PlayKeys} from './PaintBox';
 import {ToyPick,DepthMeter} from './BuildIcons';
 import {fillHelp,pickHelp} from './earth';
 import {RAINBOW} from './building';
@@ -21,7 +22,7 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
  const digDepth=(last&&f.pit(last)?.depth)??0;
  const pick=()=>{const erase=!c.erase;c.resetTool();c.erase=erase;c.notice=erase?pickHelp:'Ťukni na políčko a stav!';};
  const fill=()=>{const next=!c.fill;c.resetTool();c.fill=next;c.notice=next?fillHelp:'Ťukni na políčko a stav!';};
- const swatch=(i:number)=><button key={i} aria-label={'Stavět · '+pieces[i].name} aria-pressed={!c.erase&&!c.fill&&c.selected===i}
+ const swatch=(i:number)=><button key={i} aria-label={'Stavět · '+pieces[i].name} aria-pressed={!c.paint&&!c.erase&&!c.fill&&c.selected===i}
    onClick={change(()=>c.choose(i))}><span className={'kit-block'+(isGem(i)||i>=firstOre?' shine':'')} style={{backgroundColor:pieces[i].color}}>{pieces[i].icon}</span><small>{pieces[i].name}</small></button>;
  const change=(fn:()=>void)=>()=>{fn();c.hover=null;refresh();};
  function zoom(amount:number){c.zoom=Math.min(1.7,Math.max(.63,c.zoom+amount));}
@@ -43,10 +44,10 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
   {open&&<div className="kit-shade" onClick={()=>setOpen(false)}>
    <div role="dialog" aria-label="Moje dílna" className="kit-book" onClick={e=>e.stopPropagation()}>
     <div className="kit-heading"><span>Moje dílna</span><button aria-label="Zavřít dílnu" onClick={()=>setOpen(false)}><X/></button></div>
-    <div className="kit-plans">{(Object.keys(plans) as Plan[]).filter(p=>!game.inCave||p==='garden'||p==='shelter').map(p=>
+    <div className="kit-plans">{(Object.keys(plans) as Plan[]).filter(p=>!game.inCave||p==='garden'||p==='shelter'||p==='piano').map(p=>
      <button key={p} aria-label={plans[p].name} onClick={change(()=>choosePlan(p))}><span>{plans[p].icon}</span>{plans[p].name}</button>)}</div>
     <div className="kit-strokes">{(['block','line','floor','wall'] as const).map((tool,i)=>
-     <button key={tool} aria-pressed={c.tool===tool&&!c.erase&&!c.fill} onClick={change(()=>{c.resetTool(tool);c.notice=tool==='wall'?'Táhni prstem a postav zeď vysokou tři kostky.':i?'Táhni prstem po políčkách.':'Klepni na políčko.';setOpen(false);})}>{[<Box/>,<MoveHorizontal/>,<Grid3X3/>,<BrickWall/>][i]}{['Kostka','Řada','Plocha','Zeď'][i]}</button>)}</div>
+     <button key={tool} aria-pressed={c.tool===tool&&!c.erase&&!c.fill} onClick={change(()=>{const keep=c.paint==='place';c.resetTool(tool);if(keep)c.paint='place';c.notice=tool==='wall'?'Táhni prstem a postav zeď vysokou tři kostky.':i?'Táhni prstem po políčkách.':'Klepni na políčko.';setOpen(false);})}>{[<Box/>,<MoveHorizontal/>,<Grid3X3/>,<BrickWall/>][i]}{['Kostka','Řada','Plocha','Zeď'][i]}</button>)}</div>
     {area==='forest'&&<button className="kit-meadow" onClick={()=>{if(game.enterBuild())refresh();}}><Flower2/> Tvořivá louka</button>}
     <div className="kit-layer"><Layers/><span>{c.cut?'Vrstva '+c.cut:'Všechny vrstvy'}</span>
      <button aria-label="Nižší vrstva" onClick={()=>layer(c.cut?c.cut-1:1)}><Minus/></button>
@@ -57,7 +58,7 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
   </div>}
   {c.cut>0&&<div className="kit-slice"><button aria-label="O jednu vrstvu níž" onClick={()=>layer(c.cut-1)}><Minus/></button><button onClick={()=>layer(0)}>Vrstva {c.cut} · Zobrazit vše</button><button aria-label="O jednu vrstvu výš" disabled={c.cut===max} onClick={()=>layer(c.cut+1)}><Plus/></button></div>}
   <footer>
-   <div className={(c.erase?'digging ':c.fill?'filling ':'')+'kit-hint'} role="status">{!c.storageError&&(c.erase||c.fill)&&<DepthMeter depth={digDepth}/>}{c.storageError?'Stavbu se nepodařilo uložit. Nezavírej stránku.':c.notice}</div>
+   <div className="paint-status"><PlayKeys game={game} refresh={refresh}/><div className={(c.erase?'digging ':c.fill?'filling ':'')+'kit-hint'} role="status">{!c.storageError&&(c.erase||c.fill)&&<DepthMeter depth={digDepth}/>}{c.storageError?'Stavbu se nepodařilo uložit. Nezavírej stránku.':c.notice}</div></div>
    <div className="kit-tray">
     <button className="kit-main" aria-label="Moje dílna" aria-expanded={open} onClick={()=>setOpen(!open)}><Boxes/><small>Dílna</small></button>
     {planning?<div className="kit-confirm">
@@ -66,6 +67,7 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
      <button className="kit-mine" disabled={!c.validPreview} onClick={change(()=>c.commit(game))}><Check/><small>Postavit</small></button>
     </div>:<>
     <div className="kit-pieces" aria-label="Stavební díly">
+     <PaintBox game={game} refresh={refresh}/>
      {swatches.slice(0,3).map(swatch)}
      {c.nearCrystal(game)&&<button className="kit-mine" onClick={change(()=>c.mine(game))} aria-label={'Vytěžit '+pieces[crystal].name}><Gem/><small>Krystal</small></button>}
      {c.nearOre(game)&&<button className="kit-ore" onClick={change(()=>c.chip(game))} aria-label="Rozbít kámen"><Mountain/><small>{f.chips} / {mineSteps}</small></button>}

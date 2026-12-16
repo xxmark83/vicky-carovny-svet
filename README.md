@@ -1,4 +1,10 @@
-# Vikoušek a kouzelný svět · Beta 1.6 (3.44.0)
+# Vikoušek a kouzelný svět · Beta 1.7 (3.45.0)
+
+## Barevná dílna a hudební kostky
+
+Ve hře otevři **Stavět → Barvy**. Vyber barvu a vzor, potom jeden ze tří nástrojů. **Kostka** staví, **Štětec** maluje jeden díl a **Kbelík** obarví spojené sousedy stejného druhu a odstínu. Změnu vrátíš jediným klepnutím na **Zpět**. Původní stavby lze upravovat i na Tvořivé louce.
+
+Zkus vzor **Noty**. Každá z osmi barev hraje jiný tón. **Přehrát** zahraje až 16 posledních hudebních kostek podle pořadí stavění. V dobrodružství můžeš po klávesách na zemi běhat. **Dílna → Duhové piano → Postavit** ti připraví celou stupnici. V nabídce je i **Velké srdce**, které si můžeš přebarvit.
 
 ## První kostka a krumpáč
 

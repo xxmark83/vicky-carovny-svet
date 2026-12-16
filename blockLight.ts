@@ -1,3 +1,4 @@
+import {finishColor} from './paint';
 import {Color} from 'three';
 import {cellKey, isGem, firstOre, LANTERN_KIND, type BuildCell} from './building';
 import {meadowPieceGeometry} from './meadowPieces';
@@ -14,6 +15,10 @@ export function blockLight(cells:BuildCell[]){
  }
  const tint=new Color();
  return (c:BuildCell)=>{
+  if(c.finish!==undefined){
+   const covered=solid.has(cellKey({...c,y:c.y+1}));
+   return tint.set(finishColor(c.finish)).multiplyScalar(covered?.91:1.22);
+  }
   if(c.kind===LANTERN_KIND||isGem(c.kind)||c.kind>=firstOre)return tint.setRGB(1,1,1);
   const {x,y,z}=c;
   const shade=solid.has(cellKey({x,y:y+1,z}))?.21:solid.has(cellKey({x,y:y+2,z}))?.1:0;

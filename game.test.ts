@@ -903,3 +903,54 @@ test('the flower gate and pavilion are placeable, walkable and reversible in bot
   assert.ok(g.canMove({...center,z:center.z+1}));c.undo(g);assert.equal(c.field(g).cells.length,0);
  }
 });
+
+import {finishId,MusicTrail,musical,noteCode,paintCells,pigments,patterns} from './paint.ts';
+import {batchKey} from './paintMaterial.ts';
+
+test('dyes preserve shapes, rotation, support, and older unpainted saves',()=>{
+ const b=new CreativeBuild();b.stamp(design('cottage',{x:9,y:0,z:9,kind:1},0));
+ const before=b.save(),roof=b.cells.find(c=>c.kind===13)!;
+ b.paint='brush';b.dye=finishId(1,5);assert.ok(b.colour(roof));
+ const after=b.save();assert.equal(after.cells.length,before.cells.length);
+ assert.deepEqual(b.at(roof),{...roof,finish:13});assert.ok(validateBuild(after));
+ assert.deepEqual(new CreativeBuild(JSON.parse(JSON.stringify(after))).save(),after);
+ b.undo();assert.deepEqual(b.save(),before);b.redo();assert.deepEqual(b.save(),after);
+ for(const finish of [-1,32,1.4,'1',null])assert.ok(!validateBuild({...before,cells:[{x:4,y:0,z:4,kind:1,finish}]}));
+});
+test('a paint bucket only follows matching face neighbours up to the edit boundary',()=>{
+ const p={x:1,y:0,z:8,kind:2};
+ const cells=[p,{...p,y:1},{...p,x:2,y:1},{...p,x:3,y:1},{...p,z:7,kind:1},{...p,z:9,finish:3},{...p,x:0,z:7}];
+ const changed=paintCells(cells,p,21,true,c=>c.x<3)!;
+ assert.equal(changed.size,3);assert.equal(changed.cells.filter(c=>c.finish===21).length,3);
+ assert.deepEqual(changed.cells.slice(3),cells.slice(3));assert.equal(cells.filter(c=>c.finish===21).length,0);
+ assert.equal(paintCells(cells,p,21,false)?.size,1);assert.equal(paintCells(cells,p,88,true),undefined);
+});
+test('piano keys, playing by foot, saving, and repainting work without changing story progress',()=>{
+ for(const level of ['forest','desert','cave'] as const){
+  const g=new Game(undefined,level==='desert'?'desert':'forest');g.startAdventure();
+  if(level==='cave'){g.inCave=true;Object.assign(g.player,CAVE.spawn);}
+  const c=g.craft;assert.ok(c.begin(g));c.selectPlan(g,'piano');
+  assert.ok(c.validPreview,level);assert.ok(c.commit(g));const f=c.field(g),first=f.cells[0];
+  assert.ok(f.cells.every(musical));assert.equal(new Set(f.cells.map(batchKey)).size,1);
+  assert.deepEqual(new Field(level,f.save()).cells,f.cells);
+  c.paint='bucket';c.dye=0;assert.ok(c.colour(g,first));
+  assert.equal(f.cells.filter(musical).length,7);c.undo(g);assert.equal(f.cells.filter(musical).length,8);
+  c.finish(g);g.soundQueue.clear();assert.equal(c.music.playing,false);
+  for(const cell of f.cells){
+   Object.assign(g.player,{x:cell.x,z:cell.z});
+   g.playStep(false);assert.equal(g.soundQueue.drain().length,0);
+   g.playStep(true);g.playStep(true);
+   assert.deepEqual(g.soundQueue.drain(),[{kind:'construct',animal:noteCode(cell.finish!)}]);
+  }
+  assert.equal(g.gems.size,0);assert.equal(g.shrines.size,0);
+ }
+});
+test('the eight pitches are distinct and playback is bounded and cancels on edits',()=>{
+ const cells=Array.from({length:20},(_,i)=>({x:i,y:0,z:1,kind:3,finish:finishId(3,i%8)}));
+ const music=new MusicTrail();music.start(cells);
+ assert.equal(music.step(cells,100),cells[4]);assert.equal(music.step(cells,200),undefined);
+ assert.equal(music.step(cells,410),cells[5]);assert.equal(music.step([...cells],800),undefined);
+ assert.ok(!music.playing);
+ assert.equal(new Set(pigments.map((_,i)=>soundLayers({kind:'construct',animal:noteCode(i)})[0].from)).size,8);
+ assert.equal(patterns.length*pigments.length,32);
+});

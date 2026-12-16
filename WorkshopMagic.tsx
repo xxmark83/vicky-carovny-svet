@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
+import {finishColor,noteCode,musical,pattern} from './paint';
 import {BUILD_KINDS,BUILD_LOT,type BuildCell} from './building';
 import type {Game} from './game';
 import {boxGeometry,Cubes} from './Voxel';
@@ -19,6 +20,11 @@ for(const side of [-1,1])for(let i=0;i<5;i++){
  axe.push({p:[side*(.21+.116*i),1.08-.019*i*i,0],s:[.16,.25-.02*i,.19],c:'#0f5a78'},
   {p:[side*(.21+.116*i),1.15-.019*i*i,.018],s:[.15,.145-.016*i,.21],c:i===4?'#fafcca':i%2?'#55e4eb':'#99fff5'});
 }
+const symbols=[
+ ['0110110','1111111','1111111','0111110','0011100','0001000'],
+ ['0001000','0011100','1111111','0111110','0011100','0110110'],
+ ['0011111','0011111','0010001','0010001','0010011','1110011','1110000']
+].map(rows=>rows.flatMap((row,j)=>[...row].flatMap((v,i)=>v==='1'?[[i-3,3-j]]:[])));
 const obj=new T.Object3D(),color=new T.Color(),tip=new T.Vector3();
 export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boolean;meadow?:boolean;sites?:BuildCell[]}){
  const parts=useRef<T.InstancedMesh>(null),pulse=useRef<T.Mesh>(null),pick=useRef<T.Group>(null),hover=useRef<T.Mesh>(null);
@@ -37,7 +43,13 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
  },[meadow,game,c,sites,c.yaw]);
  useEffect(()=>()=>{if(hand.current)hand.current.style.visibility='hidden';},[]);
  useFrame(({camera,clock,size})=>{
-  const now=performance.now(),f=state.flash,mesh=parts.current!,r=pulse.current!,tool=pick.current!,tile=hover.current!;
+  const now=performance.now();
+  const key=state.music.step(meadow?b.cells:field.cells,now);
+  if(key){
+   game.soundQueue.emit('construct',noteCode(key.finish!));
+   state.flash={...key,at:now,remove:false};
+  }
+  const f=state.flash,mesh=parts.current!,r=pulse.current!,tool=pick.current!,tile=hover.current!;
   const t=f?(now-f.at)/(f.prize?1450:f.size&&f.size>8?1020:710):2;
   const helping=!!first&&!(meadow?b.cells.length+b.pits.length:field.cells.length+field.pits.length)&&
    !state.preview.length&&!state.erase&&!state.fill&&!state.flash&&!(meadow?b:field).history.length&&
@@ -68,6 +80,8 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
   if(!f||t>=1||t<0)return;
   const x=x0+f.x,z=z0+f.z,y=f.dig?(meadow?.05:surfacePlane({inCave:game.inCave,desert:game.desert},f,false).y)+.1:f.y+.65;
   const big=f.prize||!!f.size&&f.size>8;
+  const painted=f.finish!==undefined&&!f.remove,dyed=painted?finishColor(f.finish!):'';
+  const stamped=painted&&pattern(f.finish!)!==0;
   if(f.prize&&!calm){
    star.visible=true;star.position.set(x,y+.75+Math.sin(t*2.35)*1.95,z);
    star.rotation.set(.18+Math.sin(t*6)*.16,t*Math.PI*2,.23);
@@ -77,7 +91,7 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
   if(s<1){
    r.visible=true;r.position.set(x,y+.047,z);
    r.scale.setScalar(calm?.64:(.1+.94*Math.sqrt(s))*(big?1.8:1));
-   const m=r.material as T.MeshBasicMaterial;m.opacity=(1-s)*.95;m.color.set(f.remove&&!f.prize?'#ffbc69':'#fff898');
+   const m=r.material as T.MeshBasicMaterial;m.opacity=(1-s)*.95;m.color.set(dyed||(f.remove&&!f.prize?'#ffbc69':'#fff898'));
   }
   if(calm)return;
   if(f.remove&&s<.91){
@@ -85,15 +99,26 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
    tool.rotateZ(-.62+1.65*Math.sin(Math.min(1,s*1.53)*Math.PI*.83));
    tool.scale.setScalar(Math.min(1,s*15,(.91-s)*6)*1.05);
   }
-  mesh.visible=true;mesh.count=big?48:19;
+  // A short pixel heart, star or note rises from the actual painted cell.
+  // The same instanced pool covers sparkles and symbols, including playback.
+  mesh.visible=true;
+  const glyph=stamped?symbols[musical(f)?2:pattern(f.finish!)===1?0:1]:null;
+  mesh.count=glyph?glyph.length+12:big?48:19;
   for(let i=0;i<mesh.count;i++){
+   if(glyph&&i<glyph.length){
+    const [u,v]=glyph[i],scale=(.105+.065*Math.min(1,t*5))*Math.min(1,(1-t)*4);
+    obj.position.set(u*scale,v*scale,0).applyQuaternion(camera.quaternion);
+    obj.position.x+=x;obj.position.y+=y+1+1.6*t;obj.position.z+=z;
+    obj.quaternion.copy(camera.quaternion);obj.scale.setScalar(scale*1.04);obj.updateMatrix();
+    mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(v>=1?'#fffbd6':dyed));continue;
+   }
    const k=i%7,a=i*2.3999,age=Math.max(0,(t-.017*k)/(1-.017*k));
    const radius=(.12+age*(1.15+k*.134))*(big?1.85:.82);
    const arc=4*age*(1-age)*(big?1.5+k*.33:.63+k*.127);
    obj.position.set(x+Math.cos(a)*radius,y+arc+(big?.65*age:0),z+Math.sin(a)*radius);
    const scale=(1-age*age)*(.08+.022*(i%4))*(big?1.32:1);
    obj.scale.set(scale,scale*(i%3===0?1.7:1),scale*(big?.47:1));obj.rotation.set(a+age*8,age*9,a-age*6);obj.updateMatrix();
-   mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(big||f.kind===25?rainbow[k]:i%3===1?'#fff5b0':i%3===2?'#ffb325':f.dig?'#9b5736':BUILD_KINDS[f.kind].color));
+   mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(dyed?i%3?dyed:'#fffac7':big||f.kind===25?rainbow[k]:i%3===1?'#fff5b0':i%3===2?'#ffb325':f.dig?'#9b5736':BUILD_KINDS[f.kind].color));
   }
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
  });

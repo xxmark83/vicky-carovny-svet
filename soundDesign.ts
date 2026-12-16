@@ -1,3 +1,4 @@
+import {pigments} from './paint';
 // Original layered effects, generated locally. Short transients leave room for narration.
 export type Surface='sand'|'stone'|'wood'|'grass';
 export type SoundKind='dig'|'treasure'|'construct'|'unbuild'|'step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'howl'|'chime'|'chorus'|'wolf'|'takeoff'|'land'|'peep'|'splash';
@@ -30,6 +31,11 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
  // Make wood, stone and magical blocks recognisable with eyes off the tray.
  if(event.kind==='construct'){
   const id=event.animal??0;
+  const key=pigments[id-100];
+  if(key){
+   const f=key.hz;
+   return [tone(f,f,0,.49,.108),tone(2*f,2*f,0,.24,.036,'triangle'),tone(3*f,3*f,.006,.115,.016),air(1800,410,0,.04,.018)];
+  }
   if(id===1||id===12||id===19||id===20)return [
    tone(313*pitch,121,0,.074,.09,'triangle'),tone(392*pitch,210,.047,.09,.062,'triangle'),
    air(860,310,0,.065,.044),...sparkle([523,784],.029,.085)

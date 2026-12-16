@@ -3,6 +3,8 @@ import {useFrame,type ThreeEvent} from '@react-three/fiber';
 import * as T from 'three';
 import type {Game} from './game';
 import {boxGeometry} from './Voxel';
+import {batchKey,paintMaterial} from './paintMaterial';
+import {pattern,finishColor} from './paint';
 import {blockLight} from './blockLight';
 import {WorkshopMagic} from './WorkshopMagic';
 import {WorkshopPreview} from './WorkshopPreview';
@@ -19,9 +21,11 @@ const offset=new T.Object3D();
 const ground=(a:Area,p:BuildCell)=>surfacePlane({inCave:a==='cave',desert:a==='desert'},p,false);
 function Batch({kind,cells,area,brush,light,grid=false,empty=false}:{kind:number;light?:ReturnType<typeof blockLight>;cells:BuildCell[];area:Area;brush?:Brush;grid?:boolean;empty?:boolean}){
  const ref=useRef<T.InstancedMesh>(null);
- const shape=meadowPieceGeometry[kind],crystal=isGem(kind);
+ const motif=cells[0]?.finish===undefined?-1:pattern(cells[0].finish);
+ const shape=meadowPieceGeometry[kind],crystal=motif<0&&isGem(kind);
  const material=useMemo(()=>{
   if(grid)return new T.MeshBasicMaterial({color:area==='cave'?'#adfbff':area==='desert'?'#fff5b4':'#dcffbf',transparent:true,opacity:empty?0:.24,depthWrite:false});
+  if(motif>=0)return paintMaterial(motif);
   if(shape)return new T.MeshStandardMaterial({vertexColors:true,roughness:.8,emissive:kind===LANTERN_KIND?'#ff9b23':'#000',emissiveIntensity:.46});
   if(crystal){
    const map=cutGem();
@@ -30,8 +34,8 @@ function Batch({kind,cells,area,brush,light,grid=false,empty=false}:{kind:number
   const map=cubeTexture(kind,kind===0);
   return new T.MeshStandardMaterial({map,roughness:kind>=firstOre?.32:.84,
    emissiveMap:kind>=firstOre?map:null,emissive:kind>=firstOre?'#fff1c7':'#000',emissiveIntensity:.42});
- },[grid,area,shape,kind,crystal,empty]);
- useEffect(()=>()=>{material.map?.dispose();material.dispose();},[material]);
+ },[grid,area,shape,kind,crystal,empty,motif]);
+ useEffect(()=>()=>{if('emissiveMap' in material&&material.emissiveMap!==material.map)material.emissiveMap?.dispose();material.map?.dispose();material.dispose();},[material]);
  useLayoutEffect(()=>{
   const mesh=ref.current!,up=new T.Vector3(0,1,0),normal=new T.Vector3();
   cells.forEach((c,i)=>{
@@ -109,7 +113,8 @@ function Feedback({game}:{game:Game}){
   if(h){
    m.position.set(h.x,h.y+.5,h.z);m.rotation.y=(h.turn??0)*turnAngle;
    m.geometry=meadowPieceGeometry[h.kind]??boxGeometry;
-   (m.material as T.MeshBasicMaterial).color.set(c.erase?'#ff8479':c.canPlace(game,h)?pieces[h.kind].color:'#ff6a63');
+   const painting=c.paint==='brush'||c.paint==='bucket';
+   (m.material as T.MeshBasicMaterial).color.set(painting?finishColor(c.dye):c.canPlace(game,h)?h.finish!==undefined?finishColor(h.finish):pieces[h.kind].color:'#ff6a63');
   }
  });
  return <mesh ref={ghost} scale={1.025} visible={false} geometry={boxGeometry}><meshBasicMaterial transparent opacity={.5} depthWrite={false}/></mesh>;
@@ -148,10 +153,11 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
   };
   for(const block of field.cells){
    if(clipped.has(block)||field.cells.length>60&&opaque(block)&&enclosed(block))continue;
-   const list=byKind.get(block.kind)??[];list.push(block);byKind.set(block.kind,list);
+   const key=batchKey(block),list=byKind.get(key)??[];list.push(block);byKind.set(key,list);
   }
   return {visible:[...byKind],glass};
  },[field,field.cells,active,inside,across,along,viewAngle,area,cut,c.focus,c.anchor]);
+ const lamps=useMemo(()=>field.cells.filter(c=>c.kind===LANTERN_KIND),[field.cells]);
  const sites=useMemo(()=>active?c.candidates(game):[],[active,game,c,field,field.mined,field.chips]);
  const grid=useMemo(()=>sites.filter(p=>!field.at(p)&&!field.pit(p)),[sites,field,field.cells,field.pits]);
  const holes=useMemo(()=>sites.filter(p=>field.pit(p)),[sites,field,field.pits]);
@@ -167,8 +173,9 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
  },[active,c]);
  if(game.mode==='menu'||game.mode==='building')return null;
  function target(e:Hit,cell:BuildCell,onGrid=false){
-  if(c.erase||c.fill)return cell;
+  if(c.erase||c.fill||c.paint==='brush'||c.paint==='bucket')return cell;
   const result:BuildCell={x:cell.x,y:cell.y,z:cell.z,kind:c.selected};
+  if(c.paint==='place')result.finish=c.dye;
   if(canRotatePiece(c.selected))result.turn=c.turn;
   if(!onGrid){
    const n=e.face?.normal.clone()??new T.Vector3(0,1,0);
@@ -204,6 +211,10 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
    }
    if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)return;
    if(c.tool==='plan'){c.showPlan(game,point);return;}
+   if(c.paint==='brush'||c.paint==='bucket'){
+    if(onGrid)c.notice='Klepni na hotovou kostku.';else c.colour(game,point);
+    return;
+   }
    if(c.cut&&point.y-baseY(area,point)>=c.cut){c.notice='Nejdřív odkryj vyšší vrstvu.';return;}
    if(onGrid&&(c.erase||c.fill||field.pit(point))){
     c.dig(game,point,!c.erase);return;
@@ -215,8 +226,8 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
  return <>
   {holes.length>0&&<Batch cells={holes} area={area} kind={0} brush={brush} grid empty/>}
   {grid.length>0&&<Batch cells={grid} area={area} kind={0} brush={brush} grid/>}
-  {groups.visible.map(([kind,cells])=><Batch key={kind} light={light} cells={cells} kind={kind} area={area} brush={brush}/>)}
-  {groups.visible.map(([kind,cells])=>kind===LANTERN_KIND&&<LampLight key="lamp" cells={cells}/>)}
+  {groups.visible.map(([key,cells])=><Batch key={key} light={light} cells={cells} kind={cells[0].kind} area={area} brush={brush}/>)}
+  {!!lamps.length&&<LampLight cells={lamps}/>}
   {!!groups.glass.length&&<WorkshopPreview cells={groups.glass} glass valid/>}
   {active&&!!c.preview.length&&<WorkshopPreview cells={c.preview} valid={c.validPreview}/>}
   {field.chips<mineSteps&&<Quarry game={game} area={area}/>}

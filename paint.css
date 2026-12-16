@@ -1,0 +1,63 @@
+/* The palette is local to the maker tools, with full-size touch targets. */
+.app .paint-status{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%}
+.app .paint-status .play-keys{pointer-events:auto;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;min-height:44px;min-width:87px;gap:4px;border:2px solid #fff3bd;background:linear-gradient(#fff4a8,#ffbe45);font-weight:900;color:#4d2b24;border-radius:20px;padding:4px 8px;box-shadow:inset 0 -3px #cc7b37;font-size:13px}
+.app .play-keys svg{width:18px;height:18px}
+.app .paint-status p{grid-column:auto}
+.app .kit-pieces .paint-open,.app .builder-basket .build-palette .paint-open{color:#fffce3;background:linear-gradient(155deg,#6848a1,#3e2669);border:1px solid #e8caff;box-shadow:inset 0 -3px #210e3f40}
+.app .paint-open .paint-cube,.paint-wheel{width:30px;height:30px;flex-shrink:0}
+.paint-wheel{position:relative;display:block;border:2px solid #fffbe4;border-radius:50%;background:conic-gradient(#ff4868,#ffbc39,#f6ed50,#78dc52,#25ead1,#5e9cff,#a364ea,#ff78be,#ff4868);box-shadow:0 2px 3px #2017326b}
+.paint-wheel:after{content:'';position:absolute;inset:30%;border-radius:50%;background:#fffad9}
+.app .paint-open[aria-pressed=true]{border:2px solid #fff0a2;background:#65408f;box-shadow:inset 0 0 0 2px #d79137}
+.app .paint-dialog{pointer-events:auto;margin:auto;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;width:min(410px,95vw);max-width:96vw;padding:0;border:2px solid #ffe799;border-radius:26px;box-shadow:0 12px 40px #100f32a3;background:radial-gradient(ellipse at 40% -50%,#75588d 0%,transparent 65%),linear-gradient(160deg,#2c2552,#1b203d);font-family:'DM Sans Variable',sans-serif;color:#fff4d2}
+.paint-dialog::backdrop{background:#0b1525a3}
+.app .paint-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}
+.app .paint-inner button{margin:0;min-width:0;min-height:46px;width:auto;height:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font:inherit;font-weight:800;font-size:13px;background:#ffffff0d;box-shadow:none;border:1px solid #c9c3ed47;padding:6px 2px;border-radius:15px;color:#fff9de;touch-action:manipulation;cursor:pointer}
+.app .paint-inner button[aria-pressed=true]{background:#ffdf95;color:#402740;border-color:#fff8ce;box-shadow:inset 0 -3px #dc964e}
+.app .paint-inner button:focus-visible{outline:2px solid #ffdd72;outline-offset:1px}
+.app .paint-inner button:active{transform:translateY(2px)}
+.app .paint-title{display:flex;align-items:center;gap:12px}
+.paint-title .paint-cube{width:58px;height:60px;filter:drop-shadow(0 4px 4px #160f3980)}
+.paint-title strong,.paint-title small{display:block;text-align:left}
+.paint-title strong{font-size:clamp(18px,5vw,24px);letter-spacing:-.4px}
+.paint-title small{font-size:13px;color:#ebd5ff;font-weight:700}
+.app .paint-title button{margin-left:auto;width:44px;min-height:44px;border-radius:50%}
+.paint-swatches,.paint-modes,.paint-stamps{display:grid;gap:7px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.app .paint-swatches{grid-template-columns:repeat(8,minmax(0,1fr));gap:1px}
+.app .paint-swatches button,.app .paint-swatches button[aria-pressed=true]{border:0;background:none;box-shadow:none;min-height:46px;padding:0}
+.app .paint-swatches i{width:min(87%,39px);aspect-ratio:1;border:2px solid #ffffee61;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 4px #fffa, inset 0 -5px #31154736,0 2px 5px #140c35}
+.app .paint-swatches button[aria-pressed=true] i{border-color:white;outline:2px solid #ffdc65;outline-offset:1px}
+.paint-swatches svg{color:white;filter:drop-shadow(0 1px 2px #160f39);width:65%}
+.app .paint-stamps button{gap:4px;font-size:12px}
+.paint-stamps .paint-cube{height:47px;width:47px}
+.paint-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.app .paint-inner p{font-size:14px;color:#f1e7ff;line-height:1.26;min-height:0;margin:0;text-align:center;font-weight:650}
+.app .paint-inner .paint-apply{border-radius:20px;background:linear-gradient(#fff2ab,#ffbf40);box-shadow:inset 0 -4px #d37a39;color:#532942;border:2px solid #fff4bf;font-size:18px;min-height:51px;flex-direction:row}
+@media (max-width:390px) and (min-height:480px){
+ .app .paint-swatches{grid-template-columns:repeat(4,1fr);row-gap:5px}
+ .app .paint-swatches i{width:min(90%,47px)}
+ .app .paint-inner{padding:12px;gap:9px}
+ .app .paint-stamps button{font-size:11px}
+}
+@media (max-height:480px) and (orientation:landscape){
+ .app .paint-dialog{width:min(600px,95vw)}
+ .app .paint-inner{grid-template-columns:1.35fr 1fr;gap:8px 14px;padding:10px 12px}
+ .app .paint-title{grid-column:1/-1}
+ .app .paint-title .paint-cube{width:44px;height:45px}
+ .app .paint-title strong{font-size:19px}
+ .app .paint-swatches{grid-column:1;grid-row:2}
+ .app .paint-stamps{grid-column:1;grid-row:3}
+ .app .paint-modes{grid-row:2;grid-column:2}
+ .app .paint-inner button{font-size:12px}
+ .app .paint-stamps .paint-cube{width:39px;height:39px}
+ .app .paint-inner p{grid-column:2;grid-row:3;align-self:center}
+ .app .paint-inner .paint-apply{grid-column:1/-1}
+}
+.app .kit-plans{grid-template-columns:repeat(4,minmax(0,1fr))}
+.app .kit-plans:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.app .kit-plans button{height:78px;font-size:11px;line-height:1.05}
+@media(max-height:480px) and (min-width:550px){
+ .app .kit-book{width:min(94vw,738px)}
+ .app .kit-plans{grid-template-columns:repeat(8,minmax(0,1fr))}
+ .app .kit-plans button{height:70px;font-size:10px}
+ .app .kit-plans button span{font-size:26px}
+}
