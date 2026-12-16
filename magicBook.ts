@@ -41,6 +41,12 @@ export function validFigure(f:Figure){
 }
 type Store={getItem:(key:string)=>string|null;setItem:(key:string,value:string)=>boolean};
 export class MagicBook{
+ // Flight badges belong to the family, like the constructions they unlock.
+ skyBadges=0;
+ awardNest(desert:boolean){
+  const next=this.skyBadges|(desert?2:1);
+  if(next!==this.skyBadges){this.skyBadges=next;this.save();}
+ }
  active=-1;
  figures:Record<number,Figure>={};
  discoveries:string[]=[];
@@ -51,13 +57,14 @@ export class MagicBook{
    for(let id=0;id<helpers.length;id++){const f=s.figures?.[id];if(validFigure(f)&&id===f.id)this.figures[id]=f;}
    if(Number.isInteger(s.active)&&this.figures[s.active])this.active=s.active;
    if(Array.isArray(s.discoveries))this.discoveries=[...new Set<string>(s.discoveries.filter((k:unknown)=>typeof k==='string'&&/^(forest|cave|desert|home):-?\d{1,3}:-?\d{1,3}$/.test(k)))].slice(0,6);
+   if([1,2,3].includes(s.skyBadges))this.skyBadges=s.skyBadges;
    if([1,2,3].includes(s.loot))this.loot=s.loot;
    if([1,2,3].includes(s.growth))this.growth=s.growth;
   }catch{/* Old stories and builds are independent of this optional album. */}
  }
  save(){
   const {active,figures,discoveries,loot,growth}=this;
-  if(this.store)this.error=!this.store.setItem(bookKey,JSON.stringify({v:1,active,figures,discoveries,loot,growth}));
+  if(this.store)this.error=!this.store.setItem(bookKey,JSON.stringify({v:1,skyBadges:this.skyBadges,active,figures,discoveries,loot,growth}));
  }
  get current(){return this.figures[this.active];}
  get count(){return this.discoveries.length;}

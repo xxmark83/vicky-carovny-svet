@@ -10,7 +10,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
-export type Role='vicky'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
+export type Role='vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
@@ -107,9 +107,9 @@ export function prepareParty(asset:GLTF,role:Role){
   const mat=o.material as MeshStandardMaterial;
   mat.roughness=.83;mat.emissiveMap=mat.map;mat.emissive.setRGB(.19,.17,.16);
   o.castShadow=o.receiveShadow=true;
-  if(role==='vicky'||role==='wolf')o.layers.enable(reflectionLayer);
+  if(role==='vicky'||role==='marek'||role==='wolf')o.layers.enable(reflectionLayer);
   // Visibility is controlled by the parent actor, not a stale bind-pose bound.
-  o.frustumCulled=false;
+  o.frustumCulled=role==='castle'||role==='nest';
   const poses=shapes[role];
   if(!poses)return;
   const g=o.geometry,p=g.attributes.position;
@@ -138,7 +138,8 @@ export function instance(asset:GLTF,role:Role){
  }
  const separate=role==='sprig'||role==='panda';
  if(separate)surface.material=(surface.material as MeshStandardMaterial).clone();
- const face=role==='wolf'||role==='vicky'||role==='fenek'||role==='mira'?partyFace(surface.material as MeshStandardMaterial,role==='wolf',role==='fenek',role==='mira'):null;
+ const face=role==='wolf'||role==='vicky'||role==='fenek'||role==='mira'||role==='auri'||role==='marek'
+  ?partyFace(surface.material as MeshStandardMaterial,role==='wolf',role==='fenek',role==='mira',role==='auri',role==='marek'):null;
  if(face)surface.material=face.material;
  const material=surface.material as MeshStandardMaterial;
  return {role,scene,mixer,bones,actions,material,face,surface,shape:surface.morphTargetInfluences??[],dispose(){
@@ -164,7 +165,7 @@ export function useParty(role:Role|null){
  const [actor,set]=useState<PartyModel|null>(null);
  useEffect(()=>{
   set(null);
-  if(!enabled||!role)return;
+  if(!role||!enabled&&role!=='castle'&&role!=='nest')return;
   let entry=pool.get(role);
   if(!entry){
    const ready=new GLTFLoader().loadAsync('/cast/'+role+'-v1.glb').then(asset=>prepareParty(asset,role));
@@ -190,5 +191,5 @@ export function useParty(role:Role|null){
    }
   };
  },[role,enabled]);
- return enabled&&role===actor?.role?actor:null;
+ return (enabled||role==='castle'||role==='nest')&&role===actor?.role?actor:null;
 }

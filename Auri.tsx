@@ -1,3 +1,5 @@
+import {Dream,DragonNests} from './FlightMagic';
+import {nearbyNest,roosts} from './nests';
 import {useParty} from './partyModels';
 import {poseAuri} from './partyMotion';
 import {useMemo,useRef} from 'react';
@@ -21,6 +23,18 @@ export function ForestDragon({game}:{game:Game}){
  const heart=useRef<T.MeshStandardMaterial>(null);
  const target=useMemo(()=>new T.Vector3(),[]);
  const actor=useParty('auri');
+ const field=game.craft.field(game),home=game.build;
+ const sites=useMemo(()=>[
+  ...(!game.desert?roosts(home.cells,true):[]),...roosts(field.cells)
+ ],[game.desert,field.cells,home.cells]);
+ // A preview shows the woven bowl too, but only the saved anchors attract Auri.
+ const meadow=game.mode==='building';
+ const preview=meadow&&home.plan==='nest'?home.preview:
+  game.mode==='craft'&&game.craft.tool==='plan'&&game.craft.plan==='nest'&&game.craft.validPreview?game.craft.preview:null;
+ const display=useMemo(()=>preview?[...sites,...roosts(preview,meadow)]:sites,[preview,meadow,sites]);
+ const dream=useRef<T.Sprite>(null);
+ const sleep=useRef({key:'',age:0});
+ const menuTime=useRef(0);
  const direct=useRef(false);
  useFrame(({clock},dt)=>{
   const dragon=root.current!;
@@ -38,6 +52,14 @@ export function ForestDragon({game}:{game:Game}){
   let flap=Math.sin(t*3.1)*.43+.06;
   let pitch=Math.cos(t*3.1)*.07,bank=Math.sin(orbit)*.18;
   target.set(x,game.floor({x,z})+(first?12:18)+Math.sin(t*.8)*1.2,z);
+  if(menu){
+   menuTime.current+=Math.min(.08,dt);
+   const portrait=window.innerWidth/window.innerHeight<.9;
+   const glide=game.calm?1:T.MathUtils.smoothstep(menuTime.current,0,2.7);
+   const dist=1-glide;
+   target.set((portrait?1.25:1.4)+dist*6, (portrait?2.82:3.72)+dist*3.1+(game.calm?0:Math.sin(t*2.4)*.13),7.6-dist*8);
+   yaw=-.67+Math.sin(t*.72)*.11;pitch=.12;bank=-.15*dist;scale=portrait?.39:.49;
+  }else menuTime.current=0;
   if(won){
    const p={x:game.layout.chest.x+3.8,z:game.layout.chest.z-1};
    target.set(p.x+Math.sin(t)*.25,game.floor(p)+2.5+Math.sin(t*2)*.14,p.z);
@@ -69,7 +91,31 @@ export function ForestDragon({game}:{game:Game}){
    pitch=-fall*.28+rise*.32;
    bank=0;
   }
-  const exact=intro||!!game.auriLanding;
+  const site=nearbyNest(game,sites);
+  const rest=sleep.current;
+  let dreaming=0;
+  if(dream.current)dream.current.visible=false;
+  if(site){
+   const key=site.x+':'+site.y+':'+site.z;
+   if(rest.key!==key){rest.key=key;rest.age=0;}
+   rest.age+=Math.min(.1,dt);
+   const fall=game.calm?0:1-T.MathUtils.smoothstep(rest.age,0,3.15);
+   const a=fall*6.28+.5,r=fall*3.1;
+   dreaming=T.MathUtils.smoothstep(rest.age,game.calm?0:3,game.calm?.32:4.15);
+   const breath=game.calm?0:Math.sin(rest.age*2.1)*.025*dreaming;
+   target.set(site.x+Math.sin(a)*r,site.y+.87+fall*4.8+breath,site.z+Math.cos(a)*r);
+   scale=.43+.19*fall;planted=1-T.MathUtils.smoothstep(fall,0,.24);
+   yaw=fall>.15?a-1.57:Math.atan2(player.x-site.x,player.z-site.z);
+   if(building||game.mode==='craft')yaw=building?game.build.yaw:game.craft.yaw;
+   pitch=.06+.35*dreaming;bank=-.27*fall+.1*dreaming;
+   flap=Math.sin(rest.age*7)*.44;
+   if(dream.current){
+    dream.current.visible=dreaming>.12;
+    dream.current.position.set(.98,2.23+breath*5,0);
+    dream.current.material.opacity=dreaming;
+   }
+  }else{rest.key='';rest.age=0;}
+  const exact=intro||menu||!!game.auriLanding;
   if(intro||(exact&&!direct.current))dragon.position.copy(target);
   else dragon.position.lerp(target,1-Math.exp(-dt*(exact?18:2.9)));
   direct.current=exact;
@@ -79,7 +125,9 @@ export function ForestDragon({game}:{game:Game}){
   torso.current!.rotation.x=T.MathUtils.damp(torso.current!.rotation.x,pitch,8,dt);
   torso.current!.rotation.z=T.MathUtils.damp(torso.current!.rotation.z,bank,8,dt);
   if(actor){
-   poseAuri(actor,t,flap,planted);
+   poseAuri(actor,site?rest.age:t,flap,planted);
+   if(actor.face)actor.face.close.value=Math.max(dreaming,1-blink(t,5.3,.73));
+   if(dreaming){actor.shape[2]*=1-dreaming*.88;actor.shape[3]+=dreaming*.31;}
    heart.current!.emissiveIntensity=.24+game.shrines.size/3*(1.15+.18*Math.sin(t*3));
    return;
   }
@@ -91,7 +139,7 @@ export function ForestDragon({game}:{game:Game}){
    wing.rotation.z=side*flap;
    wing.rotation.x=Math.cos(t*3.1)*.12*(1-planted)+planted*.16;
    wing.rotation.y=side*(.10+planted*.93);
-   eyes.current[i]!.scale.y=lid;
+   eyes.current[i]!.scale.y=lid*(1-.98*dreaming);
   }
   for(let i=0;i<legs.current.length;i++){
    const raised=Math.sin(t*3.1+i*.7)*.10+(i%2?.54:-.46);
@@ -104,7 +152,10 @@ export function ForestDragon({game}:{game:Game}){
   const restored=game.shrines.size/3;
   heart.current!.emissiveIntensity=.20+restored*(1.15+.18*Math.sin(t*3));
  });
- return <group ref={root} position={[0,6.2,-25]}>
+ return <>
+  {display.length>0&&!game.inCave&&game.mode!=='menu'&&game.mode!=='intro'&&<DragonNests sites={display}/>}
+  <group ref={root} position={[0,6.2,-25]}>
+  {sites.length>0&&<Dream sprite={dream}/>}
   <group ref={torso}>
    {actor?<group position={[0,.41,-.86]}>
     <primitive object={actor.scene} scale={4.5} dispose={null}/>
@@ -143,5 +194,5 @@ export function ForestDragon({game}:{game:Game}){
    </group>
    </>}
   </group>
- </group>;
+ </group></>;
 }

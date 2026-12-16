@@ -61,8 +61,8 @@ function append({doc,chunks},src,names) {
 }
 const roles=process.argv[3]?[process.argv[3]]:['vicky','wolf','auri','sprig','panda'];
 for(const actor of roles){
- assert.ok(['mira','owl','sunbird','fenek','vicky','wolf','auri','sprig','panda'].includes(actor));
- const pack=read(['auri','fenek','owl','sunbird','mira'].includes(actor)?actor:actor+'-walk'),{doc,chunks}=pack;
+ assert.ok(['marek','castle','nest','mira','owl','sunbird','fenek','vicky','wolf','auri','sprig','panda'].includes(actor));
+ const pack=read(['nest','castle','auri','fenek','owl','sunbird','mira'].includes(actor)?actor:actor+'-walk'),{doc,chunks}=pack;
  if(actor==='panda'){
   // The retargeted humanoid hips are above the shoulders on this squat
   // character. Export its original rest surface for the paw deformation rig.
@@ -83,6 +83,7 @@ for(const actor of roles){
   }
  }
  if(doc.animations)doc.animations[0].name='walk';
+ if(actor==='marek')append(pack,'marek-run',['run']);
  if(actor==='wolf'||actor==='vicky'){
   append(pack,actor+'-run',['run']);
   append(pack,actor+'-extra',['idle',actor==='wolf'?'pet':'joy']);
@@ -91,8 +92,9 @@ for(const actor of roles){
  const image=doc.images[0].bufferView,temp=mkdtempSync(tmpdir()+'/party-');
  try{
   writeFileSync(temp+'/atlas.jpg',chunks[image]);
-  const size=actor==='vicky'?2048:1024;
-  execFileSync('convert',[temp+'/atlas.jpg','-resize',size+'x'+size+'>','-strip','-quality','90',temp+'/small.jpg'],{stdio:'inherit'});
+  const size=actor==='vicky'?2048:actor==='marek'?1536:actor==='nest'?768:1024;
+  if(['marek','castle','nest'].includes(actor))execFileSync('sips',['-Z',String(size),'-s','format','jpeg','-s','formatOptions','87',temp+'/atlas.jpg','--out',temp+'/small.jpg']);
+  else execFileSync('convert',[temp+'/atlas.jpg','-resize',size+'x'+size+'>','-strip','-quality','90',temp+'/small.jpg'],{stdio:'inherit'});
   chunks[image]=readFileSync(temp+'/small.jpg');
  }finally{rmSync(temp,{recursive:true});}
  let length=0;

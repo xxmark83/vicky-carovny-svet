@@ -36,12 +36,12 @@ export const FRIEND_GIFTS=[{kind:6,friends:1},{kind:7,friends:2},{kind:8,friends
 export const STAR_KIND=5,SUN_KIND=11,STAIR_KIND=12,ROOF_KIND=13,LANTERN_KIND=14;
 export const canRotatePiece=(kind:number)=>kind===DOOR||kind===BED||kind===STAIR_KIND||kind===ROOF_KIND||kind===FENCE||kind===WINDOW||kind===PLANTER;
 export const giftAt=(friends:number)=>FRIEND_GIFTS.find(g=>g.friends===friends)?.kind??-1;
-export type BuildCell={x:number;y:number;z:number;kind:number;turn?:number;finish?:number};
+export type BuildCell={nest?:true;x:number;y:number;z:number;kind:number;turn?:number;finish?:number};
 export type BuildSave={version:1;cells:BuildCell[];pits?:Pit[];rainbow?:boolean};
 export const cellKey=(p:Pick<BuildCell,'x'|'y'|'z'>)=>`${p.x}:${p.y}:${p.z}`;
 export const inBuildLot=(p:Vec,pad=0)=>p.x>=BUILD_LOT.x-pad&&p.x<BUILD_LOT.x+BUILD_LOT.size+pad&&p.z>=BUILD_LOT.z-pad&&p.z<BUILD_LOT.z+BUILD_LOT.size+pad;
 export const meadowSanctuary=(p:Vec)=>distance(p,CREATIVE_MEADOW)<19;
-const validCell=(p:BuildCell)=>p&&[p.x,p.y,p.z,p.kind].every(Number.isInteger)&&p.x>=0&&p.x<BUILD_LOT.size&&p.z>=0&&p.z<BUILD_LOT.size&&p.y>=0&&p.y<BUILD_LOT.height&&p.kind>=0&&p.kind<BUILD_KINDS.length&&(p.finish===undefined||validFinish(p.finish))&&(p.turn===undefined||canRotatePiece(p.kind)&&Number.isInteger(p.turn)&&p.turn>=0&&p.turn<4);
+const validCell=(p:BuildCell)=>p&&(p.nest===undefined||p.nest===true&&p.kind===BEAM)&&[p.x,p.y,p.z,p.kind].every(Number.isInteger)&&p.x>=0&&p.x<BUILD_LOT.size&&p.z>=0&&p.z<BUILD_LOT.size&&p.y>=0&&p.y<BUILD_LOT.height&&p.kind>=0&&p.kind<BUILD_KINDS.length&&(p.finish===undefined||validFinish(p.finish))&&(p.turn===undefined||canRotatePiece(p.kind)&&Number.isInteger(p.turn)&&p.turn>=0&&p.turn<4);
 const neighbors=(p:BuildCell)=>[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(([x,y,z])=>({...p,x:p.x+x,y:p.y+y,z:p.z+z}));
 // Every structure must connect back to the ground; unsupported cubes return to the basket.
 export function supportedCells(cells:BuildCell[]){const map=new Map(cells.map(c=>[cellKey(c),c])),seen=new Set<string>(),queue=cells.filter(c=>c.y===0);for(const c of queue)seen.add(cellKey(c));for(let i=0;i<queue.length;i++)for(const n of neighbors(queue[i])){const k=cellKey(n);if(!seen.has(k)&&map.has(k)){seen.add(k);queue.push(map.get(k)!);}}return cells.filter(c=>seen.has(cellKey(c)));}

@@ -14,7 +14,7 @@ globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
 import {birdPose} from '../skyArt.ts';
 import {articulation} from '../dialogue.ts';
 import {poseDragon} from '../dragonMotion.ts';
-const names={mira:[],owl:[],sunbird:[],fenek:[],vicky:['walk','run','idle','joy'],wolf:['walk','run','idle','pet'],panda:[],sprig:['walk'],auri:[]};
+const names={marek:['walk','run'],mira:[],owl:[],sunbird:[],fenek:[],vicky:['walk','run','idle','joy'],wolf:['walk','run','idle','pet'],panda:[],sprig:['walk'],auri:[]};
 let total=0;
 for(const [role,clips] of Object.entries(names)){
  const data=await readFile('public/cast/'+role+'-v1.glb');
@@ -27,7 +27,7 @@ for(const [role,clips] of Object.entries(names)){
  const rig=instance(prepareParty(source,role),role);
  const duplicate=instance(source,role);
  let mesh;rig.scene.traverse(o=>{if(o.isMesh)mesh=o;});
- assert.ok(mesh.material.map&&mesh.geometry.index.count<=19000*3);
+ assert.ok(mesh.material.map&&mesh.geometry.index.count<=(role==='marek'?22000:19000)*3);
  if(clips.length){
   assert.ok(mesh.skeleton.bones.length>=20);
   assert.notEqual(Object.values(rig.bones)[0],Object.values(duplicate.bones)[0]);
@@ -60,7 +60,7 @@ for(const [role,clips] of Object.entries(names)){
   g.player.y=f>=50&&f<61?1:0;
   const e=g.enemies[0];e.gait=t*4;e.windup=f>40&&f<55?.5:0;e.hp=f>92?0:1;
   function pose(){
-   if(role==='vicky')poseVicky(rig,g,t,false,tool,crown);
+   if(role==='vicky'||role==='marek')poseVicky(rig,g,t,false,tool,crown);
    else if(role==='wolf')poseWolf(rig,g,t,.12,false,wolfResponse(t,g.petTime,!g.walking,0));
    else if(role==='auri')poseAuri(rig,t,Math.sin(t*4)*.5,f>65?1:0);
    else if(role==='mira'){
@@ -105,9 +105,9 @@ for(const [role,clips] of Object.entries(names)){
   const b=new Box3().setFromObject(rig.scene,true);
   bounds.union(b);
   assert.ok(b.max.y<2.8&&b.min.y>-.6&&b.max.y>(role==='mira'?.35:role==='owl'||role==='sunbird'?.19:role==='fenek'?.4:role==='auri'?.25:1.04),role+' invalid pose '+f);
-  if(role==='vicky'||role==='wolf'){
+  if(role==='vicky'||role==='wolf'||role==='marek'){
    if(!g.walking&&f<24)assert.ok(Math.abs(b.min.y)<.06,role+' idle floor '+b.min.y);
-   if(role==='vicky'){
+   if(role==='vicky'||role==='marek'){
     rig.scene.worldToLocal(rig.bones.LeftHand.getWorldPosition(foot));
     assert.ok(foot.distanceTo(tool.position)<.09);
    }
@@ -121,5 +121,5 @@ for(const [role,clips] of Object.entries(names)){
  console.log(role,mesh.geometry.index.count/3,'triangles, 120 poses, vertical range',bounds.min.y.toFixed(3),bounds.max.y.toFixed(3));
  rig.dispose();duplicate.dispose();
 }
-assert.ok(total<9100000);
-console.log('Nine actors,',total,'bytes, 1080 poses');
+assert.ok(total<10950000);
+console.log('Ten actors,',total,'bytes, 1200 poses');

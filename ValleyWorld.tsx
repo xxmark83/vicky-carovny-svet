@@ -1,3 +1,5 @@
+import {Beacons} from './FlightMagic';
+import {useParty} from './partyModels';
 import {canopyLight} from './canopyLight';
 import {CascadeGarden} from './CascadeGarden';
 import {MirrorSource} from './MirrorSource';
@@ -24,7 +26,8 @@ import type {Block} from './world';
 import {BRIDGE,CASTLE,valleyElevation,forestPoint,CASCADES,VALLEY_FOOTBRIDGES} from './valleyLayout';
 import {Sign} from './Scenery';
 
-function RoyalCastle(){
+function RoyalCastle({game}:{game:Game}){
+ const model=useParty('castle');
  const y=groundHeight(CASTLE),root=useRef<THREE.Group>(null);
  const center=useMemo(()=>new THREE.Vector3(),[]);
  useFrame(({camera,scene})=>{
@@ -35,6 +38,7 @@ function RoyalCastle(){
  });
  return <group ref={root} position={[CASTLE.x,y,CASTLE.z]}>
  <mesh position={[0,-.5,-12]} receiveShadow castShadow><cylinderGeometry args={[26,30,1,32]}/><meshStandardMaterial color="#b6b9a6" roughness={.95}/></mesh>
+ {model?<primitive object={model.scene} dispose={null} position={[0,20.84,-17.1]} scale={[48,44,39]}/>:<>
  <Box p={[0,9,-15]} s={[23,18,15]} c="#f0dac4"/><Box p={[0,19,-15]} s={[25,2,17]} c="#fff0d4"/>
  <mesh position={[0,24,-15]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[17,8,4]}/><meshStandardMaterial color="#d882ac" roughness={.6}/></mesh>
  {[3,8,13,18].map(h=><Box key={h} p={[0,h,-7.38]} s={[23.2,.25,.22]} c="#fff0d6"/>)}
@@ -47,6 +51,8 @@ function RoyalCastle(){
  {[5,11,17,23].filter(a=>a<h*.8).map(a=><group key={a}><mesh position={[0,a,3.15]}><capsuleGeometry args={[.65,1.5,4,8]}/><meshStandardMaterial color="#698ca4" roughness={.3}/></mesh><Box p={[0,a+.2,3.75]} s={[.12,2.4,.12]} c="#f9ddb2"/></group>)}
  </group>;})}
  <mesh position={[0,3.3,-6.8]}><capsuleGeometry args={[2,3,4,12]}/><meshStandardMaterial color="#71566f"/></mesh>
+ </>}
+ <Beacons game={game} points={model?[[-9.6,31.1,-10.2],[8.83,25.9,-10.5],[6.43,42.4,-17.56]]:[[-18,29.9,-8],[18,29.9,-8],[0,41.7,-20]]}/>
  {[-1,1].map(side=><group key={side}><Box p={[side*9,1.5,5]} s={[7,3,7]} c="#b5b9a4"/><Box p={[side*9,3.1,5]} s={[7.3,.3,7.3]} c="#95b968"/>{Array.from({length:5},(_,i)=><mesh key={i} position={[side*9+(i%3-1)*1.6,3.6,4+Math.floor(i/3)*1.7]}><sphereGeometry args={[.65,8,6]}/><meshStandardMaterial color={i%2?'#ef9ec8':'#fff0b2'}/></mesh>)}</group>)}
  <Sign text="Auriho zámek" color="#ffcf86" position={[-5,.2,12]}/>
  </group>;}
@@ -190,4 +196,4 @@ export function ValleyWorld({game,low,calm}:{game:Game;low:boolean;calm:boolean}
  const canopy=useMemo(canopyLight,[]);
  useEffect(()=>()=>canopy.dispose(),[canopy]);
  useFrame(()=>canopy.update(game,calm));
- return <><Landscape game={game} low={low} calm={calm} canopyLight={canopy}/><ForestLook game={game} low={low} canopyLight={canopy}/><CloudSky/><RoyalCastle/><ValleyComposition/><MirrorSource><ValleyWaters low={low} game={game} calm={calm}/><ValleyBridge game={game} low={low}/><Footbridges/><Storybook game={game} low={low} calm={calm}/><CaveCascade game={game} low={low}/></MirrorSource>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}
+ return <><Landscape game={game} low={low} calm={calm} canopyLight={canopy}/><ForestLook game={game} low={low} canopyLight={canopy}/><CloudSky/><RoyalCastle game={game}/><ValleyComposition/><MirrorSource><ValleyWaters low={low} game={game} calm={calm}/><ValleyBridge game={game} low={low}/><Footbridges/><Storybook game={game} low={low} calm={calm}/><CaveCascade game={game} low={low}/></MirrorSource>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}

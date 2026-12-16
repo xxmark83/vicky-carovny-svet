@@ -28,7 +28,7 @@ export function valleyWaterSurface(p:Point):number|undefined{
 export const VALLEY_FOOTBRIDGES=[{x:83.5,z:-375,y:70},{x:83.5,z:-295,y:45},{x:58,z:-145,y:23}].map(b=>({...b,x:b.x+60}));
 export const onValleyFootbridge=(p:Point)=>VALLEY_FOOTBRIDGES.find(b=>Math.abs(p.x-b.x)<13&&Math.abs(p.z-b.z)<2.8);
 
-export function castleBlocked(p:Point,pad=.38){return Math.abs(p.x-CASTLE.x)<12+pad&&p.z<CASTLE.z-6&&p.z>CASTLE.z-25;}
+export function castleBlocked(p:Point,pad=.38){return Math.abs(p.x-CASTLE.x)<20+pad&&p.z<CASTLE.z-6&&p.z>CASTLE.z-28;}
 
 export const valleyCliffBlocked=(p:Point)=>CASCADES.some(c=>p.z<c.z+1&&p.z>c.z-14&&Math.abs(p.x-c.x)>c.width*.5&&Math.abs(p.x-c.x)<c.width*.5+12);
 

@@ -167,7 +167,7 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
     const approach=THREE.MathUtils.clamp(d-.88,0,1.5)*behavior.rub/Math.max(.01,d);
     model.position.x+=attention.x*approach;model.position.z+=attention.z*approach;
    }
-   poseWolf(actor,game,t,turn,resting,behavior,song,pose.curve,pose.eager);
+   poseWolf(actor,game,t,turn,resting,behavior,song,pose.curve,hero&&!game.calm?.86:pose.eager);
    if(flower.visible||badge.current!.visible||gift.visible||pin.visible||award.visible){
     scarfPin(actor,flower.position);
     award.position.copy(flower.position);award.position.x-=.167;award.position.z+=.046;award.position.y-=.036;

@@ -1,6 +1,6 @@
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
 import {validFinish,paintCells,MusicTrail,musical,noteCode,type PaintMode} from './paint';
-import {RAINBOW,MARBLE,DOOR} from './building';
+import {RAINBOW,MARBLE,DOOR,BEAM} from './building';
 import type {Game} from './game';
 import {design,stroke,plans,type Plan,type Tool} from './plans';
 import {BUILD_KINDS,firstOre,isGem,WINDOW,FENCE,PLANTER,firstGem,canRotatePiece,cellKey,inBuildLot,LANTERN_KIND,STAIR_KIND,type BuildCell} from './building';
@@ -59,7 +59,7 @@ function connected(area:Area,cells:BuildCell[]){
  return cells.filter(c=>seen.has(cellKey(c)));
 }
 function valid(area:Area,c:BuildCell){
- if(!c||![c.x,c.z,c.y,c.kind].every(Number.isInteger)||c.kind<0||c.kind>=pieces.length||c.finish!==undefined&&!validFinish(c.finish))return false;
+ if(!c||c.nest!==undefined&&(c.nest!==true||c.kind!==BEAM)||![c.x,c.z,c.y,c.kind].every(Number.isInteger)||c.kind<0||c.kind>=pieces.length||c.finish!==undefined&&!validFinish(c.finish))return false;
  const [x,minZ,maxZ]=area==='desert'?[87,-318,28]:[200,-520,30];
  if(Math.abs(c.x)>x||c.z<minZ||c.z>maxZ||area==='cave'&&(c.x<11||c.x>23||c.z< -60||c.z> -46||Math.abs(c.x-17)<=2))return false;
  if(c.turn!==undefined&&(!canRotatePiece(c.kind)||!Number.isInteger(c.turn)||c.turn<0||c.turn>3))return false;
@@ -113,6 +113,7 @@ export class Field {
  private surface(p:Vec,column:BuildCell[]){
   const floor=baseY(this.area,column[0]);
   const first=column[0];
+  if(first.nest)return null;
   if(first.kind===DOOR||first.y>floor+1)return undefined;
 
   // A continuous column topped with stairs is never an invisible wall.
@@ -185,7 +186,9 @@ export class WorldCraft {
   if(!g.desert&&!g.inCave&&inBuildLot(g.player))return g.enterBuild();
   g.cancelSword();g.attackTime=0;g.velocity={x:0,z:0};g.walking=false;g.heroSpeed=0;
   g.mode='craft';this.focus=null;this.resetTool();this.cut=0;this.yaw=g.cameraYaw;this.zoom=1;this.hover=null;this.erase=false;
-  this.flash=null;this.notice=this.field(g).pits.length?'Zasyp jámu, nebo stav vedle ní.':this.field(g).cells.length?'Klepni na zem nebo na kostku.':'Ťukni na políčko a polož první kostku!';
+  this.flash=null;
+  if(g.sky.newNest&&!g.inCave&&g.book.skyBadges){this.selectPlan(g,'nest');g.sky.newNest=false;return true;}
+  this.notice=this.field(g).pits.length?'Zasyp jámu, nebo stav vedle ní.':this.field(g).cells.length?'Klepni na zem nebo na kostku.':'Ťukni na políčko a polož první kostku!';
   return true;
  }
  finish(g:Game){
@@ -314,17 +317,20 @@ export class WorldCraft {
   this.notice=this.validPreview?'Klepni na fajfku, nebo vyber jiné místo.':'Tady není dost místa. Zkus jiné políčko.';
  }
  selectPlan(g:Game,plan:Plan){
+  if(plan==='nest'&&(!g.book.skyBadges||g.inCave)){
+   this.resetTool();this.notice='Proleť třemi nebeskými branami venku.';return;
+  }
   this.resetTool('plan');this.plan=plan;this.cut=0;this.turn=0;
   // Prefer a footprint in front of the player. A populated area may
   // have no viable anchor. Never erase the child's work to make room.
   const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
   // Put the first house beside the path so the way ahead stays visible.
-  const showpiece=plan==='piano'||plan==='heart';
+  const showpiece=plan==='nest'||plan==='piano'||plan==='heart';
   const score=(c:BuildCell)=>showpiece
    ?Math.hypot(c.x-g.player.x+sin*4,c.z-g.player.z+cos*4)
    :Math.hypot(c.x-g.player.x+sin*3.1+cos*5,c.z-g.player.z+cos*3.1-sin*5);
   const options=this.candidates(g).sort((a,b)=>score(a)-score(b));
-  for(const turn of plan==='piano'?(g.inCave?[1,0]:[0,1]):[0])for(const cell of options){
+  for(const turn of plan==='nest'?[0,1,2,3]:plan==='piano'?(g.inCave?[1,0]:[0,1]):[0])for(const cell of options){
    if(this.field(g).column(cell))continue;
    const proposal=design(plan,cell,turn);
    if(this.fits(g,proposal)){this.turn=turn;this.showPlan(g,cell);return;}
@@ -345,6 +351,7 @@ export class WorldCraft {
  }
  commit(g:Game){
   const f=this.field(g),cells=this.preview;
+  if(cells.some(c=>c.nest)&&(!g.book.skyBadges||g.inCave))return false;
   if(!this.fits(g,cells)){
    this.notice=cells.length+f.cells.length>limit?'Košík je plný. Zkus krumpáč.':'Zkus volná políčka s oporou.';
    return false;
@@ -359,6 +366,10 @@ export class WorldCraft {
   const paint=this.paint;
   this.resetTool(kit?'block':this.tool);if(!kit)this.paint=paint;
   g.soundQueue.emit(kit?'gem':'construct',c.finish!==undefined?noteCode(c.finish):c.kind);
+  if(kit&&this.plan==='nest'){
+   g.sky.newNest=false;this.notice='Auri má svůj pelíšek!';
+   g.soundQueue.emit('treasure');
+  }
   if(kit&&this.plan==='piano'){
    this.music.start(f.cells);
    this.notice='Zvol Hotovo a přeběhni po klávesách!';

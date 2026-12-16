@@ -1,4 +1,10 @@
-# Vikoušek a kouzelný svět · Rodinná edice 2.1 (4.1.0)
+# Vikoušek a kouzelný svět · Magic Edition 2.2 (4.2.0)
+
+Během načítání se zobrazí pohled na les vytvořený z herních modelů. Na výšku a na šířku má vlastní kompozici. Po načtení scény můžeš hned hrát. Nové modely Marka, zámku a hnízda jsou součástí webové i přenosné verze.
+
+**Tři zlatá pírka** jsou dobrovolné dobrodružství v obou světech. Vzlétni a proleť třemi různými zlatými branami. Sova v lese nebo fénix v poušti ti pomohou s řízením. Za každou bránu získáš pírko a na jedné z věží se rozsvítí světlo.
+
+Po třetí bráně přistaň, klepni na **Hnízdo**, vyber místo a potvrď ho fajfkou. Auri zakrouží nad hnízdem a usne. V nabídce **Stavět** najdeš hnízdo i později, venku v obou světech a na Tvořivé louce. Plán zůstane v tomto prohlížeči i po restartu příběhu. Pokud už máš v uložené hře všechny tři brány, můžeš stavět rovnou.
 
 Zvol hrdinu a svět, pak klepni na **Hrát** nebo **Pokračovat**. V nastavení vyber **Samo**, **Plynule** nebo **Nádherně**. V podrobnostech jsou i všechny ruční volby grafiky. Obtížnost **Pohádka** dává více času na reakci.
 

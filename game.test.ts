@@ -1098,3 +1098,47 @@ test('badges survive undo and a fresh visit, and are not awarded twice',()=>{
  g.build.redo();resumed.inspect(g);assert.equal(resumed.fresh,-1);
  value='99999';assert.equal(new Journey(store).earned,0);
 });
+
+import {nearbyNest,roosts} from './nests.ts';
+test('Magic Edition: three separate gates unlock one persistent plan in both worlds',()=>{
+ const data=new Map<string,string>(),store={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);return true;}};
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.startAdventure();g.book=new MagicBook(store);g.craft=new WorldCraft(store);
+  const c=g.craft;
+  if(!g.desert){
+   assert.ok(c.begin(g));c.selectPlan(g,'nest');assert.equal(c.validPreview,false);c.finish(g);
+  }
+  g.toggleFlight();
+  for(const i of [1,1,0,2]){
+   const r=g.layout.rings[i];Object.assign(g.player,r);g.flightY=r.y-1;g.flightTargetY=r.y-1;g.update(.05,idle());
+   assert.equal(g.sky.newNest,i===2);
+   if(i!==2&&!g.desert)assert.equal(g.book.skyBadges,0);
+  }
+  assert.equal(g.flightRings.size,3);assert.equal(g.gems.size,0);
+  assert.equal(new MagicBook(store).skyBadges,g.desert?3:1);
+  assert.ok(validateSave(g.save()));
+  g.toggleFlight();
+  for(let i=0;i<200&&(g.flying||g.landing);i++)g.update(.05,idle());
+  assert.ok(!g.flying&&!g.landing);
+  assert.ok(c.begin(g));assert.equal(c.plan,'nest');assert.ok(c.validPreview,level+' plan near final gate');
+  assert.ok(c.commit(g));const f=c.field(g),sites=roosts(f.cells);assert.equal(sites.length,1);
+  assert.equal(nearbyNest(g,sites),sites[0]);
+  assert.deepEqual(roosts(new WorldCraft(store).field(g).cells),sites);
+  c.undo(g);assert.equal(roosts(f.cells).length,0);c.undo(g,true);assert.deepEqual(roosts(f.cells),sites);
+  const anchor=f.cells.find(cell=>cell.nest)!;
+  c.erase=true;assert.ok(c.edit(g,anchor));assert.equal(roosts(f.cells).length,0);
+  c.undo(g);assert.deepEqual(roosts(f.cells),sites);
+  c.finish(g);assert.equal(nearbyNest(g,sites),sites[0]);
+  g.flying=true;assert.equal(nearbyNest(g,sites),undefined);
+ }
+});
+test('Magic Edition: meadow nest keeps its anchor, lock and independent undo history',()=>{
+ const g=new Game();g.startAdventure();g.visitHome();g.book.awardNest(false);g.sky.newNest=true;
+ assert.ok(g.enterBuild());const b=g.build;
+ assert.equal(b.plan,'nest');assert.equal(g.sky.newNest,false);
+ assert.ok(b.stamp(b.preview));
+ const sites=roosts(b.cells,true);assert.equal(sites.length,1);assert.equal(nearbyNest(g,sites),sites[0]);
+ assert.deepEqual(roosts(new CreativeBuild(b.save()).cells,true),sites);
+ b.undo();assert.deepEqual(roosts(b.cells,true),[]);
+ g.leaveBuild();g.inCave=true;g.mode='playing';g.craft.begin(g);g.craft.selectPlan(g,'nest');assert.equal(g.craft.validPreview,false);
+});

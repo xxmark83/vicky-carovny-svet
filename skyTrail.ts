@@ -12,6 +12,7 @@ export const skyTint=(desert:boolean)=>desert?['#ffb537','#ff708a','#ffdf85']:['
 export class SkyTrail{
  course=-1;
  last=-1;
+ newNest=false;
  at=-100;
  private linger=0;
  private heading=0;
@@ -74,6 +75,7 @@ export class SkyTrail{
  }
  cross(g:Game,i:number){
   this.last=i;this.at=g.elapsed;
+  if(g.flightRings.size===3){this.newNest=true;g.book.awardNest(g.desert);}
   if(this.course===i)this.linger=.77;
   else if(this.course>=0)this.stop();
   g.lightPulse={...g.layout.rings[i],power:1.55,start:g.elapsed,color:skyTint(g.desert)[i]};

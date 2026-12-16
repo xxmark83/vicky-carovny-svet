@@ -35,8 +35,7 @@ function locomotion(actor:Actor,phase:number,speed:number,rest:number,action:num
  run.weight=moving*fast;
  walk.time=walk.getClip().duration*((phase/tau+.21)%1);
  run.time=run.getClip().duration*((phase/tau+.24)%1);
- idle.time=rest%idle.getClip().duration;
- idle.weight=Math.max(0,1-moving-action);
+ if(idle){idle.time=rest%idle.getClip().duration;idle.weight=Math.max(0,1-moving-action);}
  return moving;
 }
 const from=new Vector3(),to=new Vector3(),delta=new Quaternion();
@@ -65,13 +64,16 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   game.heroReaction==='joy'&&!special&&!game.walking&&!pet?ramp(game.heroReactionTime,0,.28):0;
  const surprise=game.heroReaction==='surprise'?ramp(game.heroReactionTime,0,.45):0;
  // The imported clip contains several takes. Pick one complete hop for rewards.
+ const boy=actor.role==='marek';
+ if(a.joy){
  a.joy.weight=joy;
  a.joy.time=game.mode==='won'||game.mode==='intro'?t%a.joy.getClip().duration:
   4.25+(1-clamp(game.heroReactionTime/1.4,0,1))*1.28;
+ }
  const pace=locomotion(actor,g,air?0:game.heroSpeed,t,joy);
  // The idle take looks over both shoulders. Blend toward the neutral stance
  // so facing and the direction of the next step stay readable from behind.
- a.idle.weight*=.22;
+ if(a.idle)a.idle.weight*=.22;
  sample(actor);
  const lookOnly=(1-pace)*(1-joy);
  base(b.Hips);b.Hips.rotateY(lookOnly*.045);
@@ -90,15 +92,23 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   b.LeftUpLeg.rotateX(air?.32:-.52);
   base(b.RightLeg);b.RightLeg.rotateX(.55);
  }
- const celebrate=Math.max(h.wave,h.salute,.73*cue.gesture),reach=Math.max(pet,celebrate,surprise,answer,air?1:0,jumping?.6:0);
+ // Marek has his own shorter armature. Use the same hand targets relative to his shoulders.
+ const wave=game.mode==='menu'&&!game.calm?Math.max(0,Math.sin(Math.min(1,(t%8)/3.3)*Math.PI)):0;
+ const celebrate=Math.max(wave,h.wave,h.salute,.73*cue.gesture,boy?joy:0),reach=Math.max(pet,celebrate,surprise,answer,air?1:0,jumping?.6:0);
  if(reach>0){
-  aim(actor,b.RightArm,b.RightHand,pet?-.23:answer?-.47:-.68,
-   pet?1.13+Math.sin(t*8)*.04:air?1.2:1.55,
-   pet?.56:answer?.52:.25,reach*(1-joy));
+  aim(actor,b.RightArm,b.RightHand,pet?-.23:answer?-.47:-.68+.13*wave*Math.sin(t*7),
+   pet?(boy?.81:1.13)+Math.sin(t*8)*.04:air?1.2:(boy?1.34:1.55)+wave*.25,
+   pet?.56:answer?.52:.25,reach*(boy?1:1-joy));
+ }
+ if(boy){
+  // The boy's baked clips contain locomotion only. Give him his own celebration.
+  base(b.RightForeArm);b.RightForeArm.rotateZ((wave*Math.sin(8*t)*.35+joy*.24));
+  b.Head.rotateZ(.055*wave+.1*joy);
+  b.Spine.rotateY(.1*joy*Math.sin(5*t));
  }
  const grip=1-joy,slash=game.swingId%3===1;
- aim(actor,b.LeftArm,b.LeftForeArm,.35-.11*swing,1-.10*(1-ready)+swing*.1,.14+.21*swing,grip);
- aim(actor,b.LeftForeArm,b.LeftHand,.49-swing*(slash?.65:.28),.92+ready*.3+swing*.2,.36+swing*.32,grip);
+ aim(actor,b.LeftArm,b.LeftForeArm,.35-.11*swing,(boy?.76:1)-.10*(1-ready)+swing*.1,.14+.21*swing,grip);
+ aim(actor,b.LeftForeArm,b.LeftHand,.49-swing*(slash?.65:.28),(boy?.72:.92)+ready*.3+swing*.2,.36+swing*.32,grip);
  scene.worldToLocal(b.LeftHand.getWorldPosition(tool.position));
  tool.position.x+=.052;tool.position.y+=.045;tool.position.z+=.045;
  tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:0,-.34-.18*pace-.3*ready,'YXZ');
@@ -106,7 +116,12 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  crown.visible=game.secretFound;
  if(crown.visible){
   scene.worldToLocal(b.Head.getWorldPosition(crown.position));
-  crown.position.y+=.49;
+  crown.position.y+=boy?.79:.49;
+  if(boy)crown.position.z+=.105;
+ }
+ if(boy){
+  if(actor.face){actor.face.close.value=1-blink(t,4.4);actor.face.joy.value=joy;}
+  return;
  }
  shape[3]=articulation(game,'Vikoušek');
  shape[2]=Math.max(joy,pet*.81,answer,cue.smile);
