@@ -9,7 +9,7 @@ import {BRIDGE,VALLEY_FOOTBRIDGES,valleyElevation} from './valleyLayout';
 export function duneGrid(low:boolean){
  return {step:low?2.5:1.25,x0:-112,x1:112,z0:-342,z1:52};
 }
-type World={desert:boolean;inCave:boolean;craft?:import('./worldCraft').WorldCraft};
+type World={desert:boolean;inCave:boolean;build?:import('./building').CreativeBuild;craft?:import('./worldCraft').WorldCraft};
 const dunes=[new Map<number,number>(),new Map<number,number>()];
 function duneVertex(x:number,z:number,low:boolean){
  const cache=dunes[low?1:0],key=z*512+x;
@@ -31,7 +31,8 @@ export function surfacePlane(world:World,p:Vec,low:boolean){
  const field=world.craft?.fields[world.inCave?'cave':world.desert?'desert':'forest'];
  const deckY=field?.cells.length?field.deck(p):undefined;
  if(deckY!==undefined)return {y:deckY,dx:0,dz:0};
- if(world.inCave)return {y:0,dx:0,dz:0};
+ const drop=(field?.drop(p)??0)+(!world.inCave&&!world.desert?world.build?.drop(p)??0:0);
+ if(world.inCave)return {y:drop?-drop:0,dx:0,dz:0};
  if(!world.desert){
   const deck=plankHeight(p);
   if(deck!==undefined)return {y:deck,dx:0,dz:0};
@@ -54,7 +55,7 @@ export function surfacePlane(world:World,p:Vec,low:boolean){
   dx=u>v?terrainBlockHeight(ix+1,iz)-a:d-terrainBlockHeight(ix,iz+1);
   dz=d-a-dx;y=a+dx*u+dz*v+pavingLift(p);
  }
- return {y,dx:dx/step,dz:dz/step};
+ return {y:y-drop,dx:dx/step,dz:dz/step};
 }
 
 export function localSlope(plane:{dx:number;dz:number},yaw:number){

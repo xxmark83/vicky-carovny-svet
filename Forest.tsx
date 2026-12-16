@@ -1,3 +1,5 @@
+import {useContext} from 'react';
+import {SoilContext} from './DigSurface';
 import type {CanopyLight} from './canopyLight';
 import {MirrorSource} from './MirrorSource';
 import {MeshStandardNodeMaterial} from 'three/webgpu';
@@ -20,6 +22,7 @@ import { createLandscape, gladeBlocks } from './world';
 import type { Surface, Block } from './world';
 import { Box, Cubes } from './Voxel';
 export function Landscape({low,game,canopyLight,calm}:{low:boolean;calm:boolean;game:Game;canopyLight:CanopyLight}){
+ const mask=useContext(SoilContext);
  const uniforms=useMemo(()=>({hero:uniform(new THREE.Vector3()),wet:uniform(0),time:uniform(0),fade:uniform(1),blooms:[...SHRINES,CHEST].map(p=>uniform(new THREE.Vector4(p.x,groundHeight(p),p.z,0)))}),[]);
  const canopy=useMemo(()=>new THREE.IcosahedronGeometry(.61,1),[]),farCanopy=useMemo(()=>new THREE.IcosahedronGeometry(.61,0),[]),trunk=useMemo(()=>new THREE.CylinderGeometry(.52,.58,1,8),[]);useEffect(()=>()=>{canopy.dispose();farCanopy.dispose();trunk.dispose();},[canopy,farCanopy,trunk]);
  const {chunks,grove}=useMemo(()=>{
@@ -37,6 +40,7 @@ export function Landscape({low,game,canopyLight,calm}:{low:boolean;calm:boolean;
   if(foliage)m.opacityNode=heroCoverage(uniforms.hero,uniforms.fade);
   if(surface==='leaf')m.positionNode=positionLocal.add(vec3(sin(uniforms.time.mul(1.3).add(positionLocal.y.mul(2))).mul(.035),0,0));
   if(surface==='grass'){
+   m.maskNode=mask;
    const normal=normalize(cross(dFdx(positionWorld),dFdy(positionWorld)));
    const cliff=smoothstep(.55,.85,abs(normal.y)).oneMinus().mul(.93);
    const grain=fract(sin(dot(floor(positionWorld.mul(3)),vec3(12.9,78.2,31.4))).mul(43758.5));
@@ -56,7 +60,7 @@ export function Landscape({low,game,canopyLight,calm}:{low:boolean;calm:boolean;
   const light=sources.reduce((sum,node)=>sum.add(node));
   m.emissiveNode=vec3(.10,.18,.04).mul(light);
   return [surface,m];
- })) as Record<Surface,MeshStandardNodeMaterial>,[uniforms,canopyLight]);
+ })) as Record<Surface,MeshStandardNodeMaterial>,[uniforms,canopyLight,mask]);
  useFrame((_,dt)=>{uniforms.wet.value=THREE.MathUtils.damp(uniforms.wet.value,atmosphereForWorld(game).rain,.65,dt);uniforms.fade.value=THREE.MathUtils.damp(uniforms.fade.value,game.mode==='intro'?0:game.mode==='craft'||game.mode==='building'?2:1,8,dt);if(game.mode==='menu')uniforms.hero.value.set(3.7,2.1,9.5);else if(game.mode==='craft'&&(game.craft.anchor||game.craft.focus))uniforms.hero.value.set((game.craft.anchor??game.craft.focus)!.x,(game.craft.anchor??game.craft.focus)!.y+1.5,(game.craft.anchor??game.craft.focus)!.z);else if(game.mode==='building')uniforms.hero.value.set(-28+game.build.pan.x,1,7+game.build.pan.z);else uniforms.hero.value.set(game.player.x,game.floor(game.player)+game.player.y+1.2,game.player.z);uniforms.time.value=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;uniforms.blooms.forEach((b,i)=>b.value.w=i===3?game.finaleBloom:game.shrines.has(i)?.35+.65*game.shrinePulse[i]/8:0);});
  useEffect(()=>()=>Object.values(materials).forEach(m=>{m.map?.dispose();m.dispose();}),[materials]);return <><MirrorSource><Ground materials={materials}/></MirrorSource><AuthoredForest game={game} material={materials.leaf} low={low} calm={calm}/>
  {sizes.map((size,i)=><instancedMesh key={i} visible={false} ref={m=>{near[i]=m!;}} args={[canopy,materials.leaf,size]} castShadow={!low} receiveShadow frustumCulled={false}/>)}

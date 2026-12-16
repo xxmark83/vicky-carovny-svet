@@ -795,3 +795,84 @@ test('steps reach the second storey from below but a tall column still blocks en
  Object.assign(g.player,{x:0,z:8.55});g.move(g.player,0,-.2);assert.ok(Math.abs(g.player.z-8.35)<1e-6);
  assert.ok(g.standing(g.player)>1);
 });
+
+import {RAINBOW} from './building.ts';
+import {layerHeight,pitLimit,validPits} from './earth.ts';
+
+test('a pick removes a built cube before it can lower the ground, with separate undo steps',()=>{
+ const g=new Game();g.startAdventure();const c=g.craft;c.begin(g);
+ const p={x:0,z:9,y:0,kind:1},f=c.field(g);
+ assert.ok(c.edit(g,p));assert.ok(!c.dig(g,p));c.erase=true;assert.ok(c.edit(g,p));
+ assert.equal(f.pits.length,0);assert.ok(c.dig(g,p));assert.equal(f.pit(p)?.depth,1);
+ c.undo(g);assert.equal(f.pits.length,0);assert.equal(f.cells.length,0);
+ c.undo(g);assert.equal(f.cells.length,1);c.undo(g,true);c.undo(g,true);assert.equal(f.pit(p)?.depth,1);
+ assert.ok(!c.canPlace(g,p));assert.ok(!c.fits(g,[p]));
+ assert.ok(c.dig(g,p,true));assert.ok(c.canPlace(g,p));assert.ok(c.edit(g,p));
+ assert.equal(f.pits.length,0);assert.equal(f.future.length,0);
+});
+test('three soil layers, a permanent reward and independent saves in each adventure area',()=>{
+ const data=new Map<string,string>(),store={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);return true;}};
+ const craft=new WorldCraft(store);
+ for(const a of craftAreas){
+  const g=new Game(undefined,a==='desert'?'desert':'forest');g.startAdventure();g.craft=craft;
+  if(a==='cave'){g.inCave=true;Object.assign(g.player,CAVE.spawn);}
+  assert.ok(craft.begin(g));const first=craft.candidates(g)[0],before=surfacePlane(g,first,false).y;
+  for(let i=1;i<=3;i++){
+   assert.ok(craft.dig(g,first));assert.equal(craft.field(g).pit(first)?.depth,i);
+   assert.ok(Math.abs(before-surfacePlane(g,first,false).y-i*layerHeight)<1e-6);
+  }
+  assert.ok(!craft.dig(g,first));assert.ok(craft.unlocked(g,RAINBOW));
+  craft.undo(g);assert.ok(craft.unlocked(g,RAINBOW));craft.undo(g,true);
+  craft.finish(g);assert.ok(!craft.dig(g,first,true));assert.ok(g.canMove(first));
+ }
+ const loaded=new WorldCraft(store);for(const a of craftAreas)assert.equal(loaded.fields[a].pits[0].depth,3);
+ assert.ok(loaded.unlocked(new Game(),RAINBOW));
+});
+test('hero can walk down and out even from adjacent deep holes, without jumping or damage',()=>{
+ const g=new Game();g.startAdventure();const c=g.craft;c.begin(g);
+ const p={x:0,z:9,y:0,kind:1};for(let x=0;x<=1;x++)for(let d=0;d<3;d++)assert.ok(c.dig(g,{...p,x}));
+ c.finish(g);const hp=g.health;Object.assign(g.player,{x:0,z:10});
+ for(let i=0;i<20;i++)g.move(g.player,0,-.05);
+ assert.ok(g.standing(g.player)<-1.5);assert.ok(g.canMove(g.player));
+ for(let i=0;i<20;i++)g.move(g.player,0,-.05);
+ assert.ok(Math.abs(g.player.z-8)<.001);assert.ok(g.standing(g.player)>-.1);
+ assert.equal(g.health,hp);assert.equal(g.player.y,0);
+});
+test('digging protects the player, wolf, objectives, cave bridge and out-of-reach positions',()=>{
+ const g=new Game();g.startAdventure();const c=g.craft;c.begin(g);
+ for(const q of [g.player,g.wolf,{x:15,z:12},g.layout.chest,...g.layout.shrines,...g.layout.gems]){
+  const p={x:Math.round(q.x),z:Math.round(q.z)};
+  if(q!==g.player&&q!==g.wolf&&q.x!==15)Object.assign(g.player,{x:p.x,z:p.z+3});
+  assert.equal(c.dig(g,{...p,y:baseY('forest',p),kind:0}),false);
+ }
+ g.inCave=true;g.caveBoards=3;Object.assign(g.player,CAVE.spawn);assert.ok(!c.dig(g,{x:17,z:-53,y:0,kind:0}));
+ assert.equal(c.fields.forest.pits.length+c.fields.cave.pits.length,0);
+});
+test('the meadow has the same digging, refill, building, undo, reward and save rules',()=>{
+ const b=new CreativeBuild(),p={x:7,z:7,kind:1,y:0};
+ assert.ok(!b.unlocked(RAINBOW));assert.ok(!b.dig({...p,x:-1}));assert.ok(!b.dig({...p,y:1}));
+ for(let i=1;i<=3;i++)assert.ok(b.dig(p));
+ assert.equal(b.flash?.prize,true);assert.equal(b.pit(p)?.depth,3);assert.ok(!b.dig(p));
+ assert.ok(!b.place(p));assert.ok(!b.stamp([p]));b.undo();assert.equal(b.pit(p)?.depth,2);b.redo();
+ const saved=new CreativeBuild(b.save());assert.ok(saved.unlocked(RAINBOW));assert.equal(saved.pit(p)?.depth,3);
+ const g=new Game();g.build=saved;const q={x:BUILD_LOT.x+p.x+.5,z:BUILD_LOT.z+p.z+.5};
+ assert.ok(g.standing(q)<-1.5);assert.ok(surfacePlane(g,q,false).y<-1.5);
+ for(let i=1;i<=3;i++)assert.ok(saved.dig(p,true));
+ assert.ok(!saved.dig(p,true));assert.ok(saved.place({...p,kind:RAINBOW}));assert.ok(!saved.dig(p));
+ assert.ok(validateBuild(saved.save()));assert.ok(g.standing(q)>-.1);
+});
+test('invalid or overlapping holes never destroy a valid adventure save',()=>{
+ const p={x:0,z:9,depth:3};
+ for(const pits of [[null],[p,p],[{...p,depth:9}],[{...p,x:1.2}],new Array(pitLimit+1).fill(p)])assert.ok(!validPits(pits,()=>true));
+ for(const pits of [[p],[{...p,depth:99}],[{...p,x:1000}],[null]]){
+  const f=new Field('forest',JSON.stringify({version:1,cells:[{x:0,z:9,y:0,kind:2}],pits}));
+  assert.equal(f.cells.length,1);assert.equal(f.pits.length,0);
+ }
+});
+
+test('building cues distinguish timber, stone, rainbow and the first treasure',()=>{
+ const samples=(animal:number)=>soundLayers({kind:'construct',animal});
+ assert.notDeepEqual(samples(1),samples(2));assert.notDeepEqual(samples(2),samples(RAINBOW));
+ assert.ok(soundLayers({kind:'treasure'}).length>=6);
+ assert.notDeepEqual(soundLayers({kind:'dig',animal:1}),soundLayers({kind:'dig',animal:3}));
+});

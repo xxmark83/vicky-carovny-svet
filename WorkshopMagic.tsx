@@ -1,0 +1,112 @@
+import {useEffect,useMemo,useRef} from 'react';
+import {useFrame} from '@react-three/fiber';
+import * as T from 'three';
+import {BUILD_KINDS,BUILD_LOT,type BuildCell} from './building';
+import type {Game} from './game';
+import {boxGeometry,Cubes} from './Voxel';
+import type {Block} from './world';
+import {surfacePlane} from './walkSurface';
+
+const rainbow=['#ff6288','#ffac54','#ffe166','#84ef88','#44e3ed','#b587ff','#ff8bef'];
+const axe:Block[]=[
+ {p:[0,.48,0],s:[.132,1.25,.148],c:'#a15e32'},
+ {p:[0,.04,0],s:[.16,.33,.18],c:'#553046'},
+ {p:[0,.21,0],s:[.18,.08,.2],c:'#ffc055'},
+ {p:[0,1.08,0],s:[.3,.32,.28],c:'#ffb83c'},
+ {p:[0,1.11,.16],s:[.15,.16,.08],c:'#fff8af'}
+];
+for(const side of [-1,1])for(let i=0;i<5;i++){
+ axe.push({p:[side*(.21+.116*i),1.08-.019*i*i,0],s:[.16,.25-.02*i,.19],c:'#0f5a78'},
+  {p:[side*(.21+.116*i),1.15-.019*i*i,.018],s:[.15,.145-.016*i,.21],c:i===4?'#fafcca':i%2?'#55e4eb':'#99fff5'});
+}
+const obj=new T.Object3D(),color=new T.Color(),tip=new T.Vector3();
+export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boolean;meadow?:boolean;sites?:BuildCell[]}){
+ const parts=useRef<T.InstancedMesh>(null),pulse=useRef<T.Mesh>(null),pick=useRef<T.Group>(null),hover=useRef<T.Mesh>(null);
+ const hand=useRef<HTMLElement|null>(null),reward=useRef<T.Group>(null);
+ const prizeBlocks=useMemo(()=>rainbow.map((c,i):Block=>({p:[0,.48-i*.16,0],s:[1.1,.162,1.1],c})),[]);
+ const b=game.build,c=game.craft,field=c.field(game),state=meadow?b:c;
+ const x0=meadow?BUILD_LOT.x+.5:0,z0=meadow?BUILD_LOT.z+.5:0;
+ const first=useMemo(()=>{
+  if(meadow)return {x:9,z:8};
+  let best=Infinity,cell:BuildCell|undefined;
+  for(const p of sites??[]){
+   const d=(p.x-game.player.x+Math.sin(c.yaw)*3)**2+(p.z-game.player.z+Math.cos(c.yaw)*3)**2;
+   if(d<best){best=d;cell=p;}
+  }
+  return cell;
+ },[meadow,game,c,sites,c.yaw]);
+ useEffect(()=>()=>{if(hand.current)hand.current.style.visibility='hidden';},[]);
+ useFrame(({camera,clock,size})=>{
+  const now=performance.now(),f=state.flash,mesh=parts.current!,r=pulse.current!,tool=pick.current!,tile=hover.current!;
+  const t=f?(now-f.at)/(f.prize?1450:f.size&&f.size>8?1020:710):2;
+  const helping=!!first&&!(meadow?b.cells.length+b.pits.length:field.cells.length+field.pits.length)&&
+   !state.preview.length&&!state.erase&&!state.fill&&!state.flash&&!(meadow?b:field).history.length&&
+   (meadow?b.brush==='block'&&!b.plan&&!b.pan.x&&!b.pan.z:c.tool==='block'&&!c.focus);
+  const target=state.hover??(helping?first:null);
+  tile.visible=!!target&&!state.preview.length;
+  if(!hand.current?.isConnected)hand.current=document.getElementById('first-block-hand');
+  if(hand.current)hand.current.style.visibility='hidden';
+  if(target&&tile.visible){
+   const x=x0+target.x,z=z0+target.z;
+   const cell=state.hover;
+   const hit=cell&&state.erase&&(meadow?b.at(cell):field.at(cell));
+   const y=hit?hit.y+1:cell&&!state.erase&&!state.fill&&cell.y>0&&!meadow&&cell.y>game.floor(target)+.5?
+    cell.y:meadow?cell?.y??0:surfacePlane({inCave:game.inCave,desert:game.desert},target,false).y;
+   tile.position.set(x,y+.122,z);
+   tile.scale.setScalar(calm?1:1+.055*Math.sin(clock.elapsedTime*5));
+   (tile.material as T.MeshBasicMaterial).color.set(state.erase?'#ff9b43':state.fill?'#8effc1':'#fff496');
+   if(helping&&!state.hover&&hand.current){
+    tip.set(x,y+.16,z).project(camera);
+    if(Math.abs(tip.x)<.84&&tip.y>-.51&&tip.y<.63&&tip.z<1){
+     const el=hand.current;
+     el.style.transform='translate3d('+Math.round((tip.x+1)*size.width*.5)+'px,'+Math.round((1-tip.y)*size.height*.5)+'px,0)';
+     el.style.visibility='visible';
+    }
+   }
+  }
+  const star=reward.current!;star.visible=tool.visible=mesh.visible=r.visible=false;
+  if(!f||t>=1||t<0)return;
+  const x=x0+f.x,z=z0+f.z,y=f.dig?(meadow?.05:surfacePlane({inCave:game.inCave,desert:game.desert},f,false).y)+.1:f.y+.65;
+  const big=f.prize||!!f.size&&f.size>8;
+  if(f.prize&&!calm){
+   star.visible=true;star.position.set(x,y+.75+Math.sin(t*2.35)*1.95,z);
+   star.rotation.set(.18+Math.sin(t*6)*.16,t*Math.PI*2,.23);
+   star.scale.setScalar(Math.min(1,t*5,(1-t)*5)*1.14);
+  }
+  const s=Math.min(1,(now-f.at)/480);
+  if(s<1){
+   r.visible=true;r.position.set(x,y+.047,z);
+   r.scale.setScalar(calm?.64:(.1+.94*Math.sqrt(s))*(big?1.8:1));
+   const m=r.material as T.MeshBasicMaterial;m.opacity=(1-s)*.95;m.color.set(f.remove&&!f.prize?'#ffbc69':'#fff898');
+  }
+  if(calm)return;
+  if(f.remove&&s<.91){
+   tool.visible=true;tool.position.set(x,y+.24,z);tool.quaternion.copy(camera.quaternion);
+   tool.rotateZ(-.62+1.65*Math.sin(Math.min(1,s*1.53)*Math.PI*.83));
+   tool.scale.setScalar(Math.min(1,s*15,(.91-s)*6)*1.05);
+  }
+  mesh.visible=true;mesh.count=big?48:19;
+  for(let i=0;i<mesh.count;i++){
+   const k=i%7,a=i*2.3999,age=Math.max(0,(t-.017*k)/(1-.017*k));
+   const radius=(.12+age*(1.15+k*.134))*(big?1.85:.82);
+   const arc=4*age*(1-age)*(big?1.5+k*.33:.63+k*.127);
+   obj.position.set(x+Math.cos(a)*radius,y+arc+(big?.65*age:0),z+Math.sin(a)*radius);
+   const scale=(1-age*age)*(.08+.022*(i%4))*(big?1.32:1);
+   obj.scale.set(scale,scale*(i%3===0?1.7:1),scale*(big?.47:1));obj.rotation.set(a+age*8,age*9,a-age*6);obj.updateMatrix();
+   mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(big||f.kind===25?rainbow[k]:i%3===1?'#fff5b0':i%3===2?'#ffb325':f.dig?'#9b5736':BUILD_KINDS[f.kind].color));
+  }
+  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+ });
+ return <>
+  <group ref={reward} visible={false}>
+   <Cubes blocks={prizeBlocks} castShadow={false}/>
+   <mesh position={[0,.59,0]} rotation-x={-Math.PI/2}><circleGeometry args={[.28,4]}/><meshBasicMaterial color="#fff4ab" toneMapped={false}/></mesh>
+  </group>
+  <mesh ref={hover} visible={false} rotation={[-Math.PI/2,0,Math.PI/4]} renderOrder={4}>
+   <ringGeometry args={[.604,.689,4]}/><meshBasicMaterial transparent opacity={.95} depthWrite={false} toneMapped={false}/>
+  </mesh>
+  <group ref={pick} visible={false}><group position={[.57,.14,0]} rotation-z={.12}><Cubes blocks={axe} castShadow={false}/></group></group>
+  <mesh ref={pulse} visible={false} rotation-x={-Math.PI/2}><ringGeometry args={[.9,1,36]}/><meshBasicMaterial transparent depthWrite={false} toneMapped={false}/></mesh>
+  <instancedMesh ref={parts} args={[boxGeometry,undefined,48]} frustumCulled={false} visible={false}><meshBasicMaterial toneMapped={false}/></instancedMesh>
+ </>;
+}

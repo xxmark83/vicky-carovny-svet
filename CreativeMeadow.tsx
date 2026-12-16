@@ -4,10 +4,12 @@ import type {ThreeEvent} from '@react-three/fiber';
 import * as THREE from 'three';
 import type {Game} from './game';
 import {design,stroke} from './plans';
+import {SoilBox} from './DigSurface';
+import {WorkshopMagic} from './WorkshopMagic';
 import {WorkshopPreview} from './WorkshopPreview';
-import {BUILD_KINDS,firstOre,isGem,BUILD_LOT,HOUSE_BLUEPRINT,LANTERN_KIND,canRotatePiece} from './building';
+import {BUILD_KINDS,RAINBOW,firstOre,isGem,BUILD_LOT,HOUSE_BLUEPRINT,LANTERN_KIND,canRotatePiece} from './building';
 import type {BuildCell} from './building';
-import {Cubes,Box,boxGeometry} from './Voxel';
+import {Cubes,boxGeometry} from './Voxel';
 import type {Block} from './world';
 import {voxelGeometry} from './PopulationView';
 import {Sign} from './Scenery';
@@ -24,7 +26,13 @@ export function cubeTexture(kind:number,top:boolean){const canvas=document.creat
    ctx.fillStyle=wood?'#8143258a':'#5f738057';ctx.fillRect(x+1,y+2,wood?4:2,1);
   }
  }
- if(kind>=firstOre){
+ if(kind===RAINBOW){
+  const colors=['#ff6482','#ff9953','#ffdf53','#8de85c','#38dcce','#598aff','#ae76ff'];
+  for(let i=0;i<16;i++)for(let j=0;j<16;j++){
+   ctx.fillStyle=colors[Math.floor((i+j)/3)%7];ctx.fillRect(i,j,1,1);
+  }
+  ctx.fillStyle='#fff9db';ctx.fillRect(5,7,7,2);ctx.fillRect(7,5,2,7);ctx.fillRect(2,2,2,2);ctx.fillRect(12,12,2,2);
+ }else if(kind>=firstOre){
   const colors=['#154749','#173f69','#452566'],n=kind-firstOre;
   ctx.fillStyle=colors[n];ctx.fillRect(0,0,16,16);
   ctx.strokeStyle=n===2?'#ffcd77':'#f9edb4';ctx.lineWidth=1;ctx.strokeRect(1.5,1.5,13,13);
@@ -112,14 +120,14 @@ function MeadowLanternLights({game}:{game:Game}){
  if(!lamps.length)return null;
  return <>{[0,1,2].map(i=><pointLight key={i} ref={light=>{lights.current[i]=light;}} color="#ffbd72" intensity={0} distance={5.5} decay={2}/>)}</>;
 }
-export function CreativeMeadow({game}:{game:Game}){
+export function CreativeMeadow({game,calm}:{game:Game;calm:boolean}){
  const ghost=useRef<THREE.Mesh>(null),outline=useRef<THREE.Mesh>(null),pointer=useRef<{x:number;y:number;lastX:number;lastY:number;id:number;dragged:boolean}|null>(null);const b=game.build,active=game.mode==='building';
  const guide=useMemo(()=>HOUSE_BLUEPRINT.map(c=>({p:[BUILD_LOT.x+c.x+.5,c.y+.5,BUILD_LOT.z+c.z+.5] as [number,number,number],s:[1,1,1] as [number,number,number],c:BUILD_KINDS[c.kind].color})),[]),guideGeometry=useMemo(()=>voxelGeometry(guide,false,1),[guide]),guideMaterial=useMemo(()=>new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.4,depthWrite:false}),[]);
  useEffect(()=>()=>{guideMaterial.dispose();guideGeometry.dispose();},[guideMaterial,guideGeometry]);
  useEffect(()=>{if(!active)return;const move=(e:PointerEvent)=>{const p=pointer.current;if(!p||p.id!==e.pointerId||b.origin)return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)p.dragged=true;if(p.dragged){const dx=(e.clientX-p.lastX)*.035*b.zoom,dz=(e.clientY-p.lastY)*.04*b.zoom,c=Math.cos(b.yaw),s=Math.sin(b.yaw);b.panBy(-dx*c-dz*s,dx*s-dz*c);}p.lastX=e.clientX;p.lastY=e.clientY;};const end=()=>{pointer.current=null;if(b.origin){b.origin=null;b.preview=[];}};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);window.addEventListener('blur',end);return()=>{end();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);window.removeEventListener('blur',end);};},[active,b]);
  const decor=useMemo(()=>{const blocks:Block[]=[],add=(x:number,y:number,z:number,s:Block['s'],c:string)=>blocks.push({p:[x,y,z],s,c});for(let i=0;i<=18;i+=3)for(const side of [-1,1]){const x=side<0?-38:-18,z=-2+i;add(x,.52,z,[.16,1,.16],'#b88e50');if(i<18)add(x,.7,z+1.5,[.1,.13,3],'#e0bb78');}for(let i=0;i<36;i++){const x=-38.6+(i%18)*1.2,z=i<18?-3:17.7;add(x,.35,z,[.07,.7,.07],'#5b963d');add(x,.72,z,[.4,.12,.4],i%3?'#ffda78':'#f2a3c8');add(x,.8,z,[.13,.1,.13],'#fff1b5');}for(let i=0;i<10;i++){add(-15+i*1.7,.055,15-i*.1,[1.25,.1,.9],i%2?'#d7c39a':'#bfae86');}return blocks;},[]);
  const target=(e:ThreeEvent<PointerEvent>,cell?:BuildCell):BuildCell=>{
-  if(cell&&b.erase)return {...cell};
+  if(cell&&(b.erase||b.fill))return {...cell};
   const turn=canRotatePiece(b.selected)?{turn:b.turn}:{};
   if(cell){
    const n=e.face?.normal??new THREE.Vector3(0,1,0);
@@ -143,7 +151,17 @@ export function CreativeMeadow({game}:{game:Game}){
   }
   if(p.dragged||Math.hypot(e.nativeEvent.clientX-p.x,e.nativeEvent.clientY-p.y)>9)return;const c=target(e,cell);
   if(b.plan){b.planCenter=c;b.preview=design(b.plan,c,b.turn);b.notice='Přesuň předlohu klepnutím nebo zvol Postavit.';return;}
-  if(b.erase){if(cell){b.remove(c);game.soundQueue.emit('unbuild');}else b.notice='Gumou klepni přímo na kostku.';}else if(b.place(c))game.soundQueue.emit('construct',c.kind);b.hover=c;};
- useFrame(()=>{if(!ghost.current||!outline.current)return;const h=b.hover;ghost.current.visible=outline.current.visible=active&&!!h;if(!h)return;const valid=b.erase?!!b.at(h):b.canPlace(h);ghost.current.position.set(BUILD_LOT.x+h.x+.5,h.y+.5,BUILD_LOT.z+h.z+.5);outline.current.position.copy(ghost.current.position);ghost.current.geometry=outline.current.geometry=meadowPieceGeometry[h.kind]??boxGeometry;ghost.current.rotation.y=outline.current.rotation.y=(h.turn??0)*Math.PI/2;(ghost.current.material as THREE.MeshBasicMaterial).color.set(b.erase?'#f38cab':valid?BUILD_KINDS[b.selected].color:'#ff6d6d');(outline.current.material as THREE.MeshBasicMaterial).color.set(valid?'#fff5bb':'#ff8c8c');});
- return <><Cubes blocks={decor}/><MeadowLanternLights game={game}/>{active&&b.preview.length>0&&<WorkshopPreview cells={b.preview} meadow valid={b.canStamp(b.preview)}/>}{active&&b.inspiration&&<mesh geometry={guideGeometry} material={guideMaterial}/>}<Sign text="Tvořivá louka" color="#ffcf72" position={[-15,0,18]}/><Box p={[-28,-.18,7]} s={[18,.35,18]} c="#8fba57"/><mesh position={[-28,.02,7]} rotation={[-Math.PI/2,0,0]} onPointerMove={e=>move(e)} onPointerDown={down} onPointerUp={e=>up(e)} onPointerLeave={()=>{b.hover=null;}}><planeGeometry args={[18,18]}/><meshStandardMaterial color="#91bc60" roughness={1}/></mesh>{active&&<gridHelper args={[18,18,'#e6eeb1','#afcf7e']} position={[-28,.035,7]}/>}{BUILD_KINDS.map((_,kind)=><BuildSpecies key={kind} game={game} kind={kind} onMove={move} onDown={down} onUp={up}/>)}<mesh ref={ghost} geometry={boxGeometry} scale={1.015} visible={false}><meshBasicMaterial transparent opacity={.45} depthWrite={false}/></mesh><mesh ref={outline} geometry={boxGeometry} scale={1.025} visible={false}><meshBasicMaterial color="#fff5bb" wireframe transparent opacity={.85} depthWrite={false}/></mesh></>;
+  if(b.erase&&cell){
+   if(b.remove(c))game.soundQueue.emit('unbuild',c.kind);
+  }else if(!cell&&(b.erase||b.fill||b.pit(c))){
+   const fill=!b.erase;
+   if(b.dig(c,fill)){
+    game.soundQueue.emit(fill?'construct':'dig',b.pit(c)?.depth??0);
+    if(b.flash?.prize)game.soundQueue.emit('treasure');
+   }
+  }else if(b.fill)b.notice='Klepni na jámu.';
+  else if(b.place(c))game.soundQueue.emit('construct',c.kind);
+  b.hover=null;};
+ useFrame(()=>{if(!ghost.current||!outline.current)return;const h=b.hover;ghost.current.visible=outline.current.visible=active&&!!h&&!b.erase&&!b.fill&&!b.pit(h)&&!b.origin;if(!h)return;const valid=b.erase?!!b.at(h):b.canPlace(h);ghost.current.position.set(BUILD_LOT.x+h.x+.5,h.y+.5,BUILD_LOT.z+h.z+.5);outline.current.position.copy(ghost.current.position);ghost.current.geometry=outline.current.geometry=meadowPieceGeometry[h.kind]??boxGeometry;ghost.current.rotation.y=outline.current.rotation.y=(h.turn??0)*Math.PI/2;(ghost.current.material as THREE.MeshBasicMaterial).color.set(b.erase?'#f38cab':valid?BUILD_KINDS[b.selected].color:'#ff6d6d');(outline.current.material as THREE.MeshBasicMaterial).color.set(valid?'#fff5bb':'#ff8c8c');});
+ return <><Cubes blocks={decor}/><MeadowLanternLights game={game}/>{active&&b.preview.length>0&&<WorkshopPreview cells={b.preview} meadow valid={b.canStamp(b.preview)}/>}{active&&b.inspiration&&<mesh geometry={guideGeometry} material={guideMaterial}/>}<Sign text="Tvořivá louka" color="#ffcf72" position={[-15,0,18]}/><SoilBox p={[-28,-.155,7]} s={[18,.35,18]} color="#91bc60"/>{active&&<WorkshopMagic game={game} calm={calm} meadow/>}<mesh position={[-28,.02,7]} rotation={[-Math.PI/2,0,0]} onPointerMove={e=>move(e)} onPointerDown={down} onPointerUp={e=>up(e)} onPointerLeave={()=>{b.hover=null;}}><planeGeometry args={[18,18]}/><meshBasicMaterial visible={false} colorWrite={false} depthWrite={false}/></mesh>{active&&<gridHelper args={[18,18,'#e6eeb1','#afcf7e']} position={[-28,.035,7]}/>}{BUILD_KINDS.map((_,kind)=><BuildSpecies key={kind} game={game} kind={kind} onMove={move} onDown={down} onUp={up}/>)}<mesh ref={ghost} geometry={boxGeometry} scale={1.015} visible={false}><meshBasicMaterial transparent opacity={.45} depthWrite={false}/></mesh><mesh ref={outline} geometry={boxGeometry} scale={1.025} visible={false}><meshBasicMaterial color="#fff5bb" wireframe transparent opacity={.85} depthWrite={false}/></mesh></>;
 }

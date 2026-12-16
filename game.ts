@@ -145,14 +145,17 @@ export class Game {
  get bounds(){return this.desert?DESERT_BOUNDS:WORLD_BOUNDS;}
  get flightPlane(){return this.desert?DESERT_FLIGHT_Y:FLIGHT_Y;}
  get layout(){return this.desert?desertLayout:forestLayout;}
- standing(p:Vec){return this.craft.field(this).deck(p)??(this.inCave?0:this.desert?desertHeight(p):standingHeight(p));}
+ standing(p:Vec){
+  const f=this.craft.field(this);
+  return f.deck(p)??((this.inCave?0:this.desert?desertHeight(p):standingHeight(p))-f.drop(p)-(!this.inCave&&!this.desert?this.build.drop(p):0));
+ }
 
  friends:Friends=SHARED_FRIENDS;newFriend:{id:number;until:number;gift:number}|null=null;
  // A freed animal joins the lasting collection; only the first of its kind is announced.
  befriend(kind:number){const id=friendId(kind,this.desert);if(!this.friends.add(id))return false;const gift=giftAt(this.friends.size);this.newFriend={id,until:this.elapsed+(gift<0?6:8),gift};this.voiceHint=`Nový kamarád! ${FRIEND_CAST[id].name}.${gift<0?'':` Přinesl ti novou stavební kostku: ${BUILD_KINDS[gift].name}.`}`;this.voiceHintId++;this.revision++;return true;}
  craft=new WorldCraft();
  build=new CreativeBuild();buildReturn:{mode:Mode;player:Game['player'];wolf:Game['wolf'];yaw:number;pitch:number}|null=null;
- enterBuild(){this.dragon.stop();this.chimes.shot=null;this.lilies.shot=null;this.fair.visit=null;this.song.stop();if(this.desert)return false;if(this.mode!=='menu'&&(this.mode!=='playing'||this.flying||this.landing||this.inCave||distance(this.player,CREATIVE_MEADOW)>20))return false;this.buildReturn={mode:this.mode,player:{...this.player},wolf:{...this.wolf},yaw:this.cameraYaw,pitch:this.cameraPitch};this.cancelSword();this.attackTime=0;this.velocity={x:0,z:0};this.walking=false;this.player={...this.player,x:-17,z:14,y:0,vy:0,yaw:-Math.PI/2};this.wolf={x:-17,z:17,yaw:-Math.PI/2};this.cameraYaw=0;this.mode='building';this.meadowWolf=new MeadowWolf();this.build.hover=null;this.build.plan=null;this.build.brush='block';this.build.origin=null;this.build.preview=[];return true;}
+ enterBuild(){this.dragon.stop();this.chimes.shot=null;this.lilies.shot=null;this.fair.visit=null;this.song.stop();if(this.desert)return false;if(this.mode!=='menu'&&(this.mode!=='playing'||this.flying||this.landing||this.inCave||distance(this.player,CREATIVE_MEADOW)>20))return false;this.buildReturn={mode:this.mode,player:{...this.player},wolf:{...this.wolf},yaw:this.cameraYaw,pitch:this.cameraPitch};this.cancelSword();this.attackTime=0;this.velocity={x:0,z:0};this.walking=false;this.player={...this.player,x:-17,z:14,y:0,vy:0,yaw:-Math.PI/2};this.wolf={x:-17,z:17,yaw:-Math.PI/2};this.cameraYaw=0;this.mode='building';this.meadowWolf=new MeadowWolf();this.build.hover=null;this.build.plan=null;this.build.erase=false;this.build.fill=false;this.build.flash=null;this.build.notice=this.build.pits.length?'Zasyp jámu, nebo stav vedle ní.':'Ťukni na políčko a postav kostku!';this.build.brush='block';this.build.origin=null;this.build.preview=[];return true;}
  leaveBuild(){const back=this.buildReturn;if(!back)return;this.mode=back.mode;this.player=back.player;this.wolf=back.wolf;this.cameraYaw=back.yaw;this.cameraPitch=back.pitch;this.build.hover=null;this.buildReturn=null;this.ensureBuildExit();}
  ensureBuildExit(){if(this.flying)return;
   if(this.craft.field(this).solid(this.player)||!this.desert&&!this.inCave&&this.build.blocksWalking(this.player)){const from={x:this.player.x,z:this.player.z};let free:Vec|undefined;for(let r=1;r<=26&&!free;r++)for(let a=0;a<24;a++){const p={x:from.x+Math.sin(a*Math.PI/12)*r,z:from.z+Math.cos(a*Math.PI/12)*r};if(this.canMove(p)){free=p;break;}}Object.assign(this.player,free||(this.inCave?CAVE.spawn:this.checkpoint));}

@@ -1,3 +1,5 @@
+import {useContext} from 'react';
+import {SoilContext} from './DigSurface';
 import type {CanopyLight} from './canopyLight';
 import {wetStone} from './rainSurface';
 import {atmosphereForWorld,weatherForWorld} from './weather';
@@ -171,7 +173,8 @@ function Instances({cells,game,geometry,material,slope,colors,wide}:{
 }
 export const ForestLook=memo(function ForestLook({game,low,canopyLight}:{game:Game;low:boolean;canopyLight:CanopyLight}){
  const cells=useMemo(()=>splitDetails(forestLookLayout(low)),[low]);
- const pavers=useMemo(()=>wetStone(low,canopyLight),[low,canopyLight]);
+ const mask=useContext(SoilContext);
+ const pavers=useMemo(()=>{const stone=wetStone(low,canopyLight);stone.material.maskNode=mask;return stone;},[low,canopyLight,mask]);
  useEffect(()=>()=>pavers.dispose(),[pavers]);
  useFrame((_,dt)=>{
   const material=pavers.material;

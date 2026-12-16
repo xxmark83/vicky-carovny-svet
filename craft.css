@@ -109,3 +109,77 @@
  .app .builder-hud .builder-safe{display:none}
 }
 @media(max-width:650px) and (max-height:500px){.app .builder-header>div{visibility:hidden}.app .builder-hud .builder-view{right:auto;left:12px;transform:none}}
+
+/* The matching toy blocks lead from the title screen to the in-world tools. */
+.app .intro .menu-actions .meadow-menu:not(.friends-menu),
+.app .child-hud .tools button.craft-open{
+ display:inline-flex;align-items:center;justify-content:center;flex-direction:row;
+ color:#4b2a1b;font-weight:900;gap:5px;border:2px solid #fff4bf;
+ background:linear-gradient(165deg,#fff3a6 0%,#ffcf55 62%,#ffae46);
+ box-shadow:inset 0 2px 0 #ffffde,inset 0 -3px 0 #d88435,0 3px 0 #844425,0 5px 13px #32211055;
+}
+.app .child-hud .tools button.craft-open{font-size:16px;width:auto;min-width:94px;height:46px;padding:2px 12px 4px 6px;border-radius:17px}
+.app .child-hud .tools{flex-shrink:0;gap:5px}
+.app .tools .craft-open .toy-blocks,.app .menu-actions .toy-blocks{width:37px;height:34px;flex-shrink:0}
+.app .child-hud .craft-open .toy-blocks{animation:hop-block .74s .85s ease-in-out 3}
+@keyframes hop-block{0%,100%{transform:none}48%{transform:translateY(-4px) rotate(-8deg)}}
+#first-block-hand{position:absolute;left:0;top:0;pointer-events:none;z-index:3;visibility:hidden;width:0;height:0}
+#first-block-hand svg{position:absolute;left:0;top:0;width:41px;height:46px;filter:drop-shadow(0 3px 3px #44220e55);animation:tap-block 1.65s ease-in-out infinite;transform-origin:20% 20%}
+@keyframes tap-block{0%,58%,100%{transform:translate(6px,9px) rotate(-7deg)}30%{transform:translate(-5px,-6px) scale(.91)}}
+.app .field-kit button.pick-button,.app .builder-tools button.pick-button{
+ background:linear-gradient(155deg,#9060c8,#50328e);border:1px solid #dcbbff;color:#fff4db;box-shadow:inset 0 -3px #33256370;min-width:52px
+}
+.app .field-kit .pick-button[aria-pressed=true],.app .builder-tools .pick-button[aria-pressed=true]{
+ background:linear-gradient(#fff5b3,#ffb749);color:#4d2a23;border-color:#fff8ce;box-shadow:0 0 10px #ffc54488,inset 0 -3px #c47833
+}
+.app .field-kit .pick-button .toy-pick,.app .builder-tools .pick-button .toy-pick{width:31px;height:29px;flex-shrink:0}
+.app .field-kit .pick-button[aria-pressed=true] .toy-pick,.app .builder-tools .pick-button[aria-pressed=true] .toy-pick{animation:tap-pick .42s ease-in-out 2;transform-origin:15% 85%}
+@keyframes tap-pick{50%{transform:rotate(25deg)}}
+.app .kit-hint.digging{background:#462e66f5;border-color:#ffc557;color:#fff5be}
+.app .kit-hint.filling{background:#1b5446f5;border-color:#90f9ac}
+.app .builder-tools button.fill-button,.app .builder-tools button.pick-button,.app .builder-basket .builder-tools button{min-height:53px}
+.app .kit-pieces button[aria-label$="Duha"] .kit-block,.app .build-palette button[aria-label$="Duha"] .cube-swatch{
+ background:linear-gradient(130deg,#ff717b,#ffdb5c,#85dd72,#51d9eb,#b78aff)!important
+}
+.app .builder-basket .build-palette button[aria-pressed=true]{border:2px solid #fff5a8;background:#ffdd80;color:#412d23}
+@media(max-width:600px){
+ .app .child-hud .game-header{gap:4px;left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right))}
+ .app .child-hud .tools{gap:1px}
+ .app .child-hud .tools button.craft-open{font-size:12px;min-width:62px;padding:0 5px 2px;gap:0;flex-direction:column;height:51px;line-height:1}
+ .app .tools button.craft-open .toy-blocks{width:31px;height:29px}
+ .app .child-hud .counters{gap:5px;padding:7px}
+ .app .child-hud .counters b{font-size:15px}
+ .app .child-hud .counters span{gap:2px}
+ .app .child-hud .health-card{gap:3px}
+ .app .child-hud .health-card .hearts svg{width:12px}
+ .app .field-kit .kit-tools .pick-button,.app .builder-tools button.pick-button{min-width:45px}
+ .app .builder-basket .builder-tools{gap:2px}
+ .app .builder-basket .builder-tools button{font-size:9px;min-width:39px}
+ .app .builder-basket .builder-tools button svg:not(.toy-pick){width:19px}
+ .app .builder-hud .builder-basket{max-width:calc(100% - 12px);width:calc(100% - 12px);padding-inline:6px;gap:2px}
+}
+@media(max-width:365px){
+ .app .child-hud .health-card .avatar{display:none}
+ .app .child-hud .health-card{padding:9px 5px}
+ .app .child-hud .counters{padding:7px 4px}
+ .app .child-hud .counters small{font-size:10px}
+ .app .child-hud .counters b{font-size:13px}
+}
+.app.calm :is(#first-block-hand svg,.toy-blocks,.toy-pick){animation:none!important}
+@media(prefers-reduced-motion:reduce){.app :is(#first-block-hand svg,.toy-blocks,.toy-pick){animation:none!important}}
+.app .kit-hint:has(.depth-meter),.app .builder-basket p:has(.depth-meter){display:flex;align-items:center;justify-content:center;gap:7px;line-height:1.2}
+.app .builder-hud .builder-basket p:has(.depth-meter){font-size:12px}
+.depth-meter{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex-shrink:0;vertical-align:middle}
+.depth-meter i{display:block;width:12px;height:12px;border-radius:4px;box-shadow:inset 0 -2px #1912295c;background:#211d365e;border:1px solid #fff9cb8c}
+.depth-meter i.dug{background:linear-gradient(140deg,#fff69a,#ffad4a);border-color:#fff9cb}
+.depth-meter span{color:#ffdc5c;font-size:16px;line-height:1}
+@media(min-width:700px){.app .builder-hud .builder-basket p:has(.depth-meter){font-size:13px}}
+/* Leave the jump button free on narrow screens, on either joystick side. */
+@media(max-width:365px) and (orientation:portrait){
+ .app.mode-playing .interact.pet-icon{width:45px;height:45px;min-height:45px;left:calc(50% - 21px);bottom:max(28px,env(safe-area-inset-bottom))}
+ .app.right-stick.mode-playing .interact.pet-icon{left:calc(50% + 21px)}
+ .app.mode-playing .interact.pet-icon svg{height:16px}
+ .app .builder-basket .builder-tools:has(.fill-button) button{padding-inline:1px}
+}
+.app .builder-hud .builder-safe{pointer-events:none}
+.app .builder-hud:has(.pick-button[aria-pressed=true],.fill-button[aria-pressed=true]) .builder-safe{display:none}

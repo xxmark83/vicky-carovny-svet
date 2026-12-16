@@ -1,6 +1,6 @@
 // Original layered effects, generated locally. Short transients leave room for narration.
 export type Surface='sand'|'stone'|'wood'|'grass';
-export type SoundKind='construct'|'unbuild'|'step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'howl'|'chime'|'chorus'|'wolf'|'takeoff'|'land'|'peep'|'splash';
+export type SoundKind='dig'|'treasure'|'construct'|'unbuild'|'step'|'swing'|'charged'|'shot'|'chargedShot'|'impact'|'shield'|'defeat'|'animal'|'root'|'gem'|'magic'|'shrine'|'win'|'hurt'|'heal'|'jump'|'boss'|'secret'|'ring'|'story'|'howl'|'chime'|'chorus'|'wolf'|'takeoff'|'land'|'peep'|'splash';
 export type SoundEvent={kind:SoundKind;animal?:number;surface?:Surface};
 export type SoundLayer={voice:OscillatorType|'noise';from:number;to:number;at:number;length:number;gain:number;filter?:BiquadFilterType;attack?:number};
 const tone=(from:number,to:number,at:number,length:number,gain:number,voice:OscillatorType='sine'):SoundLayer=>({voice,from,to,at,length,gain});
@@ -27,6 +27,19 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
    ...sparkle([base,base*1.5,base*2,base*2.5],.069,.093),
    ...(level===3?[tone(784,784,.48,.84,.059),tone(392,392,.59,.88,.054)]:[])];
  }
+ // Make wood, stone and magical blocks recognisable with eyes off the tray.
+ if(event.kind==='construct'){
+  const id=event.animal??0;
+  if(id===1||id===12||id===19||id===20)return [
+   tone(313*pitch,121,0,.074,.09,'triangle'),tone(392*pitch,210,.047,.09,.062,'triangle'),
+   air(860,310,0,.065,.044),...sparkle([523,784],.029,.085)
+  ];
+  if(id===2||id===7||id===13)return [
+   tone(135,56,0,.15,.089,'triangle'),air(2180,290,0,.096,.083),
+   tone(868*pitch,721,.035,.15,.03),tone(460,380,.095,.1,.036)
+  ];
+  if(id===25)return [...sparkle([659,831,988,1318],.044,.053),air(510,2600,0,.22,.036)];
+ }
  if(event.kind==='step'){
   const surface=event.surface;
   if(surface==='wood')return [tone(126*pitch,63,0,.074,.072,'triangle'),tone(245*pitch,129,.018,.104,.029)];
@@ -47,6 +60,8 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
   return [tone(f*2,f*2.005,0,.99,.085),tone(f*3,f*3,.16,.84,.042),tone(f*4,f*4,.31,.91,.032)];
  }
  const plans:Record<Exclude<SoundKind,'animal'|'step'|'howl'|'chime'|'chorus'>,SoundLayer[]>={
+ dig:[tone(178,59,0,.115,.118,'triangle'),air(2450,180,0,.16,.095),air(690,182,.075,.13,.057,'lowpass'),tone(490+(event.animal??0)*146,350,.035,.115,.035),air(2950,650,.16,.075,.035)],
+ treasure:[...sparkle([523,659,784,1047,1318,1568],.066,.072),tone(523,1047,.19,.46,.044,'triangle'),air(650,3300,.1,.4,.037)],
  construct:[tone(198,72,0,.082,.095,'triangle'),air(1400,320,0,.05,.04),...sparkle([392,523,659].slice((event.animal??0)%2),.04,.054)],
  unbuild:[tone(626,265,0,.16,.061),tone(335,148,.06,.12,.038,'triangle'),air(1800,390,0,.09,.04)],
  swing:[air(700,3200,0,.16,.19),tone(350,120,.012,.13,.09,'triangle'),tone(1080,620,.045,.16,.045)],

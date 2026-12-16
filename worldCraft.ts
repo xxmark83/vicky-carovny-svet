@@ -1,3 +1,5 @@
+import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
+import {RAINBOW} from './building';
 import type {Game} from './game';
 import {design,stroke,plans,type Plan,type Tool} from './plans';
 import {BUILD_KINDS,firstOre,isGem,WINDOW,FENCE,PLANTER,firstGem,canRotatePiece,cellKey,inBuildLot,LANTERN_KIND,STAIR_KIND,type BuildCell} from './building';
@@ -64,13 +66,19 @@ function valid(area:Area,c:BuildCell){
  return y>=0&&y<heightLimit(area);
 }
 type Store={getItem:(key:string)=>string|null;setItem:(key:string,value:string)=>boolean};
-type Flash=BuildCell&{at:number;remove:boolean};
+
 export class Field {
  cells:BuildCell[]=[];
  mined=false;
  chips=0;
- future:BuildCell[][]=[];
- history:BuildCell[][]=[];
+ future:Snapshot[]=[];
+ history:Snapshot[]=[];
+ pits:Pit[]=[];pitIndex=indexPits(this.pits);rainbow=false;
+ setPits(pits:Pit[]){this.pits=pits;this.pitIndex=indexPits(pits);}
+ pit(p:Vec){return this.pitIndex.get(pitKey(Math.round(p.x),Math.round(p.z)));}
+ drop(p:Vec){return footDrop(this.pitIndex,p.x,p.z);}
+ snapshot():Snapshot{return {cells:this.cells,pits:this.pits};}
+ remember(){this.future=[];this.history.push(this.snapshot());if(this.history.length>40)this.history.shift();}
  private columns=new Map<number,BuildCell[]>();
  private index=new Map<string,BuildCell>();
  constructor(readonly area:Area,raw?:string|null){
@@ -83,6 +91,9 @@ export class Field {
    this.mined=data.mined===true;
    if(Number.isInteger(data.chips)&&data.chips>=0&&data.chips<=mineSteps)this.chips=data.chips;
    this.replace(connected(area,cells));
+   this.rainbow=data.rainbow===true||cells.some(c=>c.kind===RAINBOW);
+   if(validPits(data.pits,p=>Math.abs(p.x)<=200&&Math.abs(p.z)<530&&valid(area,{...p,y:baseY(area,p),kind:0})))
+    this.setPits(data.pits.filter((p:Pit)=>!this.at({...p,y:baseY(area,p),kind:0})));
   }catch{ /* A broken drawing must never prevent loading the story. */ }
  }
  replace(cells:BuildCell[]){
@@ -137,7 +148,7 @@ export class Field {
   // High steps can be reached from below, never through a tall side wall.
   return h-(this.deck(from)??baseY(this.area,from))<=1.01;
  }
- save(){return JSON.stringify({version:1,mined:this.mined,chips:this.chips,cells:this.cells});}
+ save(){return JSON.stringify({version:1,mined:this.mined,chips:this.chips,cells:this.cells,pits:this.pits,rainbow:this.rainbow});}
 }
 export class WorldCraft {
  fields:Record<Area,Field>;
@@ -145,14 +156,14 @@ export class WorldCraft {
  tool:Tool='block';plan:Plan='cottage';cut=0;
  preview:BuildCell[]=[];validPreview=false;anchor:BuildCell|null=null;
  selected=1;turn=0;erase=false;yaw=0;zoom=1;
- hover:BuildCell|null=null;flash:Flash|null=null;storageError=false;
+ fill=false;hover:BuildCell|null=null;flash:WorkshopFlash|null=null;storageError=false;
  notice='';revision=0;
  constructor(private storage?:Store){
   const read=(a:Area)=>new Field(a,storage?.getItem(craftKey(a)));
   this.fields={forest:read('forest'),desert:read('desert'),cave:read('cave')};
  }
  field(g:Game){return this.fields[areaOf(g)];}
- unlocked(g:Game,kind:number){if(isGem(kind))return this.fields[craftAreas[kind-firstGem]].mined;
+ unlocked(g:Game,kind:number){if(kind===RAINBOW)return g.build.rainbow||craftAreas.some(a=>this.fields[a].rainbow);if(isGem(kind))return this.fields[craftAreas[kind-firstGem]].mined;
   if(kind>=firstOre)return this.fields[craftAreas[kind-firstOre]]?.chips===mineSteps;
   return g.build.unlocked(kind);}
  begin(g:Game){
@@ -161,7 +172,7 @@ export class WorldCraft {
   if(!g.desert&&!g.inCave&&inBuildLot(g.player))return g.enterBuild();
   g.cancelSword();g.attackTime=0;g.velocity={x:0,z:0};g.walking=false;g.heroSpeed=0;
   g.mode='craft';this.focus=null;this.resetTool();this.cut=0;this.yaw=g.cameraYaw;this.zoom=1;this.hover=null;this.erase=false;
-  this.notice=this.nearCrystal(g)?'Klepni na zářící krystal!':'Klepni na políčko nebo na kostku.';
+  this.flash=null;this.notice=this.field(g).pits.length?'Zasyp jámu, nebo stav vedle ní.':this.field(g).cells.length?'Klepni na zem nebo na kostku.':'Ťukni na políčko a polož první kostku!';
   return true;
  }
  finish(g:Game){
@@ -199,7 +210,7 @@ export class WorldCraft {
   this.record(g);return true;
  }
  resetTool(tool:Tool='block'){
-  this.tool=tool;this.erase=false;this.hover=null;this.preview=[];this.anchor=null;this.validPreview=false;
+  this.tool=tool;this.erase=false;this.fill=false;this.hover=null;this.preview=[];this.anchor=null;this.validPreview=false;
  }
  choose(kind:number){this.resetTool(this.tool==='plan'?'block':this.tool);this.selected=kind;this.erase=false;this.hover=null;this.notice=pieces[kind].name+' · Klepni na místo.';}
  allowed(g:Game,p:Vec){
@@ -218,19 +229,38 @@ export class WorldCraft {
   }
   return cells;
  }
+ dig(g:Game,p:BuildCell,fill=false){
+  const f=this.field(g);
+  if(g.mode!=='craft'||!valid(f.area,p)||p.y!==baseY(f.area,p)||!this.allowed(g,p)||f.at(p)){
+   this.notice='Zkus volné políčko vedle.';return false;
+  }
+  const delta=changeDepth(f.pits,p,fill);
+  if(!delta){
+   this.notice=fill?'Tady už je rovná zem.':!f.pit(p)&&f.pits.length>=pitLimit?'Nejdřív zasyp jednu jámu.':'Už jsi na dně. Zkus to vedle!';
+   return false;
+  }
+  f.remember();f.setPits(delta.next);
+  const prize=delta.depth===digLevels&&!this.unlocked(g,RAINBOW);
+  if(prize){f.rainbow=true;g.build.rainbow=true;g.build.revision++;}
+  this.flash={...p,kind:prize?RAINBOW:g.inCave?2:0,at:performance.now(),remove:!fill,dig:true,fill,prize};
+  this.hover=null;this.notice=digMessage(delta.depth,fill,prize);
+  this.record(g);g.soundQueue.emit(fill?'construct':'dig',delta.depth);
+  if(prize)g.soundQueue.emit('treasure');
+  return true;
+ }
  canPlace(g:Game,c:BuildCell){
   const f=this.field(g);
-  if(g.mode!=='craft'||!valid(f.area,c)||!this.unlocked(g,c.kind)||!this.allowed(g,c)||f.at(c)||f.cells.length>=limit)return false;
+  if(g.mode!=='craft'||!valid(f.area,c)||!this.unlocked(g,c.kind)||!this.allowed(g,c)||f.at(c)||c.y===baseY(f.area,c)&&f.pit(c)||f.cells.length>=limit)return false;
   return c.y===baseY(f.area,c)||directions.some(([x,y,z])=>f.at({...c,x:c.x+x,y:c.y+y,z:c.z+z}));
  }
  edit(g:Game,c:BuildCell){
   const f=this.field(g);
   if(g.mode!=='craft'||outside(g,c))return false;
   if(this.erase?!f.at(c):!this.canPlace(g,c)){
-   this.notice=this.erase?'Klepni přímo na svou kostku.':f.cells.length>=limit?'Košík je plný. Zkus gumu.':'Zkus volné políčko nebo vršek kostky.';
+   this.notice=this.erase?'Klepni přímo na svou kostku.':f.cells.length>=limit?'Košík je plný. Zkus krumpáč.':'Zkus volné políčko nebo vršek kostky.';
    return false;
   }
-  f.future=[];f.history.push(f.cells);if(f.history.length>40)f.history.shift();
+  f.remember();
   const next=this.erase?connected(f.area,f.cells.filter(k=>cellKey(k)!==cellKey(c))):[...f.cells,{...c}];
   f.replace(next);this.record(g);this.hover=null;
   this.flash={...c,at:performance.now(),remove:this.erase};
@@ -246,7 +276,7 @@ export class WorldCraft {
   if(g.mode!=='craft'||!cells.length||cells.length+f.cells.length>limit)return false;
   const columns=new Set<number>(),keys=new Set<string>();
   for(const c of cells){
-   if(!valid(f.area,c)||!this.unlocked(g,c.kind)||f.at(c)||keys.has(cellKey(c)))return false;
+   if(!valid(f.area,c)||!this.unlocked(g,c.kind)||f.at(c)||c.y===baseY(f.area,c)&&f.pit(c)||keys.has(cellKey(c)))return false;
    if(this.cut&&c.y-baseY(f.area,c)>=this.cut)return false;
    keys.add(cellKey(c));
    const key=gridKey(c.x,c.z);
@@ -298,13 +328,13 @@ export class WorldCraft {
  commit(g:Game){
   const f=this.field(g),cells=this.preview;
   if(!this.fits(g,cells)){
-   this.notice=cells.length+f.cells.length>limit?'Košík je plný. Zkus gumu.':'Zkus volná políčka s oporou.';
+   this.notice=cells.length+f.cells.length>limit?'Košík je plný. Zkus krumpáč.':'Zkus volná políčka s oporou.';
    return false;
   }
-  f.future=[];f.history.push(f.cells);if(f.history.length>40)f.history.shift();
+  f.remember();
   f.replace([...f.cells,...cells]);this.record(g);
   const c=cells[Math.floor(cells.length/2)];
-  this.flash={...c,at:performance.now(),remove:false};
+  this.flash={...c,at:performance.now(),remove:false,size:cells.length};
   const kit=this.tool==='plan';
   if(kit)this.focus=this.anchor;
   this.notice=kit?plans[this.plan].name+' čeká na tvoje ozdoby!':'Hotovo! Přidáno dílů: '+cells.length;
@@ -314,13 +344,18 @@ export class WorldCraft {
   if(g.mode!=='craft')return;
   const f=this.field(g),from=redo?f.future:f.history,to=redo?f.history:f.future,prev=from.at(-1);
   if(!prev)return;
-  const before=new Set(prev);
-  const changed=prev.find(c=>!f.at(c))??f.cells.find(c=>!before.has(c));
+  const before=new Set(prev.cells);
+  if(f.pits!==prev.pits){
+   const prior=indexPits(prev.pits);
+   const p=prev.pits.find(q=>q.depth!==f.pit(q)?.depth)??f.pits.find(q=>!prior.has(pitKey(q.x,q.z)));
+   if(p&&!this.allowed(g,p)){this.notice='Vrať se k jámě a postav se vedle ní.';return;}
+  }
+  const changed=prev.cells.find(c=>!f.at(c))??f.cells.find(c=>!before.has(c));
   if(changed&&outside(g,changed)){this.notice='Vrať se k poslední stavbě.';return;}
-  if(prev.some(c=>!f.at(c)&&(distance(c,g.player)<1.32||distance(c,g.wolf)<1.15))){
+  if(prev.cells.some(c=>!f.at(c)&&(distance(c,g.player)<1.32||distance(c,g.wolf)<1.15))){
    this.notice='Ustup kousek od stavby a zkus to znovu.';return;
   }
-  from.pop();to.push(f.cells);f.replace(prev);this.record(g);this.resetTool();
+  from.pop();to.push(f.snapshot());f.replace(prev.cells);f.setPits(prev.pits);this.flash=null;this.record(g);this.resetTool();
   this.notice=redo?'Stavba je zpátky.':'Poslední krok je zpátky.';g.soundQueue.emit(redo?'construct':'unbuild');
  }
 }

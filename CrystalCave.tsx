@@ -3,6 +3,7 @@ import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Cubes,Box} from './Voxel';
+import {SoilBox} from './DigSurface';
 import {Water} from './Water';
 import {panelCenter,panelLength,pool,spans} from './crystalBridge';
 import type {Game} from './game';
@@ -80,12 +81,12 @@ export function CrystalCave({game}:{game:Game}){
   assets.crystal.emissiveIntensity=(game.caveBoards===spans?1.35:.72)+Math.sin(game.elapsed*1.6)*.12;
  });
  return <>
-  <Box p={[17,-.87,-54]} s={[20,.55,22]} c="#183a54"/>
+  <SoilBox p={[17,-.87,-54]} s={[20,.55,22]} color="#183a54"/>
   {game.mode!=='craft'&&<Box p={[17,6.65,-54]} s={[21,1,23]} c="#202d4d"/>}
   {game.mode!=='craft'&&<Box p={[17,3,-63.7]} s={[20,7,1]} c="#233b57"/>}
-  <Box p={[17,-.3,-48]} s={[19,.6,6]} c="#607389"/>
-  <Box p={[17,-.3,-60]} s={[19,.6,6]} c="#607389"/>
-  {[-1,1].map(side=><Box key={side} p={[17+side*5.75,-.3,-54]} s={[7.5,.6,6]} c="#536f86"/>)}
+  <SoilBox p={[17,-.3,-48]} s={[19,.6,6]} color="#607389"/>
+  <SoilBox p={[17,-.3,-60]} s={[19,.6,6]} color="#607389"/>
+  {[-1,1].map(side=><SoilBox key={side} p={[17+side*5.75,-.3,-54]} s={[7.5,.6,6]} color="#536f86"/>)}
   <Cubes blocks={game.mode==='craft'?cutaway:stone} geometry={assets.rock}/>
   <Cubes blocks={shards} material={assets.crystal} geometry={assets.shard}/>
   <Cubes blocks={stems} geometry={assets.rounded}/>
