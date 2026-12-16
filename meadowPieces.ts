@@ -1,7 +1,7 @@
 import {BoxGeometry,Color,Float32BufferAttribute} from 'three';
 import type {BufferGeometry} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {WINDOW,FENCE,BEAM,PLANTER,LANTERN_KIND,ROOF_KIND,STAIR_KIND} from './building';
+import {BED,TABLE,DOOR,CROWN,SAPLING,WINDOW,FENCE,BEAM,PLANTER,LANTERN_KIND,ROOF_KIND,STAIR_KIND} from './building';
 
 type Vec3=[number,number,number];
 
@@ -55,7 +55,23 @@ const beam=assemble([pieceBox([.975,1,.975],[0,0,0],'#915337'),
  ...[-1,1].map(s=>pieceBox([1,.08,1],[0,.39*s,0],'#603525'))]);
 const flowers=assemble([pieceBox([.83,.32,.49],[0,-.34,0],'#af4932'),pieceBox([.96,.11,.58],[0,-.15,0],'#ec8e53'),
  ...[-1,0,1].flatMap(i=>[pieceBox([.045,.39,.045],[i*.29,.065,0],'#3d8b41'),pieceBox([.235,.11,.19],[i*.29,.23-i*i*.08,0],['#ff699e','#fff4ba','#ffc647'][i+1]),pieceBox([.12,.215,.12],[i*.29,.23-i*i*.08,0],['#ff699e','#fff4ba','#ffc647'][i+1])])]);
+const frame=assemble([
+ ...[-1,1].map(s=>pieceBox([.088,1.96,.21],[s*.46,.48,0],timber)),
+ pieceBox([1,.15,.25],[0,1.39,0],gold)
+]);
+const bed=assemble([
+ pieceBox([.93,.19,1],[0,-.32,0],timber),pieceBox([.9,.18,.98],[0,-.15,0],'#fff4d5'),
+ pieceBox([.93,.16,.63],[0,-.018,.16],'#ed6792'),pieceBox([.65,.18,.27],[0,.002,-.31],'#fff6eb'),
+ pieceBox([.93,.73,.11],[0,-.12,-.45],timber)
+]);
+const table=assemble([pieceBox([1,.16,1],[0,.38,0],'#cc8246'),
+ ...[-1,1].flatMap(x=>[-1,1].map(z=>pieceBox([.14,.86,.14],[x*.36,-.07,z*.36],timber)))]);
+const seed=assemble([pieceBox([.95,.31,.95],[0,-.344,0],'#8c4d2a'),pieceBox([.98,.16,.98],[0,-.117,0],'#82d550'),
+ pieceBox([.18,.56,.18],[0,.17,0],'#567b30'),pieceBox([.42,.24,.31],[.15,.22,0],'#ace944')]);
+const prize=assemble([pieceBox([.74,.19,.68],[0,-.399,0],timber),pieceBox([.29,.35,.29],[0,-.15,0],gold),
+ pieceBox([.58,.44,.55],[0,.17,0],'#f4a32b'),pieceBox([.71,.1,.69],[0,.43,0],'#fff39f'),
+ ...[-1,1].map(s=>pieceBox([.22,.25,.13],[s*.38,.24,0],gold))]);
 export const meadowPieceGeometry:Partial<Record<number,BufferGeometry>>={
  [STAIR_KIND]:stairs,[ROOF_KIND]:roof,[LANTERN_KIND]:lantern,
- [WINDOW]:windowFrame,[FENCE]:fence,[BEAM]:beam,[PLANTER]:flowers,
+ [BED]:bed,[TABLE]:table,[DOOR]:frame,[SAPLING]:seed,[CROWN]:prize,[WINDOW]:windowFrame,[FENCE]:fence,[BEAM]:beam,[PLANTER]:flowers,
 };

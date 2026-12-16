@@ -10,7 +10,7 @@ import {design,stroke} from './plans';
 import {SoilBox} from './DigSurface';
 import {WorkshopMagic} from './WorkshopMagic';
 import {WorkshopPreview} from './WorkshopPreview';
-import {BUILD_KINDS,RAINBOW,firstOre,isGem,BUILD_LOT,HOUSE_BLUEPRINT,LANTERN_KIND,canRotatePiece} from './building';
+import {BASIN,MARBLE,GLASS,RUBY,ICEGEM,BUILD_KINDS,RAINBOW,firstOre,isGem,BUILD_LOT,HOUSE_BLUEPRINT,LANTERN_KIND,canRotatePiece} from './building';
 import type {BuildCell} from './building';
 import {Cubes,boxGeometry} from './Voxel';
 import type {Block} from './world';
@@ -35,7 +35,7 @@ export function cubeTexture(kind:number,top:boolean){const canvas=document.creat
    ctx.fillStyle=colors[Math.floor((i+j)/3)%7];ctx.fillRect(i,j,1,1);
   }
   ctx.fillStyle='#fff9db';ctx.fillRect(5,7,7,2);ctx.fillRect(7,5,2,7);ctx.fillRect(2,2,2,2);ctx.fillRect(12,12,2,2);
- }else if(kind>=firstOre){
+ }else if(kind>=firstOre&&kind<RAINBOW){
   const colors=['#154749','#173f69','#452566'],n=kind-firstOre;
   ctx.fillStyle=colors[n];ctx.fillRect(0,0,16,16);
   ctx.strokeStyle=n===2?'#ffcd77':'#f9edb4';ctx.lineWidth=1;ctx.strokeRect(1.5,1.5,13,13);
@@ -44,6 +44,26 @@ export function cubeTexture(kind:number,top:boolean){const canvas=document.creat
   ctx.fillStyle=['#7bffc3','#78e6ff','#d39bff'][n];
   for(const x of [3,12])for(const y of [3,12])ctx.fillRect(x,y,1,1);
   if(n===2){ctx.fillStyle='#f9d6ff';ctx.fillRect(7,3,2,10);ctx.fillRect(3,7,10,2);}
+ }
+ const box=(c:string,x:number,y:number,w=1,h=1)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+ if(kind===1){
+  for(const [x,y] of [[3,5],[11,9],[7,13]]){box('#714128',x-1,y-1,4,3);box('#eda951',x,y,2);box('#f3c289',x-2,y+2,5);}
+  box('#f5c27b',1,1,7);box('#956132',11,14,4);
+ }else if(kind===2){
+  for(let i=0;i<5;i++){box('#54596a',3+i%2,3+i);box('#5a7535',10+i,i%2,2,2);box('#96b844',11+i,i%3,1,2);}
+  box('#81984d',0,10,3,2);box('#769043',1,12,2,1);box('#9fc55a',0,9,2,1);
+ }else if(kind===0){
+  for(let i=0;i<16;i+=3){box('#87d844',i,i%3,2,2);box('#568c34',i+1,2+i%4);if(!top)box('#e9c073',i,6,1,2+i%3);}
+ }else if(kind===MARBLE||kind===7){
+  for(let i=0;i<16;i++){const y=(Math.floor(4*Math.sin(i*.39))+i+6)%16;
+   box(kind===7?'#812f284a':'#957ea970',i,y,1,2);
+   if(kind===MARBLE)box('#fff7ea',i,y+1,1,1);
+  }
+ }else if(kind===BASIN||kind===6||kind===GLASS||kind===ICEGEM){
+  for(let i=0;i<16;i++){box('#edffff9e',i,(i+2)%16);box('#97faff88',i,(i+4)%16,1,2);box('#fff8e9',i,(14-i+16)%16,1,i%3?1:2);}
+  box('#ffffffab',1,1,14,1);box('#ffffffab',1,2,1,11);
+ }else if(kind===RUBY){
+  for(let i=0;i<6;i++){ctx.strokeStyle=['#a10942','#ff719c','#ffe4de'][i%3];ctx.strokeRect(i+.5,i+.5,15-2*i,15-2*i);}
  }
  ctx.fillStyle='#fff6ce36';ctx.fillRect(0,0,16,1);ctx.fillRect(0,0,1,16);
  ctx.fillStyle='#35263433';ctx.fillRect(0,15,16,1);ctx.fillRect(15,0,1,16);
@@ -62,6 +82,19 @@ export function cutGem(){
  p.translate(16,16);p.rotate(Math.PI/4);p.fillStyle='#fff';p.fillRect(-5,-5,10,10);
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;return tex;
 }
+export function blockFinish(kind:number,top:boolean){
+ const map=cubeTexture(kind,top),water=kind===6||kind===BASIN,glass=kind===GLASS;
+ const lit=kind===9||kind===RUBY||kind===ICEGEM||kind===RAINBOW||kind>=firstOre&&kind<RAINBOW;
+ if(water||lit)map.wrapT=map.wrapS=THREE.RepeatWrapping;
+ return new THREE.MeshStandardMaterial({map,roughness:water||glass?.18:lit?.34:.86,
+  transparent:glass||water,opacity:glass?.56:water?.87:1,depthWrite:!glass,
+  emissiveMap:lit?map:null,emissive:lit?'#fff4d8':'#000',emissiveIntensity:.38});
+}
+export function ripple(m:THREE.Material,kind:number,t:number){
+ if(!(m instanceof THREE.MeshStandardMaterial)||!m.map)return;
+ if(kind===6||kind===BASIN){m.map.offset.set(t*.09%1,t*.042%1);}
+ if(m.emissiveMap&&kind>=9)m.emissiveIntensity=.33+Math.sin(t*2.7)*.15;
+}
 function BuildSpecies({cells,light,kind,onMove,onDown,onUp}:{cells:BuildCell[];light:ReturnType<typeof blockLight>;kind:number;onMove:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void;onDown:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void;onUp:(e:ThreeEvent<PointerEvent>,c?:BuildCell)=>void}){
  const ref=useRef<THREE.InstancedMesh>(null);
  const shape=meadowPieceGeometry[kind],motif=cells[0]?.finish===undefined?-1:pattern(cells[0].finish);
@@ -72,12 +105,13 @@ function BuildSpecies({cells,light,kind,onMove,onDown,onUp}:{cells:BuildCell[];l
    return new THREE.MeshStandardMaterial({map,emissiveMap:map,color,emissive:color,emissiveIntensity:.65,roughness:.26});
   }
   if(shape)return new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,emissive:kind===LANTERN_KIND?'#e59b3b':'#000000',emissiveIntensity:kind===LANTERN_KIND?.24:0});
-  const side=new THREE.MeshStandardMaterial({map:cubeTexture(kind,false),roughness:.9});
+  const side=blockFinish(kind,false);
   // Only grass needs a different top. All other cubes draw in one pass.
   if(kind!==0)return side;
   const top=new THREE.MeshStandardMaterial({map:cubeTexture(kind,true),roughness:.9});
   return [side,side,top,side,side,side];
  },[kind,shape,motif]);
+ useFrame(({clock})=>{if(motif<0&&!Array.isArray(materials))ripple(materials,kind,clock.elapsedTime);});
  useEffect(()=>()=>{new Set(Array.isArray(materials)?materials:[materials]).forEach(m=>{if(m.emissiveMap!==m.map)m.emissiveMap?.dispose();m.map?.dispose();m.dispose();});},[materials]);
  useLayoutEffect(()=>{
   const mesh=ref.current!,o=new THREE.Object3D();
@@ -173,6 +207,7 @@ export function CreativeMeadow({game,calm}:{game:Game;calm:boolean}){
   }else if(!cell&&(b.erase||b.fill||b.pit(c))){
    const fill=!b.erase;
    if(b.dig(c,fill)){
+    if(!fill&&b.pit(c)?.depth===3)game.book.find(game,c,true);
     game.soundQueue.emit(fill?'construct':'dig',b.pit(c)?.depth??0);
     if(b.flash?.prize)game.soundQueue.emit('treasure');
    }

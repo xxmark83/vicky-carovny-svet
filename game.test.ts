@@ -727,7 +727,7 @@ test('the forest crystal also unlocks the original meadow without changing old d
  assert.equal(g.build.unlocked(crystalOf('desert')),false);
 });
 
-import {design,plans,stroke,type Plan} from './plans.ts';
+import {design,homeSite,plans,stroke,type Plan} from './plans.ts';
 import {oreOf,heightLimit,reach} from './worldCraft.ts';
 import {cellKey as key14} from './building.ts';
 
@@ -953,4 +953,117 @@ test('the eight pitches are distinct and playback is bounded and cancels on edit
  assert.ok(!music.playing);
  assert.equal(new Set(pigments.map((_,i)=>soundLayers({kind:'construct',animal:noteCode(i)})[0].from)).size,8);
  assert.equal(patterns.length*pigments.length,32);
+});
+
+import {MagicBook,bookKey,figure,validFigure,helpers,spells,along} from './magicBook.ts';
+import {pens} from './MeadowFriends.tsx';
+import {DOOR,SAPLING} from './building.ts';
+
+test('five editable helpers keep their heart and save their own pattern across worlds',()=>{
+ const db=new Map<string,string>(),store={getItem:(k:string)=>db.get(k)??null,setItem:(k:string,v:string)=>{db.set(k,v);return true;}};
+ const album=new MagicBook(store);
+ for(const [id] of helpers.entries()){
+  const f=figure(id);assert.ok(validFigure(f));
+  f.hue=(id+3)%8;f.rows[0]='3'+f.rows[0].slice(1);assert.ok(album.awaken(f));
+  assert.deepEqual(new MagicBook(store).current,f);f.rows.fill('.........');assert.ok(!album.awaken(f));
+ }
+ assert.equal(Object.keys(new MagicBook(store).figures).length,5);
+ db.set(bookKey,JSON.stringify({v:1,active:1,figures:{1:{id:1,rows:['.']}}}));
+ assert.equal(new MagicBook(store).active,-1);
+});
+test('treasure rooms require distinct deep digs and preserve rewards after filling, undo and reload',()=>{
+ const db=new Map(),store={getItem:(k:string)=>db.get(k)??null,setItem:(k:string,v:string)=>{db.set(k,v);return true;}};
+ const g=new Game();g.startAdventure();g.book=new MagicBook(store);g.craft.begin(g);
+ const points=g.craft.candidates(g).slice(0,7);assert.equal(g.book.open(1),false);
+ for(const [i,p] of points.entries()){
+  for(let n=0;n<3;n++)assert.ok(g.craft.dig(g,p));
+  assert.equal(g.book.count,Math.min(i+1,6));g.craft.undo(g);
+  assert.ok(g.craft.dig(g,p));assert.equal(g.book.count,Math.min(i+1,6));
+  if(i===1){assert.ok(g.book.open(1));assert.ok(!g.book.open(1));}
+  if(i===3){assert.ok(g.book.open(2));assert.equal(g.book.active,0);}
+ }
+ const after=new MagicBook(store);assert.equal(after.count,6);assert.equal(after.loot,3);assert.equal(after.room,false);
+});
+test('spells use one slot each, do not spend building blocks, grant a real shield and respect pause',()=>{
+ const g=new Game();g.startAdventure();g.crowd=[];const m=g.magic;
+ assert.ok(m.cast(g,'wall'));g.invulnerable=0;g.damage();assert.equal(g.health,5);
+ assert.ok(m.cast(g,'wall'));assert.equal(m.structures.length,1);
+ assert.ok(m.cast(g,'ice'));assert.ok(m.speed(g)>1);
+ g.mode='paused';assert.equal(m.cast(g,'gate'),false);g.update(.05,idle());assert.equal(g.elapsed,0);g.mode='playing';
+ assert.ok(m.cast(g,'tower'));assert.ok(m.cast(g,'bridge'));assert.ok(m.cast(g,'spring'));
+ assert.ok(!m.cast(g,'gate'));assert.ok(g.player.vy>10);
+ for(let i=0;i<41;i++)g.update(.05,idle());
+ const start={...g.player};assert.ok(m.cast(g,'gate'));assert.ok(distance(start,g.player)>=2);assert.ok(g.canMove(g.player));
+ assert.equal(m.structures.length,spells.length);assert.equal(g.craft.field(g).cells.length,0);
+ g.flying=true;assert.ok(!m.cast(g,'wall'));g.flying=false;g.elapsed=60;m.tick(g,.05);assert.equal(m.structures.length,1);
+});
+test('bridge crosses the river on foot and remains underneath until the player reaches land',()=>{
+ const g=new Game();g.startAdventure();Object.assign(g.player,{x:55,z:BRIDGE.z+9,yaw:Math.PI});
+ const from={...g.player},river=along(from,Math.PI,8);assert.ok(!g.canMove(river));assert.ok(g.magic.cast(g,'bridge'));assert.ok(g.canMove(river));
+ for(let n=0;n<32;n++)g.move(g.player,0,-.25);
+ assert.ok(distance(g.player,river)<.1);assert.ok(!g.magic.cast(g,'bridge'));assert.ok(Number.isFinite(surfacePlane(g,g.player,false).y));
+ for(let n=0;n<36;n++)g.move(g.player,0,-.25);
+ assert.ok(Math.abs(g.player.z-BRIDGE.z)>7);assert.ok(g.canMove(g.player));
+ const c=new Game();c.mode='playing';c.inCave=true;Object.assign(c.player,{x:17,z:-50});assert.ok(c.magic.cast(c,'bridge'));assert.equal(c.caveBoards,3);assert.ok(c.canMove({x:17,z:-54}));
+});
+test('triple combo is earned by three connections and clears nearby magic',()=>{
+ const g=new Game();g.startAdventure();g.crowd=[];
+ const e=g.enemies[0];Object.assign(e,{x:0,z:10,hp:8,maxHp:8});for(let i=0;i<3;i++){g.attackCooldown=0;g.elapsed+=.6;updateSword(g,.05,idle(),true);}
+ assert.equal(g.magic.blast.at,g.elapsed);assert.equal(g.magic.combo,0);assert.equal(e.hp,4);assert.ok(g.magic.slow>0);
+ g.elapsed+=4;g.magic.strike(g);g.elapsed+=2;g.magic.strike(g);assert.equal(g.magic.combo,1);
+});
+test('helpers protect, heal, find and pull diamonds, release a curse and fly with the hero',()=>{
+ const g=new Game();g.startAdventure();g.crowd=[];
+ g.book.awaken(figure(1));g.damage();assert.equal(g.health,5);g.invulnerable=0;g.damage();assert.equal(g.health,4);
+ g.book.awaken(figure(4));g.magic.tick(g,.05);assert.equal(g.health,5);
+ g.book.awaken(figure(3));g.magic.tick(g,.05);assert.ok(g.magic.sniff);
+ g.book.awaken(figure(2));Object.assign(g.player,{x:GEMS[0].x,z:GEMS[0].z+5});g.update(.05,idle());assert.ok(g.gems.has(0));
+ g.book.awaken(figure(0));g.magic.nextAid=0;const e=g.enemies[0];Object.assign(e,{x:g.player.x+1,z:g.player.z+1});const life=e.hp;g.magic.tick(g,.05);assert.ok(e.hp<life);
+ const h=new Game();h.startAdventure();h.book.awaken(figure(0));h.flying=true;h.flightY=h.flightPlane;
+ const bird=h.crowd.find(a=>a.air)!;bird.x=h.player.x;bird.z=h.player.z-6;h.magic.tick(h,.05);assert.equal(h.swordBalls.length,1);
+});
+test('a tower rescues a nearby animal but never removes the guardian shield',()=>{
+ const g=new Game();g.startAdventure();assert.ok(g.magic.cast(g,'tower'));const tower=g.magic.structures[0];g.elapsed=1;
+ const animal=g.crowd.find(e=>!e.air)!;g.crowd=[animal];Object.assign(animal,{x:tower.x+2,z:tower.z,hp:1,kind:0});g.magic.tick(g,.05);assert.equal(animal.hp,0);
+ const b=g.enemies[12];Object.assign(b,{x:tower.x,z:tower.z});g.hitEnemy(b,99);g.elapsed+=4;g.magic.tick(g,.05);assert.equal(b.hp,6);assert.equal(g.rootsActive,true);
+});
+test('both final storms allow a wall, a spring crystal, the treasure and postgame building',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=new Game(undefined,level);g.startAdventure();g.crowd=[];g.enemies.slice(0,12).forEach(e=>e.hp=0);
+  const boss=g.enemies[12];Object.assign(g.player,{x:boss.x,z:boss.z+4});g.gems=new Set(g.layout.gems.map((_,i)=>i));g.shrines=new Set([0,1,2]);
+  g.magic.tick(g,.05);g.elapsed+=3.1;g.magic.tick(g,.05);assert.ok(g.magic.stormWarning>0);
+  g.magic.cast(g,'wall');g.elapsed+=3;g.invulnerable=0;g.magic.tick(g,.05);assert.equal(g.health,5);
+  g.hitEnemy(boss,10);g.magic.tick(g,.05);assert.ok(g.magic.crystal);assert.ok(g.magic.cast(g,'spring'));
+  for(let i=0;i<35;i++)g.update(.05,idle());assert.ok(g.magic.crystalClaimed);assert.equal(g.rootsActive,false);
+  g.hitEnemy(boss,8);Object.assign(g.player,g.layout.chest);g.interact();assert.equal(g.mode,'won');g.explore();assert.equal(g.mode,'playing');assert.ok(g.freePlay);
+  assert.ok(validateSave(g.save()));const after=new Game(g.save());assert.ok(after.freePlay);after.mode='playing';assert.ok(after.craft.begin(after));
+ }
+});
+test('living home opens the doorway and removing a fence returns friends to the meadow',()=>{
+ const lot=new CreativeBuild(),origin={x:9,y:0,z:9,kind:0};
+ assert.ok(lot.stamp(design('lodge',origin,0)));const door=lot.cells.find(c=>c.kind===DOOR)!;
+ assert.ok(!lot.blocksWalking({x:BUILD_LOT.x+door.x+.5,z:BUILD_LOT.z+door.z+.5}));
+ const pen=design('pen',origin,0);assert.equal(pens(pen).length,1);assert.equal(pens(pen.slice(1)).length,0);
+ const g=new Game();g.startAdventure();g.enterBuild();g.mode='building';assert.ok(g.build.stamp(design('orchard',origin,0)));
+ assert.ok(g.build.cells.some(c=>c.kind===SAPLING));for(let i=0;i<440;i++)g.update(.05,idle());assert.equal(g.book.growth,3);
+});
+
+test('home plans leave separate plots, working gates and a clear path to the front door',()=>{
+ for(const order of [ ['lodge','pen','orchard','pond','fountain','cup'], ['cup','pond','fountain','orchard','pen','lodge'] ] as Plan[][]){
+  const g=new Game();g.startAdventure();
+  for(const id of order){
+   const q=homeSite(g.build,id);assert.ok(q,id);
+   assert.ok(g.build.stamp(design(id,q,0)),id);
+   if(id==='pen')for(let turn=0;turn<4;turn++)assert.equal(pens(design(id,q,turn)).length,1);
+  }
+  g.visitHome();
+  const door=g.build.cells.find(c=>c.kind===DOOR)!;
+  assert.equal(g.player.x,BUILD_LOT.x+door.x+.5);
+  for(let z=g.player.z;z>BUILD_LOT.z+door.z-.5;z-=.12)assert.ok(g.canMove({x:g.player.x,z}));
+ }
+});
+test('repeated casting cannot raise a bridge or carry wall protection away',()=>{
+ const g=new Game();g.startAdventure();assert.ok(g.magic.cast(g,'bridge'));const height=g.standing(g.player);
+ for(let i=0;i<4;i++){assert.ok(g.magic.cast(g,'bridge'));assert.equal(g.standing(g.player),height);}
+ assert.ok(g.magic.cast(g,'wall'));assert.ok(g.magic.protection(g));g.player.x+=10;assert.ok(!g.magic.protection(g));
 });

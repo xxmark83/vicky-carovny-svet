@@ -9,7 +9,7 @@ import {BRIDGE,VALLEY_FOOTBRIDGES,valleyElevation} from './valleyLayout';
 export function duneGrid(low:boolean){
  return {step:low?2.5:1.25,x0:-112,x1:112,z0:-342,z1:52};
 }
-type World={desert:boolean;inCave:boolean;build?:import('./building').CreativeBuild;craft?:import('./worldCraft').WorldCraft};
+type World={magic?:import('./magicBook').MagicRun;desert:boolean;inCave:boolean;build?:import('./building').CreativeBuild;craft?:import('./worldCraft').WorldCraft};
 const dunes=[new Map<number,number>(),new Map<number,number>()];
 function duneVertex(x:number,z:number,low:boolean){
  const cache=dunes[low?1:0],key=z*512+x;
@@ -28,6 +28,8 @@ export function plankHeight(p:Vec){
 }
 
 export function surfacePlane(world:World,p:Vec,low:boolean){
+ const platform=world.magic?.deck(p,world.inCave?'cave':world.desert?'desert':'forest');
+ if(platform!==undefined)return {y:platform,dx:0,dz:0};
  const field=world.craft?.fields[world.inCave?'cave':world.desert?'desert':'forest'];
  const deckY=field?.cells.length?field.deck(p):undefined;
  if(deckY!==undefined)return {y:deckY,dx:0,dz:0};

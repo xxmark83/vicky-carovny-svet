@@ -1,13 +1,15 @@
 import {finishId} from './paint';
-import {canRotatePiece,cellKey,ROOF_KIND,LANTERN_KIND,WINDOW,FENCE,BEAM,PLANTER,type BuildCell} from './building';
+import {MARBLE,DOOR,BED,TABLE,BASIN,SAPLING,CROWN,GLASS,canRotatePiece,cellKey,ROOF_KIND,LANTERN_KIND,WINDOW,FENCE,BEAM,PLANTER,type BuildCell,type CreativeBuild,BUILD_LOT} from './building';
 
 export type Tool='block'|'line'|'floor'|'wall'|'plan';
-export type Plan='cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion'|'piano'|'heart';
+export type Plan='cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion'|'piano'|'heart'|'lodge'|'pond'|'pen'|'fountain'|'orchard'|'cup';
 export const plans:Record<Plan,{name:string;icon:string}>={
  cottage:{name:'Chaloupka',icon:'🏡'},tower:{name:'Rozhledna',icon:'🏰'},
  garden:{name:'Zahrádka',icon:'🌷'},shelter:{name:'Vlčí pelíšek',icon:'🐾'},
  gate:{name:'Květná brána',icon:'🌸'},pavilion:{name:'Altánek',icon:'🏮'},
- piano:{name:'Duhové piano',icon:'🎹'},heart:{name:'Velké srdce',icon:'💖'}
+ piano:{name:'Duhové piano',icon:'🎹'},heart:{name:'Velké srdce',icon:'💖'},
+ lodge:{name:'Můj domek',icon:'🏠'},pond:{name:'Jezírko',icon:'🐠'},pen:{name:'Výběh',icon:'🐾'},
+ fountain:{name:'Kašna',icon:'⛲'},orchard:{name:'Sad',icon:'🌳'},cup:{name:'Síň slávy',icon:'🏆'}
 };
 // The footprint is relative to the centre. Leave a two-block entry and
 // enough clear headroom for the hero and the companion.
@@ -20,7 +22,40 @@ export function design(id:Plan,origin:BuildCell,turn:number){
   if(canRotatePiece(kind))c.turn=(r+turn)%4;
   cells.set(cellKey(c),c);
  };
- if(id==='piano'){
+ if(id==='lodge'){
+  for(let x=-3;x<=3;x++)for(let z=-2;z<=2;z++){
+   if(Math.abs(x)===3||Math.abs(z)===2)for(let y=0;y<3;y++){
+    if(x===0&&z===2&&y<2){if(!y)add(x,0,z,DOOR);continue;}
+    add(x,y,z,Math.abs(x)===3&&Math.abs(z)===2?BEAM:y===1&&(z===0||Math.abs(x)===2)?GLASS:y?1:MARBLE);
+   }
+   add(x,3+Math.floor((3-Math.abs(x))*.56),z,x===0?BEAM:ROOF_KIND,x<0?3:1);
+  }
+  for(const z of [-2,2])for(let x=-1;x<=1;x++)add(x,3,z,1);
+  for(const x of [-2,2])add(x,0,3,PLANTER);
+  add(-2,0,-1,BED);add(2,0,-1,TABLE);add(2,1,-1,LANTERN_KIND);
+ }else if(id==='pen'){
+  for(let x=-3;x<=3;x++)for(const z of [-2,2])if(z===-2||x)add(x,0,z,FENCE);
+  for(let z=-1;z<=1;z++)for(const x of [-3,3])add(x,0,z,FENCE,1);
+  add(-3,1,2,LANTERN_KIND);add(3,1,2,LANTERN_KIND);
+  add(-2,0,-1,PLANTER);add(2,0,-1,PLANTER);
+  // Connect the planters to the posts. The open gate is always walkable.
+ }else if(id==='pond'||id==='fountain'){
+  const r=id==='pond'?2:1;
+  for(let x=-r;x<=r;x++)for(let z=-r;z<=r;z++){
+   if(Math.abs(x*z)===4)continue;
+   add(x,0,z,id==='fountain'&&(x||z)?MARBLE:BASIN);
+  }
+  if(id==='fountain'){add(0,1,0,MARBLE);add(0,2,0,BASIN);}
+  else for(const x of [-2,2])add(x,0,2,PLANTER);
+ }else if(id==='orchard'){
+  for(let x=-2;x<=2;x++)add(x,0,-1,FENCE);
+  for(const x of [-2,0,2])add(x,0,0,SAPLING);
+  for(const x of [-1,1])add(x,0,0,PLANTER);
+ }else if(id==='cup'){
+  for(let x=-2;x<=2;x++)add(x,0,0,MARBLE);
+  add(0,1,0,MARBLE);add(0,2,0,CROWN);
+  for(const x of [-2,2])add(x,1,0,LANTERN_KIND);
+ }else if(id==='piano'){
   for(let i=0;i<8;i++)add(i-4,0,0,3,0,finishId(3,i));
  }else if(id==='heart'){
   const rows=['.##.##.','#######','#######','.#####.','..###..','...#...'];
@@ -89,4 +124,24 @@ export function stroke(a:BuildCell,b:BuildCell,tool:Tool){
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)
   for(let h=0;h<(tool==='wall'?3:1);h++)result.push({...a,x:a.x+i*Math.sign(dx),z:a.z+j*Math.sign(dz),y:a.y+h});
  return result;
+}
+
+// Reserve whole footprints, including empty interiors and the path to the door.
+// Existing free builds always take priority over a suggested location.
+const plots:Partial<Record<Plan,[number,number]>>={
+ lodge:[5,4],pen:[13,4],orchard:[3,14],pond:[9,15],cup:[15,15],fountain:[13,10]
+};
+export function homeSite(b:CreativeBuild,id:Plan){
+ const [x,z]=plots[id]??[9,9],size=BUILD_LOT.size;
+ const pos={x:0,z:0,y:0,kind:0},shape=design(id,pos,0);
+ const xs=shape.map(c=>c.x),zs=shape.map(c=>c.z);
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs);
+ const sites=Array.from({length:size*size},(_,i)=>({...pos,x:i%size,z:Math.floor(i/size)}))
+  .filter(q=>q.x+left>=0&&q.z+top>=0&&q.x+right<size&&q.z+bottom<size)
+  .sort((a,c)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(c.x-x,c.z-z));
+ const occupied=[...b.cells,...b.pits];
+ for(const gap of [1,0])for(const q of sites){
+  if(occupied.some(c=>c.x>=q.x+left-gap&&c.x<=q.x+right+gap&&c.z>=q.z+top-gap&&c.z<=q.z+bottom+gap))continue;
+  if(b.canStamp(design(id,q,0)))return q;
+ }
 }

@@ -14,11 +14,11 @@ export type SwordBall=Vec&{y:number;vx:number;vz:number;life:number;power:number
 export type CrowdAttack=Vec&{air:boolean;kind:'bolt'|'wave';vx:number;vz:number;life:number;radius:number;previousRadius:number};
 export function createCrowd(free:(p:Vec)=>boolean,bounds=WORLD_BOUNDS):Roamer[]{const r=random(76315),pick=(air:boolean):Vec=>{for(let i=0;i<300;i++){const p={x:bounds.minX+4+r()*(bounds.maxX-bounds.minX-8),z:bounds.minZ+8+r()*(bounds.maxZ-bounds.minZ-16)};if(air||!meadowSanctuary(p)&&free(p))return p;}return {x:0,z:12};};return Array.from({length:GROUND_ROAMERS+AIR_TOTAL},(_,id)=>{const air=id>=GROUND_ROAMERS;return {...pick(air),id,kind:id%ANIMAL_KINDS.length,air,hp:2,goal:pick(air),yaw:0,cooldown:6+id%9,windup:0,windupMax:1.5,gait:0,stuck:0,turn:id%2?1:-1,aim:{x:0,z:1},rush:0,stun:0,hit:0,guard:0,freed:0,school:-1};});}
 function nextGoal(e:Roamer,g:Game){const r=random(e.id*1531+Math.floor(g.elapsed*17));for(let i=0;i<40;i++){const p={x:g.bounds.minX+4+r()*(g.bounds.maxX-g.bounds.minX-8),z:g.bounds.minZ+8+r()*(g.bounds.maxZ-g.bounds.minZ-16)};if(e.air||!meadowSanctuary(p)&&g.canMove(p)){e.goal=p;return;}}e.goal={x:0,z:12};}
-function release(g:Game,e:Roamer,amount:number){
+export function release(g:Game,e:Roamer,amount:number){
  if(e.kind===1&&!e.air&&amount===1){const front=Math.cos(Math.atan2(g.player.x-e.x,g.player.z-e.z)-e.yaw);if(front>.35){amount=.35;e.guard=.5;}else if(front<-.25)amount=2;}
  g.emitSound(e.guard>0?'shield':'impact');
  e.hp=Math.max(0,e.hp-amount);e.hit=.28;e.rush=0;e.stun=.3;e.windup=0;e.cooldown=6;
- if(e.hp===0){e.freed=5;releaseCurse(g,e,e.kind,e.air);g.react('joy',1.5);g.wolfMood='happy';g.wolfMoodTime=1.5;g.burst(e,'#ffd5e8',12);if(e.air)g.particles.slice(-12).forEach(p=>p.y=g.flightPlane+1);g.health=Math.min(5,g.health+.12);g.emitSound('defeat');g.emitSound('animal',g.desert&&e.kind<3?e.kind+7:e.kind);g.befriend(e.kind);}
+ if(e.hp===0){g.magic.slow=.09;e.freed=5;releaseCurse(g,e,e.kind,e.air);g.react('joy',1.5);g.wolfMood='happy';g.wolfMoodTime=1.5;g.burst(e,'#ffd5e8',12);if(e.air)g.particles.slice(-12).forEach(p=>p.y=g.flightPlane+1);g.health=Math.min(5,g.health+.12);g.emitSound('defeat');g.emitSound('animal',g.desert&&e.kind<3?e.kind+7:e.kind);g.befriend(e.kind);}
  else{g.burst(e,e.guard>0?'#abd9ee':'#fff0ae',5);if(e.air)g.particles.slice(-5).forEach(p=>p.y=g.flightPlane+1);}
 }
 export function attackCrowd(g:Game,radius:number,amount:number){if(g.inCave)return;g.crowd.filter(e=>!e.air&&e.hp>0&&distance(e,g.player)<radius).sort((a,b)=>distance(a,g.player)-distance(b,g.player)).slice(0,amount===1?2:12).forEach(e=>release(g,e,amount));}

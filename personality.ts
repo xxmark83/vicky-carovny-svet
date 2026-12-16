@@ -1,7 +1,17 @@
+import {SAPLING} from './building';
 import type {Game} from './game';
 import {distance} from './map';
 export function updatePersonality(g:Game,dt:number){
  g.meadowTime+=dt;
+ if(g.book.growth<3&&g.meadowTime>=g.magic.growthCheck){
+  const planted=g.build.cells.some(c=>c.kind===SAPLING)||g.craft.field(g).cells.some(c=>c.kind===SAPLING);
+  if(!planted)g.magic.growthTime=0;
+  else if(!g.magic.growthTime)g.magic.growthTime=g.meadowTime;
+  else if(g.meadowTime-g.magic.growthTime>=6){
+   g.magic.growthTime=g.meadowTime;g.book.growth++;g.book.save();g.soundQueue.emit('chime');
+  }
+  g.magic.growthCheck=g.meadowTime+1;
+ }
  if(g.mode==='building'){
   g.meadowWolf.update(g,dt);
   return;

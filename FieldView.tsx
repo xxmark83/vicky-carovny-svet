@@ -8,9 +8,9 @@ import {pattern,finishColor} from './paint';
 import {blockLight} from './blockLight';
 import {WorkshopMagic} from './WorkshopMagic';
 import {WorkshopPreview} from './WorkshopPreview';
-import {canRotatePiece,isGem,firstOre,LANTERN_KIND,type BuildCell} from './building';
+import {canRotatePiece,isGem,LANTERN_KIND,type BuildCell} from './building';
 import {meadowPieceGeometry} from './meadowPieces';
-import {cubeTexture,cutGem} from './CreativeMeadow';
+import {blockFinish,ripple,cutGem} from './CreativeMeadow';
 import {areaOf,baseY,crystalOf,crystalPoint,oreOf,outcrop,mineSteps,pieces,type Area} from './worldCraft';
 import {surfacePlane} from './walkSurface';
 
@@ -31,10 +31,9 @@ function Batch({kind,cells,area,brush,light,grid=false,empty=false}:{kind:number
    const map=cutGem();
    return new T.MeshStandardMaterial({map,emissiveMap:map,color:pieces[kind].color,emissive:pieces[kind].color,emissiveIntensity:.65,roughness:.26,metalness:.18});
   }
-  const map=cubeTexture(kind,kind===0);
-  return new T.MeshStandardMaterial({map,roughness:kind>=firstOre?.32:.84,
-   emissiveMap:kind>=firstOre?map:null,emissive:kind>=firstOre?'#fff1c7':'#000',emissiveIntensity:.42});
+  return blockFinish(kind,kind===0);
  },[grid,area,shape,kind,crystal,empty,motif]);
+ useFrame(({clock})=>{if(!grid&&motif<0)ripple(material,kind,clock.elapsedTime);});
  useEffect(()=>()=>{if('emissiveMap' in material&&material.emissiveMap!==material.map)material.emissiveMap?.dispose();material.map?.dispose();material.dispose();},[material]);
  useLayoutEffect(()=>{
   const mesh=ref.current!,up=new T.Vector3(0,1,0),normal=new T.Vector3();
@@ -144,7 +143,7 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
   }
   // Internal faces are invisible on all six sides. Keep the exposed
   // neighbours when the roof is sliced off or a wall becomes transparent.
-  const opaque=(cell:BuildCell|undefined)=>cell&&!clipped.has(cell)&&!meadowPieceGeometry[cell.kind]&&!isGem(cell.kind);
+  const opaque=(cell:BuildCell|undefined)=>cell&&![6,27,31].includes(cell.kind)&&!clipped.has(cell)&&!meadowPieceGeometry[cell.kind]&&!isGem(cell.kind);
   const enclosed=(b:BuildCell)=>{
    const {x,y,z}=b;
    return opaque(field.at({...b,y:y+1}))&&opaque(field.at({...b,y:y-1}))&&

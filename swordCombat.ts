@@ -32,6 +32,7 @@ export function updateSword(g:Game,dt:number,input:Input,tap:boolean){
   near.slice(0,power?4:2).forEach(e=>g.hitEnemy(e,power?3:1,power?'charged':'sword'));
   if(!g.inCave)g.roots.forEach((r,i)=>{if(r.hp>0&&distance(r,g.player)<radius)g.hitRoot(i,power?2:1);});
   attackCrowd(g,radius,power?3:1);
+  if(root||animal||near.some(e=>e.type!==2||!g.rootsActive))g.magic.strike(g);
   g.projectiles=g.projectiles.filter(p=>p.kind!=='bolt'||distance(p,g.player)>radius);
   g.crowdAttacks=g.crowdAttacks.filter(p=>distance(p,g.player)>radius);
  }

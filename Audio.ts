@@ -102,7 +102,8 @@ export class Sounds {
  }
  if(!active||g.lilies.active>=0||!this.music){this.nextNote=now;this.wasActive=false;}else{if(!this.wasActive||this.nextNote<now-.3){this.nextNote=now+.025;}this.wasActive=true;
  const action=g.mode==='intro'||g.flying||g.enemies.some(e=>e.hp>0&&Math.hypot(e.x-g.player.x,e.z-g.player.z)<12)||g.crowdAttacks.length>0;
- while(this.nextNote<now+.22){const delay=this.nextNote-now,s=scoreStep(this.note++,action);for(const n of s.notes){const f=440*2**((n.midi+(g.desert?2:0)-69)/12);this.tone(f,delay,n.length,n.gain,n.voice==='bass'||n.voice==='flute'?'triangle':'sine',undefined,true);if(n.voice==='bell')this.tone(f*2,delay,n.length*.4,n.gain*.18,'sine',undefined,true);}if(s.kick)this.tone(110,delay,.15,.095,'sine',48,true);if(s.snare)this.percussion(delay,false);if(s.hat)this.percussion(delay,true);if(s.accent)this.percussion(delay,false,true);this.nextNote+=MUSIC_STEP_SECONDS;}}
+ while(this.nextNote<now+.22){const delay=this.nextNote-now,s=scoreStep(this.note++,action);for(const n of s.notes){const f=440*2**((n.midi+(g.desert?2:0)-69)/12);this.tone(f,delay,n.length,n.gain,n.voice==='bass'||n.voice==='flute'?'triangle':'sine',undefined,true);if(n.voice==='bell')this.tone(f*2,delay,n.length*.4,n.gain*.18,'sine',undefined,true);}if(s.kick)this.tone(110,delay,.15,.095,'sine',48,true);if(s.snare)this.percussion(delay,false);if(s.hat)this.percussion(delay,true);if(s.accent)this.percussion(delay,false,true);if(g.magic.wind>.1&&g.mode==='playing')this.tone(g.desert?98:87,delay,.21,.067,'triangle',49,true);
+ this.nextNote+=MUSIC_STEP_SECONDS*(g.magic.wind>.1?.88:1);}}
  if(!this.enabled||!active||g.mode!=='playing')return;
  if(!g.inCave&&now>this.nextBird){this.nextBird=now+6+Math.random()*8;this.tone(1600,0,.16,.025,'sine',2300);this.tone(2100,.24,.2,.02,'sine',1400);}
  if(!g.inCave&&now>this.nextWing){this.nextWing=now+2.8;this.tone(85,0,.35,.012,'triangle',55);this.tone(95,.45,.35,.01,'triangle',60);}}

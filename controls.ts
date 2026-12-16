@@ -22,7 +22,9 @@ export function blendPad(input:Input,pad:Gamepad,previous:number){
 // Keep the original <=50 ms simulation step, including touch taps that are consumed once.
 export function stepGame(game:Game,delta:number,input:Input){
  if(!Number.isFinite(delta)||delta<=0)return;
- const elapsed=Math.min(delta,.15);
+ const pause=game.mode==='playing'?Math.min(delta,game.magic.slow):0;
+ game.magic.slow-=pause;
+ const elapsed=Math.min(delta-pause*(game.calm?0:.58),.15);
  const steps=Math.ceil(elapsed/.05);
  for(let i=0;i<steps;i++)game.update(elapsed/steps,input);
 }

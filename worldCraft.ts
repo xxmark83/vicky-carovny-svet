@@ -1,6 +1,6 @@
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
 import {validFinish,paintCells,MusicTrail,musical,noteCode,type PaintMode} from './paint';
-import {RAINBOW} from './building';
+import {RAINBOW,MARBLE,DOOR} from './building';
 import type {Game} from './game';
 import {design,stroke,plans,type Plan,type Tool} from './plans';
 import {BUILD_KINDS,firstOre,isGem,WINDOW,FENCE,PLANTER,firstGem,canRotatePiece,cellKey,inBuildLot,LANTERN_KIND,STAIR_KIND,type BuildCell} from './building';
@@ -113,7 +113,7 @@ export class Field {
  private surface(p:Vec,column:BuildCell[]){
   const floor=baseY(this.area,column[0]);
   const first=column[0];
-  if(first.y>floor+1)return undefined;
+  if(first.kind===DOOR||first.y>floor+1)return undefined;
 
   // A continuous column topped with stairs is never an invisible wall.
   // Stop at the first gap, leaving the overhead roof intact.
@@ -176,7 +176,7 @@ export class WorldCraft {
   this.fields={forest:read('forest'),desert:read('desert'),cave:read('cave')};
  }
  field(g:Game){return this.fields[areaOf(g)];}
- unlocked(g:Game,kind:number){if(kind===RAINBOW)return g.build.rainbow||craftAreas.some(a=>this.fields[a].rainbow);if(isGem(kind))return this.fields[craftAreas[kind-firstGem]].mined;
+ unlocked(g:Game,kind:number){if(kind>=MARBLE)return g.build.unlocked(kind);if(kind===RAINBOW)return g.build.rainbow||craftAreas.some(a=>this.fields[a].rainbow);if(isGem(kind))return this.fields[craftAreas[kind-firstGem]].mined;
   if(kind>=firstOre)return this.fields[craftAreas[kind-firstOre]]?.chips===mineSteps;
   return g.build.unlocked(kind);}
  begin(g:Game){
@@ -257,6 +257,7 @@ export class WorldCraft {
   if(prize){f.rainbow=true;g.build.rainbow=true;g.build.revision++;}
   this.flash={...p,kind:prize?RAINBOW:g.inCave?2:0,at:performance.now(),remove:!fill,dig:true,fill,prize};
   this.hover=null;this.notice=digMessage(delta.depth,fill,prize);
+  if(!fill&&delta.depth===digLevels)g.book.find(g,p);
   this.record(g);g.soundQueue.emit(fill?'construct':'dig',delta.depth);
   if(prize)g.soundQueue.emit('treasure');
   return true;

@@ -1,0 +1,98 @@
+.app .quick-magic,.app .magic-open,.app .magic-panel button{cursor:pointer;pointer-events:auto;font:inherit;font-weight:850;display:flex;align-items:center;justify-content:center;touch-action:manipulation;gap:4px;padding:0;border:1px solid #fff3c42b;color:#fff4d7;border-radius:15px;background:#544484;line-height:1.12}
+.app .quick-magic,.app .magic-open{border:2px solid #ffeab0;box-shadow:inset 0 -4px 0 #3619655e,0 3px 0 #331b57,0 6px 12px #27153459;background:linear-gradient(145deg,#956cea,#5633ae);font-size:13px}
+.app .quick-magic{position:absolute;bottom:calc(100% + 13px);right:94px;width:62px;height:63px;flex-direction:column;border-radius:22px;gap:1px;padding-bottom:4px}
+.app .quick-magic svg{width:32px;height:32px}
+.app.right-stick .quick-magic{left:94px;right:auto}
+.app .magic-open{position:absolute;z-index:5;left:max(12px,env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));min-width:88px;height:46px;padding:0 10px 3px;font-size:15px;gap:6px}
+.app .magic-open svg{color:#ffdc70;width:21px}
+.app .magic-open.reward,.app .quick-magic.urgent{background:linear-gradient(145deg,#ff7187,#af2357);border-color:#fff1b6}
+.app .magic-panel{pointer-events:auto;padding:0;background:#29214c;color:#fff7d9;margin:auto;width:min(560px,96vw);max-width:96vw;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:2px solid #ffe098;border-radius:26px;box-shadow:0 14px 45px #120929a6;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.magic-panel::backdrop{background:#0f112c9e}
+.app .magic-sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px;background:radial-gradient(ellipse at 12% 0%,#6e509a 0,transparent 58%),linear-gradient(135deg,#402c69,#231e4b)}
+.app .magic-panel button:focus-visible,.app .magic-open:focus-visible,.app .quick-magic:focus-visible{outline:3px solid #fffcb8;outline-offset:1px}
+.app .magic-panel button:active,.quick-magic:active,.magic-open:active{transform:translateY(2px)}
+.app .magic-panel button:disabled{opacity:.5}
+.app .magic-head,.app .toy-choice,.app .magic-tabs,.app .inlays{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.app .magic-head strong{font-size:23px;letter-spacing:-.6px}
+.app .magic-head button,.app .toy-choice button{width:44px;height:44px;border-radius:50%;background:#ffffff18}
+.app .magic-tabs button,.app .inlays button{flex:1;min-height:44px;min-width:0;font-size:14px;gap:5px}
+.app .magic-tabs button svg,.app .inlays button svg{width:18px;height:18px}
+.app .magic-panel button[aria-pressed=true],.app .magic-panel button.make-live{background:linear-gradient(#fff2a1,#ffbc48);color:#54254a;box-shadow:inset 0 -3px #de8139;border-color:#fff4cf}
+.app .magic-panel button.make-live{min-height:50px;width:100%;font-size:17px;gap:8px;font-weight:950}
+.app .toy-editor{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}
+.app .toy-board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;aspect-ratio:1;border:1px solid #fff3d042;box-sizing:border-box;padding:8px;border-radius:16px;background:radial-gradient(ellipse,#7854a2,#151638);touch-action:manipulation}
+.app .toy-board button{border-radius:4px;box-shadow:inset 0 -3px #22111c4d,inset 0 3px #ffffff57,0 2px #15092277;min-width:0;min-height:0}
+.app .toy-board button.blank{background:#fffafa0d;border-color:#ffffff12;box-shadow:none}
+.app .toy-board button.heart-cell{box-shadow:0 0 16px #f8548d;position:relative}
+.app .heart-cell svg{position:absolute;width:74%;height:74%}
+.app .toy-settings,.app .discovery{display:grid;gap:9px;min-width:0;text-align:center}
+.app .toy-settings b{font-size:19px}
+.app .toy-settings b small{display:block;color:#ffdf8d;font-size:12px;margin-top:3px}
+.app .magic-sheet p,.app .magic-sheet small{font-size:13px;line-height:1.25;color:#efe4ff;text-align:center;margin:0}
+.app .magic-panel .inks{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.app .magic-panel .inks button{border-radius:50%;aspect-ratio:1;min-width:0;width:100%;position:relative;border:2px solid #ffffff94;box-shadow:inset 0 -3px #1e0e3855}
+.app .inks svg{position:absolute;width:78%;height:78%;color:white;filter:drop-shadow(0 1px 2px #30113e)}
+.app .magic-panel .inks button[aria-pressed=true]{border:2px solid white;box-shadow:0 0 0 2px #ffdf71,inset 0 -3px #491b5855}
+.app .inlays button{font-size:13px;min-height:39px}
+.app .inlays button:last-child{flex:.75}
+.app .magic-panel button.let-rest{background:none;border:none;min-height:34px;font-size:13px;color:#ffdfac}
+.app .magic-grid,.app .gems-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.app .magic-grid button,.app .gems-grid button{flex-direction:column;padding:12px 3px;gap:6px;background:linear-gradient(155deg,#6854a2,#443574);border:1px solid #ffffff38;box-shadow:inset 0 -3px #1a144c55;font-size:15px}
+.app .magic-grid button svg{width:51px;height:51px;filter:drop-shadow(0 3px 4px #25163455)}
+.app .magic-grid button span{font-size:35px}
+.app .magic-grid small{font-size:12px}
+.app .gems-grid i{width:38px;height:38px;clip-path:polygon(25% 0,75% 0,100% 32%,50% 100%,0 32%);box-shadow:inset 9px 10px #ffffff66,inset -9px -10px #16082e55}
+.app .gems-grid button{font-size:13px}
+@media(max-width:500px){
+ .app .quick-magic{right:86px;bottom:119px;width:55px;height:51px;font-size:12px}
+ .app.right-stick .quick-magic{left:86px;right:auto}
+ .app .quick-magic svg{height:25px;width:25px}
+ .app .magic-sheet{gap:9px;padding:11px}
+ .app .toy-editor{grid-template-columns:1fr;gap:6px}
+ .app .toy-board{width:min(100%,36dvh);justify-self:center}
+ .app .magic-tabs button{font-size:12px;flex-direction:column;gap:2px;min-height:48px}
+ .app .toy-settings{gap:6px}
+ .app .magic-grid button{font-size:13px}
+ .app .magic-grid button svg{width:40px;height:40px}
+ .app .magic-open{top:calc(62px + env(safe-area-inset-top));font-size:13px;min-width:76px;padding:0 7px 2px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .app .quick-magic{right:83px;bottom:89px;width:59px;height:60px;font-size:12px}
+ .app.right-stick .quick-magic{left:83px;right:auto}
+ .app .magic-sheet{gap:7px;padding:8px 12px}
+ .app .magic-head{display:none}
+ .app .magic-panel .magic-tabs{padding-right:44px}
+ .app .magic-panel .magic-head{display:block;position:absolute;top:8px;right:9px}
+ .app .magic-head strong{display:none}
+ .app .magic-head button{width:39px;height:39px}
+ .app .magic-panel .magic-tabs button{min-height:39px;font-size:13px}
+ .app .magic-open{top:60px;min-width:72px;height:42px;font-size:13px}
+ .app .toy-board{max-width:100%;width:min(100%,100dvh - 84px);justify-self:center}
+ .app .toy-settings{gap:4px}
+ .app .toy-settings p{font-size:12px}
+ .app .toy-settings .toy-choice button,.app .inlays button{min-height:34px;height:34px}
+ .app .toy-settings button.make-live{min-height:42px}
+ .app .magic-grid button{padding:5px 3px;font-size:14px}
+ .app .magic-grid button svg{width:36px;height:36px}
+ .app .magic-panel button.let-rest{min-height:26px}
+ .app .magic-grid button span{font-size:25px}
+}
+.app:has(.kit-shade) .magic-open,.app:has(.kit-confirm) .magic-open,.app:has(.plan-create) .magic-open{display:none}
+
+.app.mode-building .magic-open{z-index:21;top:max(86px,calc(env(safe-area-inset-top) + 77px))}
+@media(max-width:600px) and (orientation:portrait){
+ .app.mode-building .builder-header>div{visibility:hidden}
+ .app.mode-building .magic-open{top:calc(16px + env(safe-area-inset-top))}
+ .app.mode-playing .wolf-song,.app.mode-playing .interact:not(.pet-icon){bottom:calc(max(18px,env(safe-area-inset-bottom)) + 183px)}
+}
+@media(max-height:500px) and (orientation:landscape){.app.mode-building .magic-open{top:66px}}
+
+.gem-cave{position:relative;overflow:hidden;border:2px solid #af88ff66;border-radius:16px}
+.gem-cave svg{display:block;width:100%}
+.gem-cave .baby{position:absolute;left:58.3%;bottom:27%;width:18%;filter:drop-shadow(0 0 6px #ffcb7077)}
+.gem-cave .opened{transform:translateY(-13px)}
+.gem-cave:not(.still) .opened{transition:transform .36s ease-out}
+.gem-cave:not(.still) .hatch{transform-box:fill-box;transform-origin:center bottom;animation:egg-rock 2s infinite}
+.gem-cave:not(.still) .baby{animation:hatch-pop .45s ease-out}
+@keyframes egg-rock{0%,30%,100%{rotate:0deg}10%{rotate:10deg}20%{rotate:-10deg}}
+@keyframes hatch-pop{from{transform:translateY(25%) scale(.44)}65%{transform:translateY(-8%) scale(1.09)}to{transform:none}}

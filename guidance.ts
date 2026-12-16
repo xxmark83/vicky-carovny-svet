@@ -24,6 +24,7 @@ export function hintFor(g:Game,target:Vec&{label:string}){
  return g.inCave?'Vlk ti ukáže cestu jeskyní.':'Pojď za vlkem. Zvířátko potřebuje pomoc.';
 }
 export function updateGuidance(g:Game,dt:number){
+ if(g.freePlay){g.guide.until=0;if(g.guide.path.length)g.guide.path=[];return;}
  const s=g.guide,progress=`${g.gems.size}:${g.shrines.size}:${g.defeated}:${g.secretFound}`;if(s.progress&&s.progress!==progress){s.until=0;s.path=[];s.idle=0;s.wander=0;}s.progress=progress;s.cooldown=Math.max(0,s.cooldown-dt);
  const target=guideTarget(g),key=`${target.label}:${Math.round(target.x/3)}:${Math.round(target.z/3)}`,d=distance(g.player,target);
  if(s.key!==key){s.key=key;s.best=d;s.wander=0;s.until=0;s.path=[];}

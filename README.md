@@ -1,4 +1,16 @@
-# Vikoušek a kouzelný svět · Beta 1.7 (3.45.0)
+# Vikoušek a kouzelný svět · Final Edition 2.0 (4.0.0)
+
+## Kouzelná dílna
+
+V dobrodružství klepni na **Stavět → Kouzla**. Vyber si dráčka, obra, robůtka, pejska nebo skřítka. Přidej kostky, vyber barvu a klepni na **Vložit srdce a oživit**. Vždy tě doprovází jeden pomocník. Všechny tvoje návrhy se ukládají do tohoto prohlížeče.
+
+V záložce **Kouzla** vyber most, hradbu, trampolínu, věž, ledovou cestu nebo duhový tunel. Nové kouzlo stejného druhu nahradí předchozí. Kouzla jsou dočasná, vlastní stavby z kostek zůstanou. U strážce se rychlé tlačítko mění podle situace. Při bouři zůstaň u hradby. Krystal nad hlavou sebereš skokem na trampolíně. Štít můžeš dál zrušit také u kořenů.
+
+**Krumpáčem** kopni třikrát do stejného volného políčka. Pro další nález si vyber nové místo. V záložce **Poklady** se po dvou nálezech otevře tajná komnata s truhlou. Po čtyřech můžeš vylíhnout dráčka. Klepnutím na krystal zjistíš, co umí.
+
+V lese otevři **Domov**. Postav si domek, výběh, sad, kašnu, jezírko a síň slávy. Stiskni **Projít se po louce** a dojdi ke dveřím. Po vítězství v obou světech můžeš zvolit **Prozkoumávat dál** a pokračovat ve stavění.
+
+Tři rychlé zásahy vyšlou barevnou vlnu. Pro klidnější hraní lze omezit pohybové efekty. Dílna, nalezené krystaly a uložený příběh mají samostatné záznamy v místním úložišti. Starší stavby a příběhy se načítají beze změny formátu.
 
 ## Barevná dílna a hudební kostky
 
