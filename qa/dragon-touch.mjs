@@ -82,7 +82,7 @@ try{
  await snap('rada');
  await dragStick(false);
  await tap('[aria-label="Pauza"]');
- await wait("!!document.querySelector('.swap-stick')");
+ await wait("!!document.querySelector('.family-pause .gear')");
  // Resize while the renderer is holding a paused frame, then resume.
  await frame(4);
  await size(844,390);
@@ -91,9 +91,14 @@ try{
  await size(390,844);
  await wait("document.querySelector('canvas').height>document.querySelector('canvas').width");
  await snap('pauza');
+ await tap('.family-pause .gear');
+ await wait("!!document.querySelector('dialog[open] .fold-family')");
+ await tap('dialog[open] .fold-family');
+ await wait("!!document.querySelector('.swap-stick')");
  await run("document.querySelector('.swap-stick').scrollIntoView({block:'center'})");
  await frame(2);await tap('.swap-stick');
  await wait("localStorage.getItem('vicky-stick')==='right'");
+ await run("document.querySelector('dialog[open] .safe-done').click()");
  await run("document.querySelector('.modal .primary').scrollIntoView({block:'center'})");
  await frame(2);await tap('.modal .primary');
  await wait("!!document.querySelector('.mode-playing.right-stick')");

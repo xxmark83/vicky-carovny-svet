@@ -64,11 +64,15 @@ try{
  await touch('touchEnd',[]);
  await run("document.querySelector('button[aria-label=Pauza]').click()");
  await wait("!!document.querySelector('.mode-paused')");
- assert.equal(await run("document.querySelector('.play-options select').options.length"),5);
- await run("const difficulty=document.querySelector('.play-options option[value=story]').closest('select');difficulty.value='story';difficulty.dispatchEvent(new Event('change',{bubbles:true}))");
+ await run("document.querySelector('.family-pause .gear').click()");
+ await wait("!!document.querySelector('dialog[open] .difficulty-choices')");
+ assert.equal(await run("document.querySelectorAll('dialog[open] .quality-choices button').length"),3);
+ await run("document.querySelector('.difficulty-choices button').click()");
  await wait("localStorage.getItem('vicky-difficulty')==='story'");
  await snap('pause');
  if(process.env.CHECK_CAST){
+  await run("document.querySelector('dialog[open] .fold-family').click()");
+  await wait("!!document.querySelector('.family-extra')");
   const cast=button('Postavy');
   assert.equal(await run(cast+".getAttribute('aria-pressed')"),'true');
   await run(cast+'.click()');
@@ -77,6 +81,7 @@ try{
   await wait("localStorage.getItem('vicky-cast')==='story'");
   console.log('Storybook → classic → storybook');
  }
+ await run("document.querySelector('dialog[open] .safe-done').click()");
  await run(button('Hlavní menu')+'.click()');
  await wait("!!document.querySelector('.mode-menu')");
  assert.equal(await run("!!document.querySelector('.intro .meadow-menu')"),false);

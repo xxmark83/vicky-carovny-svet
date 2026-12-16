@@ -1,4 +1,10 @@
-# Vikoušek a kouzelný svět · Final Edition 2.0 (4.0.0)
+# Vikoušek a kouzelný svět · Rodinná edice 2.1 (4.1.0)
+
+Zvol hrdinu a svět, pak klepni na **Hrát** nebo **Pokračovat**. V nastavení vyber **Samo**, **Plynule** nebo **Nádherně**. V podrobnostech jsou i všechny ruční volby grafiky. Obtížnost **Pohádka** dává více času na reakci.
+
+Když nevíš kudy dál, klepni v pauze na **Ukaž cestu**. Vlk ti poradí a při chůzi ukáže cestu světýlky. Po dokončení obou světů získá zlatou korunku.
+
+Zkus získat tři stavitelské odznaky. Vysaď tři rostliny, postav z pěti hudebních kostek melodii nebo postav věž vysokou šest kostek. Odznaky se ukládají do tohoto prohlížeče a po přestavbě ti zůstanou. Výzvy můžeš splnit i po otevření truhly.
 
 ## Kouzelná dílna
 

@@ -35,7 +35,7 @@ export function TrailCompass({game,low,calm}:{game:Game;low:boolean;calm:boolean
  useFrame(()=>{
   const mark=ref.current!;
   mark.visible=false;
-  if(game.mode!=='playing'||game.flying||game.landing||game.chimes.shot||game.dragon.shot)return;
+  if(game.freePlay||game.mode!=='playing'||game.flying||game.landing||game.chimes.shot||game.dragon.shot)return;
   // The collision-safe paw trail takes precedence over a direct bearing.
   if(!game.inCave&&game.guide.until>game.elapsed&&game.guide.path.length)return;
   const bell=game.chimes.target(game);

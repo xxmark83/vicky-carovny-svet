@@ -1,3 +1,4 @@
+import {Journey} from './journey';
 import {MagicBook,MagicRun} from './magicBook';
 import {musical,noteCode,finishColor} from './paint';
 import {WorldCraft} from './worldCraft';
@@ -129,6 +130,7 @@ export type Saved = {version:1;freePlay?:true;butterflies?:number;dragon?:number
 const desertLayout={path:DESERT_PATH,gems:DESERT_GEMS,shrines:DESERT_SHRINES,chest:DESERT_CHEST,homes:DESERT_HOMES,heals:DESERT_HEALS,roots:DESERT_ROOTS,rings:DESERT_RINGS,scenes:DESERT_SCENES,stories:DESERT_STORIES,zones:DESERT_ZONES,obstacles:DESERT_OBSTACLES};
 const forestLayout={path:PATH,gems:GEMS,shrines:SHRINES,chest:CHEST,homes:ENEMY_HOMES,heals:HEALS,roots:ROOTS,rings:FLIGHT_RINGS,scenes:SCENES,stories:SHRINE_STORIES,zones:['Světlušková mýtina','Háje starých dubů','Stříbrný potok','Šeptající les','Zahrada pokladů'],obstacles:OBSTACLES};
 export class Game {
+ journey=new Journey();
  book=new MagicBook();
  magic=new MagicRun();
  freePlay=false;calm=false;
@@ -306,7 +308,7 @@ export class Game {
   return;
  }
  const jump=input.jump||this.jumpBuffer>0;
- input.attackTap=false;input.jumpTap=false;input.magicTap=false;this.elapsed+=dt;this.boardGlow=Math.max(0,this.boardGlow-dt);this.heroGestureTime=Math.max(0,this.heroGestureTime-dt);if(!this.heroGestureTime)this.heroGesture='none';this.heroReactionTime=Math.max(0,this.heroReactionTime-dt);if(!this.heroReactionTime)this.heroReaction='calm';this.enemies.forEach(e=>e.freed=Math.max(0,e.freed-dt));this.petTime=Math.max(0,this.petTime-dt);this.landingTime=Math.max(0,this.landingTime-dt);this.attackCooldown=Math.max(0,this.attackCooldown-dt);this.attackTime=Math.max(0,this.attackTime-dt);this.magicCooldown=Math.max(0,this.magicCooldown-dt);this.invulnerable=Math.max(0,this.invulnerable-dt);this.wolfCooldown=Math.max(0,this.wolfCooldown-dt);this.hurtFlash=Math.max(0,this.hurtFlash-dt);this.wolfMoodTime=Math.max(0,this.wolfMoodTime-dt);this.zoneBanner=Math.max(0,this.zoneBanner-dt);const zone=this.desert?(this.player.z>-55?0:this.player.z>-110?1:this.player.z>-180?2:this.player.z>-250?3:4):zoneIndex(this.player.z);this.currentZone=zone;if(!this.inCave&&!this.zoneSeen.has(zone)){this.zoneSeen.add(zone);this.zoneBanner=4.5;}if(this.wolfMoodTime===0)this.wolfMood=this.enemies.some(e=>e.hp>0&&distance(e,this.player)<7)?'alert':'follow';
+ input.attackTap=false;input.jumpTap=false;input.magicTap=false;this.elapsed+=dt;this.journey.remaining=Math.max(0,this.journey.remaining-dt);this.boardGlow=Math.max(0,this.boardGlow-dt);this.heroGestureTime=Math.max(0,this.heroGestureTime-dt);if(!this.heroGestureTime)this.heroGesture='none';this.heroReactionTime=Math.max(0,this.heroReactionTime-dt);if(!this.heroReactionTime)this.heroReaction='calm';this.enemies.forEach(e=>e.freed=Math.max(0,e.freed-dt));this.petTime=Math.max(0,this.petTime-dt);this.landingTime=Math.max(0,this.landingTime-dt);this.attackCooldown=Math.max(0,this.attackCooldown-dt);this.attackTime=Math.max(0,this.attackTime-dt);this.magicCooldown=Math.max(0,this.magicCooldown-dt);this.invulnerable=Math.max(0,this.invulnerable-dt);this.wolfCooldown=Math.max(0,this.wolfCooldown-dt);this.hurtFlash=Math.max(0,this.hurtFlash-dt);this.wolfMoodTime=Math.max(0,this.wolfMoodTime-dt);this.zoneBanner=Math.max(0,this.zoneBanner-dt);const zone=this.desert?(this.player.z>-55?0:this.player.z>-110?1:this.player.z>-180?2:this.player.z>-250?3:4):zoneIndex(this.player.z);this.currentZone=zone;if(!this.inCave&&!this.zoneSeen.has(zone)){this.zoneSeen.add(zone);this.zoneBanner=4.5;}if(this.wolfMoodTime===0)this.wolfMood=this.enemies.some(e=>e.hp>0&&distance(e,this.player)<7)?'alert':'follow';
  this.cameraYaw+=(input.turn||0)*dt*1.6*this.cameraSensitivity;this.cameraPitch=.48;
  let dx=input.x,dz=steering?-1:input.z;const len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}if(len<.12){dx=0;dz=0;}const c=Math.cos(this.cameraYaw),sn=Math.sin(this.cameraYaw),rx=dx*c+dz*sn,rz=dz*c-dx*sn;
  const speed=this.flying?FLIGHT_SPEED:WALK_SPEED*this.magic.speed(this),easing=1-Math.exp(-dt*18);this.velocity.x+=((this.landing?0:rx*speed)-this.velocity.x)*easing;this.velocity.z+=((this.landing?0:rz*speed)-this.velocity.z)*easing;this.walking=Math.hypot(this.velocity.x,this.velocity.z)>.12;

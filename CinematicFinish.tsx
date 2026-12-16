@@ -130,7 +130,9 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   if(warming.current==='busy')return;
   // Continue polling inputs, including the gamepad resume button.
   const canvas=renderer.domElement;
-  if(reuseFrame(game.mode==='paused'||game.inDialog,view,canvas.width,canvas.height))return;
+  // The dialog covers the menu. Draw once after a quality change or resize.
+  const covered=game.mode==='menu'&&document.querySelector('dialog[open]')!==null;
+  if(reuseFrame(covered||game.mode==='paused'||game.inDialog,view,canvas.width,canvas.height))return;
   renderer.info.reset();
   if(chain){
    chain.mist?.update(game,camera,dt);

@@ -1067,3 +1067,34 @@ test('repeated casting cannot raise a bridge or carry wall protection away',()=>
  for(let i=0;i<4;i++){assert.ok(g.magic.cast(g,'bridge'));assert.equal(g.standing(g.player),height);}
  assert.ok(g.magic.cast(g,'wall'));assert.ok(g.magic.protection(g));g.player.x+=10;assert.ok(!g.magic.protection(g));
 });
+
+import {askWolf,countProjects,Journey,nextStep} from './journey.ts';
+test('wolf help gives a route and a single spoken hint, respecting free exploration and reduced motion',()=>{
+ const g=quietGame();g.calm=true;const yaw=g.cameraYaw;const spoken=g.voiceHintId;
+ assert.equal(askWolf(g),true);assert.ok(g.guide.path.length);assert.equal(g.cameraYaw,yaw);
+ assert.equal(g.voiceHintId,spoken+1);assert.ok(g.guide.until>g.elapsed);
+ g.freePlay=true;assert.equal(askWolf(g),false);assert.match(nextStep(g),/postavíme/);
+});
+test('wolf suggests a landing in flight and never traces a walking route through the sky',()=>{
+ const g=quietGame();g.flying=true;
+ assert.equal(askWolf(g),true);assert.match(g.voiceHint,/Přistaň/);assert.deepEqual(g.guide.path,[]);
+ g.mode='paused';assert.equal(askWolf(g),false);
+});
+test('tower challenge counts only consecutive blocks within one world',()=>{
+ const cells=Array.from({length:6},(_,y)=>({x:2,y,z:2,kind:1,finish:24}));
+ assert.deepEqual(countProjects([cells]),[0,5,6]);
+ assert.deepEqual(countProjects([cells.slice(0,3),cells.slice(3)]),[0,5,3]);
+ assert.equal(countProjects([cells.filter(c=>c.y!==2)])[2],3);
+});
+test('badges survive undo and a fresh visit, and are not awarded twice',()=>{
+ let value:string|null=null;
+ const store={getItem:()=>value,setItem:(_key:string,v:string|null)=>{value=v;return true;}};
+ const g=quietGame(),journey=new Journey(store);
+ journey.inspect(g);assert.equal(journey.earned,0);
+ assert.ok(g.build.stamp([0,1,2].map(x=>({x:x+2,y:0,z:2,kind:4}))));
+ journey.inspect(g);assert.equal(journey.earned,1);assert.equal(journey.fresh,0);
+ g.build.undo();journey.inspect(g);assert.equal(journey.counts[0],0);assert.equal(journey.earned,1);
+ const resumed=new Journey(store);assert.equal(resumed.earned,1);
+ g.build.redo();resumed.inspect(g);assert.equal(resumed.fresh,-1);
+ value='99999';assert.equal(new Journey(store).earned,0);
+});

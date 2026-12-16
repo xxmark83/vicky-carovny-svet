@@ -21,6 +21,7 @@ import {groundPose} from './groundPose';
 import {blink,footArc,legAngles} from './characterMotion';
 import {wolfBody,wolfEar,wolfEye,wolfHead,wolfUpperLeg,wolfLowerLeg,wolfPaw,wolfTail} from './wolfMesh';
 const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
+import {WolfCrown} from './WishLights';
 export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
  const star=useRef<THREE.Mesh>(null),starShape=useMemo(()=>marker(2),[]);
@@ -214,6 +215,7 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   }
  });
  return <group ref={root}>
+  {game.build.starUnlocked&&game.build.sunUnlocked&&<WolfCrown game={game}/>}
   <mesh visible={hero||game.mode==='intro'} position={[0,.025,0]} rotation={[-Math.PI/2,0,0]} scale={[.7,1,1]}>
    <circleGeometry args={[.9,16]}/><meshBasicMaterial color="#19372a" transparent opacity={.17} depthWrite={false}/>
   </mesh>

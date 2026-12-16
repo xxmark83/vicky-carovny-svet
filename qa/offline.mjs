@@ -44,8 +44,8 @@ try{
  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
- assert.match(await run('document.title'),/Final Edition 2\.0/);
- assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/Final Edition 2\.0/);
+ assert.match(await run('document.title'),/Rodinná edice 2\.1/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/Rodinná edice 2\.1/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');
