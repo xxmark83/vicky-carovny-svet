@@ -44,11 +44,12 @@ try{
  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
- assert.match(await run('document.title'),/Beta 1\.5/);
- assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/Beta 1\.5/);
+ assert.match(await run('document.title'),/Beta 1\.6/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/Beta 1\.6/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');
+  await click('.more-open');
   await click('.offline-open');
   await shot('menu');
   await click('.offline-save');
@@ -61,7 +62,7 @@ try{
   const keys=await run("(async()=>{const name=(await caches.keys()).find(n=>n.startsWith('vikousek-game-'));return (await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname)})()");
   assert.deepEqual(keys.sort(),inventory.sort());
   console.log('Downloaded and checked',keys.length,'files.');
-  await run("(async()=>{const cache=await caches.open((await caches.keys()).find(n=>n.startsWith('vikousek-game-')));await cache.delete('/voices/duck1.mp3');document.querySelector('dialog').close()})()");
+  await run("(async()=>{const cache=await caches.open((await caches.keys()).find(n=>n.startsWith('vikousek-game-')));await cache.delete('/voices/duck1.mp3');document.querySelector('.offline-panel').close()})()");
   await click('.offline-open');
   await wait("document.querySelector('.pack-status')?.textContent.includes('chybí')");
   await click('.offline-save');

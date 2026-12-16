@@ -1,5 +1,7 @@
 # Vikoušek · Forest development log
 
+**Beta 1.6** · Jednoduchá nabídka, stavění u meče, zeď tahem, květná brána a altánek. [Jak stavět](README.md)
+
 **Beta 1.5** · Zlaté tlačidlo Stavět, ukážka prvého ťuknutia, krumpáč, tri vrstvy terénu, zasypanie a dúhová odmena. [Ako stavať](README.md)
 
 **Beta 1.4** · Stavanie ťahom, štyri predlohy, ťažba, priehľadné steny a úspornejšie vykresľovanie. [Ovládanie a pravidlá](README.md)

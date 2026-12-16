@@ -2,7 +2,7 @@ import {ToyPick,DepthMeter} from './BuildIcons';
 import {fillHelp,pickHelp} from './earth';
 import {RAINBOW} from './building';
 import {useState} from 'react';
-import {Focus,Check,ChevronLeft,ChevronRight,Shovel,RotateCw,Undo2,Redo2,Gem,Mountain,ZoomIn,ZoomOut,Boxes,Layers,Minus,Plus,X,Box,MoveHorizontal,Grid3X3} from 'lucide-react';
+import {BrickWall,Flower2,Focus,Check,ChevronLeft,ChevronRight,Shovel,RotateCw,Undo2,Redo2,Gem,Mountain,ZoomIn,ZoomOut,Boxes,Layers,Minus,Plus,X,Box,MoveHorizontal,Grid3X3} from 'lucide-react';
 import {canRotatePiece,firstOre,isGem} from './building';
 import {areaOf,crystalOf,oreOf,heightLimit,limit,mineSteps,pieces} from './worldCraft';
 import {plans,type Plan} from './plans';
@@ -45,8 +45,9 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
     <div className="kit-heading"><span>Moje dílna</span><button aria-label="Zavřít dílnu" onClick={()=>setOpen(false)}><X/></button></div>
     <div className="kit-plans">{(Object.keys(plans) as Plan[]).filter(p=>!game.inCave||p==='garden'||p==='shelter').map(p=>
      <button key={p} aria-label={plans[p].name} onClick={change(()=>choosePlan(p))}><span>{plans[p].icon}</span>{plans[p].name}</button>)}</div>
-    <div className="kit-strokes">{(['block','line','floor'] as const).map((tool,i)=>
-     <button key={tool} aria-pressed={c.tool===tool&&!c.erase&&!c.fill} onClick={change(()=>{c.resetTool(tool);c.notice=i?'Táhni prstem po políčkách.':'Klepni na políčko.';setOpen(false);})}>{[<Box/>,<MoveHorizontal/>,<Grid3X3/>][i]}{['Kostka','Řada','Plocha'][i]}</button>)}</div>
+    <div className="kit-strokes">{(['block','line','floor','wall'] as const).map((tool,i)=>
+     <button key={tool} aria-pressed={c.tool===tool&&!c.erase&&!c.fill} onClick={change(()=>{c.resetTool(tool);c.notice=tool==='wall'?'Táhni prstem a postav zeď vysokou tři kostky.':i?'Táhni prstem po políčkách.':'Klepni na políčko.';setOpen(false);})}>{[<Box/>,<MoveHorizontal/>,<Grid3X3/>,<BrickWall/>][i]}{['Kostka','Řada','Plocha','Zeď'][i]}</button>)}</div>
+    {area==='forest'&&<button className="kit-meadow" onClick={()=>{if(game.enterBuild())refresh();}}><Flower2/> Tvořivá louka</button>}
     <div className="kit-layer"><Layers/><span>{c.cut?'Vrstva '+c.cut:'Všechny vrstvy'}</span>
      <button aria-label="Nižší vrstva" onClick={()=>layer(c.cut?c.cut-1:1)}><Minus/></button>
      <button aria-label="Vyšší vrstva" onClick={()=>layer(c.cut+1)} disabled={c.cut===max}><Plus/></button>
@@ -71,7 +72,7 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
      {swatches.slice(3).map(swatch)}
     </div>
     <div className="kit-tools">
-     {c.tool!=='block'&&<button aria-label="Po jedné kostce" aria-pressed onClick={change(cancel)}>{c.tool==='line'?<MoveHorizontal/>:<Grid3X3/>}<small>{c.tool==='line'?'Řada':'Plocha'}</small></button>}
+     {c.tool!=='block'&&<button aria-label="Po jedné kostce" aria-pressed onClick={change(cancel)}>{c.tool==='line'?<MoveHorizontal/>:c.tool==='wall'?<BrickWall/>:<Grid3X3/>}<small>{c.tool==='line'?'Řada':c.tool==='wall'?'Zeď':'Plocha'}</small></button>}
      {rotate&&<button aria-label="Otočit díl" onClick={change(()=>c.rotate(game))}><RotateCw/><small>Otočit</small></button>}
      <button className="pick-button" aria-label="Krumpáč" aria-keyshortcuts="K" aria-pressed={c.erase} onClick={change(pick)}><ToyPick/><small>Kopat</small></button>
      {(holes||c.fill)&&<button className="fill-button" aria-pressed={c.fill} onClick={change(fill)}><Shovel/><small>Zasypat</small></button>}

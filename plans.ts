@@ -1,10 +1,11 @@
 import {canRotatePiece,cellKey,ROOF_KIND,LANTERN_KIND,WINDOW,FENCE,BEAM,PLANTER,type BuildCell} from './building';
 
-export type Tool='block'|'line'|'floor'|'plan';
-export type Plan='cottage'|'tower'|'garden'|'shelter';
+export type Tool='block'|'line'|'floor'|'wall'|'plan';
+export type Plan='cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion';
 export const plans:Record<Plan,{name:string;icon:string}>={
  cottage:{name:'Chaloupka',icon:'🏡'},tower:{name:'Rozhledna',icon:'🏰'},
- garden:{name:'Zahrádka',icon:'🌷'},shelter:{name:'Vlčí pelíšek',icon:'🐾'}
+ garden:{name:'Zahrádka',icon:'🌷'},shelter:{name:'Vlčí pelíšek',icon:'🐾'},
+ gate:{name:'Květná brána',icon:'🌸'},pavilion:{name:'Altánek',icon:'🏮'}
 };
 // The footprint is relative to the centre. Leave a two-block entry and
 // enough clear headroom for the hero and the companion.
@@ -35,6 +36,26 @@ export function design(id:Plan,origin:BuildCell,turn:number){
  }else if(id==='garden'){
   for(let x=-1;x<=1;x++){add(x,0,-1,FENCE);if(x)add(x,0,0,PLANTER);if(x)add(x,0,1,FENCE,1);}
   add(-1,1,-1,LANTERN_KIND);add(1,1,-1,LANTERN_KIND);
+ }else if(id==='gate'){
+  for(const x of [-2,2]){
+   add(x,0,0,2);add(x,1,0,BEAM);add(x,2,0,BEAM);
+   add(x,0,1,PLANTER);add(x,4,0,LANTERN_KIND);
+   add(x/2,2,0,4);
+  }
+  for(let x=-2;x<=2;x++)add(x,3,0,4);
+  for(let x=-1;x<=1;x++)add(x,4,0,3);
+  add(0,5,0,4);
+ }else if(id==='pavilion'){
+  for(const x of [-2,2])for(const z of [-1,1]){
+   add(x,0,z,2);add(x,1,z,BEAM);add(x,2,z,BEAM);
+  }
+  for(const x of [-2,2])add(x,0,0,FENCE,1);
+  for(let x=-2;x<=2;x++){
+   for(const z of [-1,1])add(x,3,z,ROOF_KIND,z===1?0:2);
+   add(x,3,0,1);add(x,4,0,3);
+  }
+  add(0,2,0,LANTERN_KIND);
+  for(const x of [-1,1])add(x,0,-1,PLANTER);
  }else{
   for(const x of [-1,1])for(let z=-1;z<=1;z++){
    add(x,0,z,1);add(x,1,z,z===0?WINDOW:BEAM,1);add(x,2,z,ROOF_KIND,x<0?3:1);
@@ -54,6 +75,6 @@ export function stroke(a:BuildCell,b:BuildCell,tool:Tool){
  if(nx>18||nz>18)return [];
  const result:BuildCell[]=[];
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)
-  result.push({...a,x:a.x+i*Math.sign(dx),z:a.z+j*Math.sign(dz)});
+  for(let h=0;h<(tool==='wall'?3:1);h++)result.push({...a,x:a.x+i*Math.sign(dx),z:a.z+j*Math.sign(dz),y:a.y+h});
  return result;
 }

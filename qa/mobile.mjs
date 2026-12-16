@@ -79,10 +79,20 @@ try{
  }
  await run(button('Hlavní menu')+'.click()');
  await wait("!!document.querySelector('.mode-menu')");
- await run(button('Stavět na louce')+'.click()');
+ assert.equal(await run("!!document.querySelector('.intro .meadow-menu')"),false);
+ await run("document.querySelector('.primary.start').click()");
+ await wait("!!document.querySelector('.actions .craft-open')");
+ await run("document.querySelector('.actions .craft-open').click()");
+ await wait("!!document.querySelector('.kit-main')");
+ await run("document.querySelector('.kit-main').click()");
+ await run(button('Tvořivá louka')+'.click()');
  await wait("!!document.querySelector('.builder-hud')");
  console.log('Meadow reached');
  await run("document.querySelector('.builder-header button').click()");
+ await wait("!!document.querySelector('.tools button')");
+ await run("document.querySelector('.tools button').click()");
+ await wait("!!document.querySelector('.mode-paused')");
+ await run(button('Hlavní menu')+'.click()');
  await wait("!!document.querySelector('.mode-menu')");
  await run(button('Zlatá poušť')+'.click()');
  await wait("!!document.querySelector('.level-desert .primary.start:not(:disabled)')");

@@ -1,0 +1,87 @@
+/* A single play decision, with secondary actions in a native modal. */
+.app .intro .character-picker{margin-block:clamp(18px,4dvh,40px) clamp(12px,1.8dvh,20px)}
+.app .character-picker>span{display:flex;text-transform:none;font-size:clamp(15px,2dvh,19px);letter-spacing:.015em;margin-bottom:14px}
+.app .character-picker>div{gap:clamp(7px,1vw,12px)}
+.app .character-picker button{flex-direction:column;gap:4px;padding:8px 2px 10px;border-radius:22px;font-size:clamp(14px,1.8dvh,18px)}
+.app .character-picker button>svg:first-child{width:clamp(46px,8.5dvh,80px);filter:drop-shadow(0 3px 3px #20171535)}
+.app .character-picker button>svg:last-child{width:23px;height:23px;top:-6px;right:-3px}
+.app .level-picker button{justify-content:center;min-height:clamp(52px,7dvh,66px);font-size:clamp(13px,1.85dvh,17px);padding-inline:4px;gap:6px}
+.app .level-picker button svg{flex-shrink:0}
+.intro .more-open{align-self:center;gap:7px;min-width:108px;font-size:16px;margin-top:8px;color:#fff4d7}
+.intro .more-open svg{border-radius:50%;border:1.5px solid currentColor;width:23px;height:23px;padding:1px}
+.intro .more-menu{margin:auto;padding:0;width:min(350px,92vw);max-height:92dvh;border:2px solid #ffdc8a;border-radius:26px;color:#fff6d5;background:linear-gradient(155deg,#205849,#0b302e);box-shadow:0 12px 40px #0e1e2880;overflow:auto;touch-action:pan-y}
+.intro .more-menu::backdrop{background:#031b22bf}
+.more-menu>div{display:grid;gap:8px;padding:12px 16px 16px}
+.more-menu header{display:flex;align-items:center;justify-content:space-between;font-size:21px;padding-left:9px}
+.intro .more-menu>div>button{width:100%;justify-content:flex-start;background:#ffffff10;border:1px solid #fff4bf3d;border-radius:15px;min-height:48px;padding-inline:16px;font-size:16px;gap:14px;color:#fff7db}
+.more-menu>div>button svg{width:22px;height:22px;color:#ffd782}
+.more-menu>div>button b{margin-left:auto;color:#ffdc8c}
+.more-menu .eyebrow{margin-top:5px}
+@media (aspect-ratio < 9/10){
+ .app .intro{background:linear-gradient(rgb(var(--shade)/.84),transparent 20dvh,transparent 37dvh,rgb(var(--shade)/.84) 56dvh,rgb(var(--shade)) 76dvh)}
+ .app .intro .character-picker{margin-top:max(24dvh,78px)}
+ .app .intro .level-picker button{font-size:clamp(12px,3.8vw,17px)}
+}
+@media (max-height:700px){
+ .app .intro .character-picker{margin-block:14px 12px}
+ .app .character-picker>span{margin-bottom:9px;font-size:14px}
+ .app .character-picker button>svg:first-child{width:44px}
+ .app .character-picker button{padding-block:5px;font-size:13px}
+ .app .intro .more-open{margin-top:2px}
+ .app .intro .level-picker button{min-height:45px}
+}
+@media (max-height:530px) and (orientation:landscape){
+ .app .intro-content{padding-block:max(8px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom))}
+ .app .intro .character-picker{margin-block:12px 10px}
+ .app .character-picker>span{display:none}
+ .app .character-picker button{flex-direction:row;padding:3px 1px;gap:2px;font-size:clamp(11px,1.6vw,14px);border-radius:17px}
+ .app .character-picker button>svg:first-child{width:clamp(26px,4vw,36px)}
+ .app .character-picker button>svg:last-child{width:17px;height:17px;top:-6px}
+ .app .level-picker button{font-size:13px}
+ .app .intro .start{margin-top:12px;margin-bottom:4px;min-height:49px}
+ .app .intro .more-open{font-size:14px}
+}
+@media (max-height:350px) and (orientation:landscape){
+ .app .intro .brand{width:165px}
+ .app .intro .level-picker button{font-size:12px}
+ .app .intro .brand-sub{font-size:15px}
+}
+/* Put the build action in the thumb cluster. The pause button stays on its own. */
+.child-hud .actions{position:relative}
+.app .child-hud .actions .craft-open{
+ position:absolute;bottom:calc(100% + 11px);right:3px;width:82px;height:78px;
+ pointer-events:auto;touch-action:manipulation;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:1px;padding:2px 2px 5px;border:2px solid #fff4bf;
+ color:#472512;font-size:15px;line-height:1;font-weight:900;border-radius:25px;
+ background:linear-gradient(160deg,#fff9bd,#ffda56 56%,#ffab40);
+ box-shadow:inset 0 2px 0 #ffffde,inset 0 -3px 0 #d88435,0 3px 0 #844425,0 5px 13px #32211055;
+}
+.child-hud .actions .craft-open .toy-blocks{width:47px;height:42px}
+.app .actions .craft-open:active{transform:translateY(3px) scale(.96)}
+@media (min-width:501px){
+ .app.right-stick .child-hud .actions .craft-open{left:2px;right:auto}
+}
+@media (max-width:500px){
+ .app .child-hud .actions .craft-open{width:76px;height:71px;bottom:88px;right:0;font-size:14px}
+ .child-hud .actions .craft-open .toy-blocks{width:43px;height:39px}
+}
+@media (max-height:500px) and (orientation:landscape){
+ .app .child-hud .actions .craft-open{width:74px;height:68px;right:0;font-size:14px}
+ .child-hud .actions .craft-open .toy-blocks{width:42px;height:37px}
+}
+@media (max-width:500px){
+ .app .wolf-song,.app.mode-playing .interact:not(.pet-icon){bottom:calc(max(18px,env(safe-area-inset-bottom)) + 171px)}
+ .app.right-stick .child-hud .actions{grid-template-columns:78px 56px}
+ .app.right-stick .child-hud .actions .attack{grid-column:1}
+ .app.right-stick .child-hud .actions .jump,.app.right-stick .child-hud .actions .flight-switch{grid-column:2}
+ .app.right-stick .child-hud .actions .craft-open{left:0;right:auto}
+}
+
+.child-hud .actions .action.attack small{bottom:auto;color:#563519;text-shadow:none}
+@media (max-height:500px) and (orientation:landscape){
+ .app .wolf-song{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 67px)}
+}
+@media (min-width:501px) and (max-width:660px){
+ .app .wolf-song{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 77px)}
+ .app.mode-playing .interact:not(.pet-icon){bottom:calc(max(22px,env(safe-area-inset-bottom)) + 80px)}
+}

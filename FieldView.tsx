@@ -3,6 +3,7 @@ import {useFrame,type ThreeEvent} from '@react-three/fiber';
 import * as T from 'three';
 import type {Game} from './game';
 import {boxGeometry} from './Voxel';
+import {blockLight} from './blockLight';
 import {WorkshopMagic} from './WorkshopMagic';
 import {WorkshopPreview} from './WorkshopPreview';
 import {canRotatePiece,isGem,firstOre,LANTERN_KIND,type BuildCell} from './building';
@@ -16,7 +17,7 @@ type Brush={move:(e:Hit,c?:BuildCell,grid?:boolean)=>void;down:(e:Hit,c?:BuildCe
 const turnAngle=Math.PI/2;
 const offset=new T.Object3D();
 const ground=(a:Area,p:BuildCell)=>surfacePlane({inCave:a==='cave',desert:a==='desert'},p,false);
-function Batch({kind,cells,area,brush,grid=false,empty=false}:{kind:number;cells:BuildCell[];area:Area;brush?:Brush;grid?:boolean;empty?:boolean}){
+function Batch({kind,cells,area,brush,light,grid=false,empty=false}:{kind:number;light?:ReturnType<typeof blockLight>;cells:BuildCell[];area:Area;brush?:Brush;grid?:boolean;empty?:boolean}){
  const ref=useRef<T.InstancedMesh>(null);
  const shape=meadowPieceGeometry[kind],crystal=isGem(kind);
  const material=useMemo(()=>{
@@ -47,9 +48,11 @@ function Batch({kind,cells,area,brush,grid=false,empty=false}:{kind:number;cells
     offset.position.y-=extension*.5;offset.scale.y+=extension;
    }
    offset.updateMatrix();mesh.setMatrixAt(i,offset.matrix);
+   if(light)mesh.setColorAt(i,light(c));
   });
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.count=cells.length;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
- },[cells,grid,area,crystal,shape]);
+ },[cells,grid,area,crystal,shape,light]);
  return <instancedMesh ref={ref} args={[shape??boxGeometry,material,2**Math.ceil(Math.log2(Math.max(8,cells.length)))]} castShadow={!grid} receiveShadow={!grid}
   onPointerDown={brush?e=>brush.down(e,cells[e.instanceId!],grid):undefined} onPointerMove={brush?e=>brush.move(e,cells[e.instanceId!],grid):undefined}
   onPointerUp={brush?e=>brush.up(e,cells[e.instanceId!],grid):undefined}
@@ -120,6 +123,7 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
  const inside=!active&&!!field.column(game.player)?.some(b=>b.y>=baseY(area,b)+2)&&!game.flying;
  const viewAngle=inside?Math.round(game.cameraYaw*6)/6:angle;
  const across=active||inside?px:0,along=active||inside?pz:0;
+ const light=useMemo(()=>blockLight(field.cells),[field.cells]);
  const groups=useMemo(()=>{
   const byKind=new Map<number,BuildCell[]>(),glass:BuildCell[]=[];
   const sin=Math.sin(viewAngle),cos=Math.cos(viewAngle);
@@ -177,7 +181,7 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
   down(e,cell,onGrid){
    e.stopPropagation();
    if(start.current&&start.current.id!==e.pointerId)return;
-   const first=cell&&(c.tool==='line'||c.tool==='floor')?target(e,cell,onGrid):undefined;
+   const first=cell&&(c.tool==='line'||c.tool==='floor'||c.tool==='wall')?target(e,cell,onGrid):undefined;
    start.current={x:e.clientX,y:e.clientY,id:e.pointerId,yaw:c.yaw,first};
    if(first)c.trace(game,first,first);
   },
@@ -211,7 +215,7 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
  return <>
   {holes.length>0&&<Batch cells={holes} area={area} kind={0} brush={brush} grid empty/>}
   {grid.length>0&&<Batch cells={grid} area={area} kind={0} brush={brush} grid/>}
-  {groups.visible.map(([kind,cells])=><Batch key={kind} cells={cells} kind={kind} area={area} brush={brush}/>)}
+  {groups.visible.map(([kind,cells])=><Batch key={kind} light={light} cells={cells} kind={kind} area={area} brush={brush}/>)}
   {groups.visible.map(([kind,cells])=>kind===LANTERN_KIND&&<LampLight key="lamp" cells={cells}/>)}
   {!!groups.glass.length&&<WorkshopPreview cells={groups.glass} glass valid/>}
   {active&&!!c.preview.length&&<WorkshopPreview cells={c.preview} valid={c.validPreview}/>}

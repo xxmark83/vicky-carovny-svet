@@ -1,8 +1,8 @@
-# Vikoušek a kouzelný svět · Beta 1.5 (3.43.0)
+# Vikoušek a kouzelný svět · Beta 1.6 (3.44.0)
 
 ## První kostka a krumpáč
 
-V hlavní nabídce stiskni **Stavět na louce**. V dobrodružství zvol zlaté **Stavět** vpravo nahoře. Na prázdné ploše ti ručička ukáže jedno volné políčko. Vyber materiál a ťukni na něj.
+Vyber postavu a svět a stiskni **Hrát**. Kamarády, návod, film a stažení najdeš pod **Další**. V dobrodružství zvol na zemi zlaté **Stavět** dole nad mečem. Na své starší stavby se dostaneš i přes **Dílna → Tvořivá louka** v Kouzelném lese. Na prázdné ploše ti ručička ukáže jedno volné políčko. Vyber materiál a ťukni na něj.
 
 - **Kopat** nebo klávesa **K** zapne krumpáč. Ťuknutím na svoji kostku ji rozbiješ. Na prázdném políčku vykopeš jednu vrstvu. Tři políčka u nápovědy ukazují hloubku.
 - Třikrát kopni na stejném místě. Za první takovou jámu získáš **Duhu** pro obě dobrodružství i louku. Odměna ti zůstane i po zasypání nebo vrácení úpravy.
@@ -11,9 +11,9 @@ V hlavní nabídce stiskni **Stavět na louce**. V dobrodružství zvol zlaté *
 
 ## Dílna a stavění tahem
 
-Vyber **Řadu** a táhni prstem po zemi. **Podlahu** vytvoříš tahem z rohu do rohu. Na louce stejným tlačítkem přepneš zpátky na jedinou kostku. Celou úpravu lze vrátit i obnovit jedním krokem.
+**Zeď** vytvoří jedním tahem tři vrstvy kostek. Vyber **Řadu** a táhni prstem po zemi. **Podlahu** vytvoříš tahem z rohu do rohu. Na louce stejným tlačítkem přepneš zpátky na jedinou kostku. Celou úpravu lze vrátit i obnovit jedním krokem.
 
-V **Dílně** najdeš chaloupku, rozhlednu, zahrádku a vlčí pelíšek. Na louce jsou přímo v nabídce. Klepnutím umísti náhled na volné místo, otoč ho a vyber **Postavit**. V jeskyni se pod strop vejdou dvě menší předlohy. Stavbu můžeš rozebrat, přidat okna, ploty, trámy a truhlíky. V dobrodružství lze při stavění skrýt horní vrstvy a vidět skrz stěny před postavou.
+V **Dílně** najdeš chaloupku, rozhlednu, zahrádku, vlčí pelíšek, květnou bránu a altánek. Na louce jsou přímo v nabídce. Klepnutím umísti náhled na volné místo, otoč ho a vyber **Postavit**. V jeskyni se pod strop vejdou dvě menší předlohy. Stavbu můžeš rozebrat, přidat okna, ploty, trámy a truhlíky. V dobrodružství lze při stavění skrýt horní vrstvy a vidět skrz stěny před postavou.
 
 Třikrát klepni na novou žílu a získáš jadeit v lese, mozaiku v poušti nebo hvězdné sklo v jeskyni. Odemčené díly zůstávají dostupné i na louce. Při stavění se přepočítají stíny po změně stavby nebo výhledu. Pohyb kurzoru sám o sobě nový průchod pro stíny nepotřebuje.
 
@@ -21,7 +21,7 @@ Třikrát klepni na novou žílu a získáš jadeit v lese, mozaiku v poušti ne
 
 V nabídce jsou Vikoušek, slepice a Marek. Výběr se pamatuje v prohlížeči a všichni tři sdílejí postup. Marek má vlastní účes, portrét, oblečení, české oslovení a lidskou animaci chůze. Nahrané příběhové hlasy jsou společné.
 
-Na zemi zvol **Stavět** vedle pauzy nebo stiskni **B**. Hra se zastaví a ukáže volná políčka. Vyber díl a klepni na zem, horní nebo boční stěnu. Na mobilu posouvej paletu do stran. Šipky otáčejí kameru, lupy mění vzdálenost. **R** otáčí schody a střechy. Krumpáč vrátí díl i části bez opory, **Z** vrátí poslední úpravu. Zvol Hotovo nebo stiskni **Esc**. Na původní louce se dál otevře dílna s předlohou domečku.
+Na zemi zvol **Stavět** nad mečem nebo stiskni **B**. Hra se zastaví a ukáže volná políčka. Vyber díl a klepni na zem, horní nebo boční stěnu. Na mobilu posouvej paletu do stran. Šipky otáčejí kameru, lupy mění vzdálenost. **R** otáčí schody a střechy. Krumpáč vrátí díl i části bez opory, **Z** vrátí poslední úpravu. Zvol Hotovo nebo stiskni **Esc**. Na původní louce se dál otevře dílna s předlohou domečku.
 
 - Smaragd roste vpravo u lesní brány, jantar vlevo na začátku pouště a ametyst vlevo u vstupu do jeskyně. U krystalu otevři stavění a klepni na něj nebo na Krystal. Každý trvale zpřístupní jeden materiál ve všech třech oblastech i na louce. Zvířátka i poklady dál přinášejí další díly.
 - Ze dřeva můžeš položit chodník, z kamenů postavit věž, lucernou označit cestu. Jednu vrstvu postava překročí, vysoké stěny ji zastaví. Na mapě označují zlaté kostky skupiny staveb. Značka jeskyně je u vodopádu.

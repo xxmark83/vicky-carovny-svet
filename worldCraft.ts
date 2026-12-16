@@ -321,7 +321,7 @@ export class WorldCraft {
  trace(g:Game,a:BuildCell,b:BuildCell){
   const area=areaOf(g),onGround=a.y===baseY(area,a);
   this.preview=stroke(a,b,this.tool);
-  if(onGround)for(const c of this.preview)c.y=baseY(area,c);
+  if(onGround)for(const c of this.preview)c.y+=baseY(area,c)-a.y;
   this.validPreview=this.fits(g,this.preview);
   this.notice=this.validPreview?'Počet dílů: '+this.preview.length:'Zkus to na volném místě.';
  }

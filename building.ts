@@ -62,7 +62,7 @@ export class CreativeBuild {
  // The next present is shown as a wrapped teaser so the child always sees one reachable goal.
  nextGift(){const g=FRIEND_GIFTS.find(g=>this.friends.size<g.friends);return g?{kind:g.kind,missing:g.friends-this.friends.size}:null;}
  lockedNotice(kind:number){if(kind===RAINBOW)return 'Vykopej tři vrstvy na jednom místě.';if(kind>=firstOre&&kind<BUILD_KINDS.length)return 'Vzácný kámen najdeš '+orePieces[kind-firstOre].place+'.';if(isGem(kind))return 'Krystal najdeš '+crystals[kind-firstGem].place+'.';const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?'Hvězdnou kostku najdeš v Auriho pokladu.':kind===SUN_KIND?'Sluneční kostku najdeš v pokladu Zlaté pouště.':gift?`Tuhle kostku ti přinese kamarád. Osvoboď ještě ${gift.friends-this.friends.size}.`:'';}pan={x:0,z:0};inspiration=false;selected=0;turn=0;erase=false;hover:BuildCell|null=null;yaw=0;zoom=1;revision=0;storageError=false;notice='Vyber kostku a klepni na louku.';history:Snapshot[]=[];future:Snapshot[]=[];
- brush:'block'|'line'|'floor'='block';origin:BuildCell|null=null;
+ brush:'block'|'line'|'floor'|'wall'='block';origin:BuildCell|null=null;
  planCenter:BuildCell={x:9,y:0,z:9,kind:0};
  preview:BuildCell[]=[];plan:import('./plans').Plan|null=null;
  canStamp(cells:BuildCell[]){

@@ -731,7 +731,7 @@ import {design,plans,stroke,type Plan} from './plans.ts';
 import {oreOf,heightLimit,reach} from './worldCraft.ts';
 import {cellKey as key14} from './building.ts';
 
-test('all four plans snap, rotate, keep an open entrance and undo as a single edit',()=>{
+test('all plans snap, rotate, keep an open entrance and undo as a single edit',()=>{
  const center={x:8,y:0,z:8,kind:1};
  for(const plan of Object.keys(plans) as Plan[])for(let turn=0;turn<4;turn++){
   const b=new CreativeBuild(),parts=design(plan,center,turn);
@@ -875,4 +875,31 @@ test('building cues distinguish timber, stone, rainbow and the first treasure',(
  assert.notDeepEqual(samples(1),samples(2));assert.notDeepEqual(samples(2),samples(RAINBOW));
  assert.ok(soundLayers({kind:'treasure'}).length>=6);
  assert.notDeepEqual(soundLayers({kind:'dig',animal:1}),soundLayers({kind:'dig',animal:3}));
+});
+
+test('three-high walls follow one axis, stay atomic, and obey layer and support checks',()=>{
+ const g=new Game();g.startAdventure();const c=g.craft;c.begin(g);const a={x:0,z:9,y:0,kind:1};
+ c.resetTool('wall');c.trace(g,a,{...a,x:1,z:6});
+ assert.equal(c.preview.length,12);assert.ok(c.preview.every(p=>p.x===0));
+ assert.ok(c.commit(g));assert.equal(c.field(g).cells.length,12);
+ c.undo(g);assert.equal(c.field(g).cells.length,0);
+ c.resetTool('wall');c.cut=2;c.trace(g,a,{...a,z:6});assert.ok(!c.commit(g));assert.equal(c.field(g).cells.length,0);
+ const b=new CreativeBuild(),parts=stroke({...a,x:3},{...a,x:8},'wall');
+ assert.equal(parts.length,18);assert.ok(b.stamp(parts));b.undo();assert.equal(b.cells.length,0);
+ assert.ok(!b.stamp(stroke({...a,y:10},{...a,y:10},'wall')));
+});
+test('a visit from the forest workshop returns to the saved story position',()=>{
+ const g=new Game();g.startAdventure();const from={...g.player};
+ assert.ok(g.craft.begin(g));assert.ok(g.enterBuild());assert.equal(g.mode,'building');
+ assert.deepEqual(g.save().player,{x:from.x,z:from.z});
+ g.leaveBuild();assert.equal(g.mode,'playing');assert.deepEqual(g.player,from);
+ const d=new Game(undefined,'desert');d.startAdventure();assert.ok(d.craft.begin(d));assert.ok(!d.enterBuild());
+});
+test('the flower gate and pavilion are placeable, walkable and reversible in both worlds',()=>{
+ for(const level of ['forest','desert'] as const)for(const plan of ['gate','pavilion'] as const){
+  const g=new Game(undefined,level);g.startAdventure();const c=g.craft;c.begin(g);
+  c.selectPlan(g,plan);assert.ok(c.validPreview,level+' '+plan);const center=c.anchor!;
+  assert.ok(c.commit(g));assert.ok(g.canMove(center));
+  assert.ok(g.canMove({...center,z:center.z+1}));c.undo(g);assert.equal(c.field(g).cells.length,0);
+ }
 });
