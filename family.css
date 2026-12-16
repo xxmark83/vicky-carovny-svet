@@ -125,3 +125,22 @@
  .app .family-pause .trip-stats{padding-block:5px}
  .app .intro .brand{width:150px}
 }
+/* Fit the complete reward and pause cards on small landscape phones. */
+@media (max-height:430px) and (orientation:landscape){
+ .app{min-height:0}
+ .app .modal-backdrop:has(.family-win,.family-pause){padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+ .app .family-win{grid-template-columns:52px 1fr 1fr;gap:7px;padding:10px;max-height:calc(100dvh - 12px)}
+ .app .family-win .prize-icon{width:48px;height:48px}
+ .app .family-win .prize-icon svg{width:29px;height:29px}
+ .app .family-win :is(h2,.prize-line){grid-column:2/-1}
+ .app .family-win h2{font-size:21px}
+ .app .family-win .prize-line{font-size:13px}
+ .app .family-win .primary,.app .family-win .prize-more,.app .family-win .prize-foot button{
+  min-height:46px;height:auto;padding:6px;font-size:15px
+ }
+ .app .family-win .trip-stats{padding-block:5px}
+ .app .family-win .primary:has(+.prize-more){grid-column:1/3}
+ .app .family-win .prize-more{grid-column:3/4}
+ .app .family-win .prize-foot button{font-size:13px}
+ .app .family-win .prize-foot{gap:7px}
+}
