@@ -3,7 +3,7 @@ import {halo} from './glowTextures';
 import {MeshLambertNodeMaterial} from 'three/webgpu';
 import {abs,attribute,cameraPosition,cos,length,mix,normalize,positionLocal,sin,smoothstep,step,uniform,vec2,vec3,vertexColor} from 'three/tsl';
 import {memo,useEffect,useLayoutEffect,useMemo,useRef} from 'react';
-import {useFrame} from '@react-three/fiber';
+import {useFrame,useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import {bloomGeometry} from './petals';
 import type {Game} from './game';
@@ -14,6 +14,10 @@ import {weatherForWorld,atmosphereForWorld} from './weather';
 // Vertex colour is a mask, not a paint: r = petal (takes the instance colour), g = golden heart, b = shade of green.
 const Cell=memo(function Cell({blooms,geometry,material,meshRef}:{blooms:Bloom[];geometry:THREE.BufferGeometry;material:THREE.Material;meshRef:(m:THREE.InstancedMesh|null)=>void}){
  const ref=useRef<THREE.InstancedMesh>(null);
+ // Three r180 bakes matrix capacity into the shader. Matching capacities
+ // share programs while mesh.count still excludes every unused slot.
+ const native=useThree(state=>state.gl.domElement.dataset.renderer==='WebGPU');
+ const capacity=native?Math.ceil(blooms.length/128)*128:blooms.length;
  const cell=useMemo(()=>{
   const g=new THREE.BufferGeometry(),anchors=new Float32Array(blooms.length*4),colors=new Float32Array(blooms.length*3);
   for(const [name,source] of Object.entries(geometry.attributes)){
@@ -33,8 +37,8 @@ const Cell=memo(function Cell({blooms,geometry,material,meshRef}:{blooms:Bloom[]
   return g;
  },[blooms,geometry]);
  useEffect(()=>()=>cell.dispose(),[cell]);
- useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D();blooms.forEach((b,i)=>{o.position.fromArray(cell.attributes.bloomAnchor.array,i*4);o.rotation.set(0,b.yaw,0);o.scale.set(b.size*1.17,b.size*(b.tall?1.24:.88),b.size*1.17);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();},[blooms,cell]);
- return <instancedMesh ref={m=>{ref.current=m;meshRef(m);}} args={[cell,material,blooms.length]} receiveShadow/>;
+ useLayoutEffect(()=>{const m=ref.current!,o=new THREE.Object3D();blooms.forEach((b,i)=>{o.position.fromArray(cell.attributes.bloomAnchor.array,i*4);o.rotation.set(0,b.yaw,0);o.scale.set(b.size*1.17,b.size*(b.tall?1.24:.88),b.size*1.17);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.count=blooms.length;m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();},[blooms,cell]);
+ return <instancedMesh ref={m=>{ref.current=m;meshRef(m);}} args={[cell,material,capacity]} receiveShadow/>;
 });
 export function Blooms({game,low}:{game:Game;low:boolean}){
  const cells=useMemo(()=>bloomLayout(low),[low]),geometry=useMemo(bloomGeometry,[]),meshes=useRef<(THREE.InstancedMesh|null)[]>([]),sway=useMemo(()=>uniform(0),[]),closeUp=useMemo(()=>uniform(0),[]),heroAt=useMemo(()=>uniform(new THREE.Vector3(0,-999,0)),[]);
@@ -59,7 +63,16 @@ export function Blooms({game,low}:{game:Game;low:boolean}){
  // Blossoms this small vanish in the distance anyway, so far cells are simply not drawn.
  useFrame(({camera},dt)=>{
   closeUp.value=THREE.MathUtils.damp(closeUp.value,game.dragon.shot||game.chimes.shot||game.dragon.playingStones?1:0,9,Math.min(dt,.1));
-  if(game.mode==='playing'&&!game.flying&&!game.landing)heroAt.value.set(game.player.x,game.floor(game.player)+game.player.y,game.player.z);else heroAt.value.y=-999;if(game.mode!=='paused')sway.value+=Math.min(dt,.1)*(1.1+atmosphereForWorld(game).rain*1.2);const reach=low?70:game.flying||game.mode==='intro'?150:105;cells.forEach((c,i)=>{const m=meshes.current[i];if(m)m.visible=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<reach;});});
+  if(game.mode==='playing'&&!game.flying&&!game.landing)heroAt.value.set(game.player.x,game.floor(game.player)+game.player.y,game.player.z);else heroAt.value.y=-999;if(game.mode!=='paused')sway.value+=Math.min(dt,.1)*(1.1+atmosphereForWorld(game).rain*1.2);const reach=low?70:game.mode==='intro'?150:105;
+  cells.forEach((c,i)=>{
+   const m=meshes.current[i];if(!m)return;
+   const b=m.boundingSphere;
+   // At cruising altitude the flowers are subpixel. Keep raised gardens
+   // near the castle and all visible beds during takeoff and landing.
+   m.visible=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<reach&&
+    (!game.flying||!b||camera.position.y-b.center.y<70+b.radius);
+  });
+ });
  return <>{cells.map((c,i)=><Cell key={c.key} blooms={c.blooms} geometry={geometry} material={material} meshRef={m=>{meshes.current[i]=m;}}/>)}</>;
 }
 // A warm halo around each trail lantern: faint by day, generous at dusk and under heavy cloud.

@@ -66,6 +66,8 @@ import {LevelIntro} from './LevelIntro';
 import {PopulationView,voxelGeometry} from './PopulationView';
 import {weatherForWorld,sandForWorld,desertSky} from './weather';
 import {DesertWeather} from './DesertWeather';
+import {ownDevice} from './deviceLifetime';
+import {JewelTrail} from './JewelTrail';
 import {SkyWeather} from './SkyWeather';
 import {Ambience,Critters} from './Ambience';
 import {Rewards} from './Rewards';
@@ -90,11 +92,6 @@ import {ForestDragon} from './Auri';
 // Camera kicks are skipped for players who asked their device for less motion.
 const calm=typeof window!=='undefined'&&!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function Portal({position,active=true}:{position:[number,number,number];active?:boolean}){const r=useRef<THREE.Group>(null);useFrame(({clock})=>{if(r.current)r.current.rotation.z=Math.sin(clock.elapsedTime*.7)*.04;});return <group position={position}><group ref={r}><mesh position={[0,3,0]}><torusGeometry args={[2.3,.3,4,12]}/><meshStandardMaterial color="#9a9d82" roughness={1}/></mesh><mesh position={[0,3,-.12]}><circleGeometry args={[2.02,12]}/><meshBasicMaterial color={active?'#a4f8d6':'#3f6256'} transparent opacity={active?.4:.12} side={THREE.DoubleSide}/></mesh><mesh position={[0,3,0]}><torusGeometry args={[1.95,.045,3,24]}/><meshBasicMaterial color={active?'#d6ffac':'#899e87'}/></mesh></group><Box p={[-1.9,.6,0]} s={[1,1.2,1]} c="#9baf8b"/><Box p={[1.9,.6,0]} s={[1,1.2,1]} c="#9baf8b"/></group>;}
-function Diamond({p,collected,game}:{p:Vec;collected:boolean;game:Game}){const ref=useRef<THREE.Mesh>(null);useFrame(({clock})=>{if(ref.current){ref.current.rotation.y=clock.elapsedTime;
- const robot=game.book.active===2,d=distance(game.player,p);
- const pull=game.flying||game.inCave||game.landing?0:.86*THREE.MathUtils.clamp(1-(d-(robot?7.2:1.65))/(robot?3:1.35),0,1);
- ref.current.position.set((game.player.x-p.x)*pull,1.2+Math.sin(clock.elapsedTime*2+p.z)*.22+(pull?(game.floor(game.player)-game.floor(p))*pull:0),(game.player.z-p.z)*pull);
- ref.current.visible=!collected;}});return <group position={[p.x,game.floor(p),p.z]}><mesh ref={ref} castShadow><octahedronGeometry args={[.62,0]}/><meshStandardMaterial color="#23c9fa" emissive="#0799d6" emissiveIntensity={.65} roughness={.2} metalness={.3}/></mesh>{!collected&&<><mesh rotation={[-Math.PI/2,0,0]} position={[0,.09,0]}><ringGeometry args={[.7,.85,12]}/><meshBasicMaterial color="#51deff" transparent opacity={.45}/></mesh><mesh position={[0,1.2,0]}><icosahedronGeometry args={[1.05,2]}/><meshBasicMaterial color="#6fe0ff" transparent opacity={.1} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/></mesh><mesh position={[0,3.4,0]}><cylinderGeometry args={[.1,.5,5.5,8,1,true]}/><meshBasicMaterial color="#aef0ff" forceSinglePass transparent opacity={.1} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide}/></mesh></>}</group>;}
 function EnemyModel({game,index}:{game:Game;index:number}){
  const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),telegraph=useRef<THREE.Group>(null),fill=useRef<THREE.Mesh>(null),ring=useRef<THREE.Mesh>(null),impact=useRef<THREE.Mesh>(null),bar=useRef<THREE.Mesh>(null),enchanted=useRef<THREE.Group>(null),friendly=useRef<THREE.Group>(null);const e=game.enemies[index];const scale=e.type===2?1.6:1;const plush=index<12&&index%3===1;const blocks=useMemo(()=>game.desert?desertCreature(Math.floor(index/3)%3,creatureBlocks(Math.floor(index/3)%3)):creatureBlocks(Math.floor(index/3)%3),[index,game.level]),happy=useMemo(()=>game.desert?desertCreature(Math.floor(index/3)%3,happyCreatureBlocks(Math.floor(index/3)%3)):happyCreatureBlocks(Math.floor(index/3)%3),[index,game.level]);
  const actor=useParty(game.desert?null:plush?(index===4?'panda':null):e.type===0?'sprig':null);
@@ -181,6 +178,7 @@ function Simulation({game,input}:{game:Game;input:React.RefObject<Input>}){
  },-4);
  return null;
 }
+const lightPalette={c253844:new THREE.Color('#253844'),c3a4580:new THREE.Color('#3a4580'),c608cb1:new THREE.Color('#608cb1'),c847097:new THREE.Color('#847097'),c9cabb8:new THREE.Color('#9cabb8'),cb9c8ff:new THREE.Color('#b9c8ff'),cbcdeff:new THREE.Color('#bcdeff'),cecc994:new THREE.Color('#ecc994'),cffbe73:new THREE.Color('#ffbe73'),cffbf8c:new THREE.Color('#ffbf8c'),cffcd98:new THREE.Color('#ffcd98')};
 const forestSky=new THREE.Color('#aedaff'),moonSky=new THREE.Color('#818dfb');
 const moonKey=new THREE.Color('#90baff'),moonBounce=new THREE.Color('#685d95');
 function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:boolean;low:boolean}){
@@ -266,14 +264,14 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  // Publish the final view once for terrain, foliage and mirror selection.
  camera.updateMatrixWorld();
  // 3.18.0: the desert has its own sunset and night, and a gust of sand warms and thickens the haze.
- const weather=weatherForWorld(game),night=game.inCave?0:skyGradient(weather).night,sand=sandForWorld(game);sky.set(game.desert?desertSky(weather.daylight):weather.sky).lerp(new THREE.Color('#9cabb8'),weather.overcast*(game.desert?.3:.58)).lerp(new THREE.Color('#3a4580'),night*.6).lerp(new THREE.Color('#ecc994'),sand*(game.flying||game.landing?.2:.45));if(scene.background instanceof THREE.Color)scene.background.lerp(game.inCave?new THREE.Color('#253844'):sky,Math.min(1,dt*1.5));if(scene.fog instanceof THREE.Fog)scene.fog.color.lerp(game.inCave?new THREE.Color('#253844'):sky,Math.min(1,dt));
+ const weather=weatherForWorld(game),night=game.inCave?0:skyGradient(weather).night,sand=sandForWorld(game);sky.set(game.desert?desertSky(weather.daylight):weather.sky).lerp(lightPalette.c9cabb8,weather.overcast*(game.desert?.3:.58)).lerp(lightPalette.c3a4580,night*.6).lerp(lightPalette.cecc994,sand*(game.flying||game.landing?.2:.45));if(scene.background instanceof THREE.Color)scene.background.lerp(game.inCave?lightPalette.c253844:sky,Math.min(1,dt*1.5));if(scene.fog instanceof THREE.Fog)scene.fog.color.lerp(game.inCave?lightPalette.c253844:sky,Math.min(1,dt));
  const exposure=game.inCave?1.37:game.desert?1.02+night*.22:1.10+night*.22+weather.overcast*.07;
  gl.toneMappingExposure=THREE.MathUtils.damp(gl.toneMappingExposure,exposure,2,Math.min(dt,.1));
  if(ambient.current)ambient.current.intensity=game.inCave?.33:(game.desert?.15:.21)+weather.overcast*.17;
  if(hemi.current){
-  hemi.current.intensity=(game.inCave?.47:(game.desert?.96:1.38)+weather.daylight*.17)*(1-night*.34);
-  hemi.current.color.set(game.inCave?'#9eeaff':night>.5?'#9096ff':'#b9dcff');
-  hemi.current.groundColor.set(game.desert?'#e59e61':game.inCave?'#967cac':'#b59981');
+  hemi.current.intensity=(game.inCave?.47:(game.desert?1.06:1.48)+weather.daylight*.17)*(1-night*.34);
+  hemi.current.color.set(game.inCave?'#9eeaff':night>.5?'#9096ff':'#c6e4ff');
+  hemi.current.groundColor.set(game.desert?'#e59e61':game.inCave?'#967cac':'#dbaf86');
  }
  if(sun.current){
   // The adventure is frozen while building. Redraw sunlight for geometry
@@ -288,12 +286,12 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
    }
   }
   shadow.autoUpdate=!freeze;
-  sun.current.intensity=(game.inCave?.2:weather.intensity)*(1-night*.32);sun.current.color.set(weather.sun).lerp(new THREE.Color('#ffcd98'),.35).lerp(new THREE.Color('#b9c8ff'),night*.65);const p=game.mode==='intro'?{x:desiredLook.x,z:desiredLook.z}:game.player,h=game.mode==='intro'?game.floor(p):game.floor(game.player);const span=game.flying?70:game.mode==='intro'?65:low?25:29;
+  sun.current.intensity=(game.inCave?.2:weather.intensity)*(1-night*.32);sun.current.color.set(weather.sun).lerp(lightPalette.cffcd98,.35).lerp(lightPalette.cb9c8ff,night*.65);const p=game.mode==='intro'?{x:desiredLook.x,z:desiredLook.z}:game.player,h=game.mode==='intro'?game.floor(p):game.floor(game.player);const span=game.flying?70:game.mode==='intro'?65:low?25:29;
   alignShadow(sun.current,p,h,weather,span,shadowSize);
   if(game.desert){
    sun.current.shadow.radius*=1+night*.49+sand*.7;
    sun.current.shadow.intensity=1-night*.22-sand*.34;
-   sun.current.color.lerp(new THREE.Color('#ffbf8c'),sand*.5);
+   sun.current.color.lerp(lightPalette.cffbf8c,sand*.5);
   }
   if(!game.desert&&!game.inCave){
    const skyLight=lightWeather(game);
@@ -303,17 +301,17 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
    // faces legible, with a deeper indigo fill as the sky changes.
    const clear=skyLight.sunlight*(1-skyLight.rain);
    sun.current.intensity*=(1-.28*skyLight.rain)*(1+.17*clear);
-   sun.current.color.lerp(new THREE.Color('#ffbe73'),clear*.52);
+   sun.current.color.lerp(lightPalette.cffbe73,clear*.52);
    if(hemi.current){
     hemi.current.color.copy(forestSky).lerp(moonSky,night);
-    hemi.current.groundColor.lerp(new THREE.Color('#847097'),clear*.48);
+    hemi.current.groundColor.lerp(lightPalette.c847097,clear*.48);
    }
    if(ambient.current)ambient.current.intensity*=1-clear*.38;
-   sun.current.color.lerp(new THREE.Color('#bcdeff'),skyLight.rain*.73);
+   sun.current.color.lerp(lightPalette.cbcdeff,skyLight.rain*.73);
    // Smoothly hand the key light from the sun to cool moonlight.
    sun.current.color.lerp(moonKey,night*.90);
    if(hemi.current)hemi.current.groundColor.lerp(moonBounce,night);
-   if(hemi.current)hemi.current.groundColor.lerp(new THREE.Color('#608cb1'),skyLight.rain*.7);
+   if(hemi.current)hemi.current.groundColor.lerp(lightPalette.c608cb1,skyLight.rain*.7);
   }else sun.current.shadow.intensity=1;
  }
  },-3);
@@ -331,7 +329,7 @@ const WeatherView=memo(SkyWeather);
 
 function GameScene({game,input,profile,reduced,driver}:{driver?:React.ReactElement;game:Game;input:React.RefObject<Input>;profile:Profile;reduced:boolean}){
  const low=!profiles[profile].detail,mask=useTerrainHoles(game);
- return <SoilContext.Provider value={mask}><Excavations game={game} low={low}/><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/>{driver??<Simulation game={game} input={input}/>}<MagicWorld game={game} calm={reduced}/><WishLights game={game} low={low}/><FieldView game={game} calm={reduced}/><CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><Beacons game={game} points={[[-8,11,-279],[8,11,-279],[0,14,-279]]}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><WeatherView game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><LandscapeView low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><VillageView game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game} calm={reduced}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><WeatherView game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><ArchView game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/><SkyVoyage game={game} low={low} calm={reduced}/>{game.layout.gems.map((p,i)=><Diamond key={i} p={p} collected={game.gems.has(i)} game={game}/>)}{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}{game.layout.heals.map((p,i)=>!game.heals.has(i)&&<group key={i} position={[p.x,game.floor(p)+.3,p.z]}><Box s={[.45,.45,.45]} c="#e69caa"/><Box p={[0,.3,0]} s={[.3,.15,.3]} c="#5c8753"/></group>)}<Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><Vicky game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><BellKeeper game={game} calm={reduced}/></MirrorSource>{!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&<><DragonGarden game={game} low={low} calm={reduced}/><ButterflyGardens game={game} low={low} calm={reduced}/></>}<Effects game={game}/><TrailCompass game={game} low={low} calm={reduced}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></SoilContext.Provider>;}
+ return <SoilContext.Provider value={mask}><Excavations game={game} low={low}/><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/>{driver??<Simulation game={game} input={input}/>}<MagicWorld game={game} calm={reduced}/><WishLights game={game} low={low}/><FieldView game={game} calm={reduced}/><CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><Beacons game={game} points={[[-8,11,-279],[8,11,-279],[0,14,-279]]}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><WeatherView game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><LandscapeView low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><VillageView game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game} calm={reduced}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><WeatherView game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><ArchView game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/><SkyVoyage game={game} low={low} calm={reduced}/><JewelTrail game={game}/>{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}{game.layout.heals.map((p,i)=>!game.heals.has(i)&&<group key={i} position={[p.x,game.floor(p)+.3,p.z]}><Box s={[.45,.45,.45]} c="#e69caa"/><Box p={[0,.3,0]} s={[.3,.15,.3]} c="#5c8753"/></group>)}<Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><Vicky game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><BellKeeper game={game} calm={reduced}/></MirrorSource>{!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&<><DragonGarden game={game} low={low} calm={reduced}/><ButterflyGardens game={game} low={low} calm={reduced}/></>}<Effects game={game}/><TrailCompass game={game} low={low} calm={reduced}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></SoilContext.Provider>;}
 function RendererHealth({onError}:{onError:()=>void}){const {gl}=useThree();useEffect(()=>{const lost=(e:Event)=>{e.preventDefault();onError();};gl.domElement.addEventListener('webglcontextlost',lost);return ()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;}
 const PerformancePanel=lazy(()=>import('./PerformancePanel'));
 let webGPUDeviceFailed=false;
@@ -363,8 +361,10 @@ export default function Scene({game,input,profile,driver,engine='optimized',redu
    data.maxTexture=String(device.limits.maxTextureDimension2D);
    data.timestamp=device.features.has('timestamp-query')?'yes':'no';
    data.storage=String(device.limits.maxStorageBufferBindingSize);
+   const closed=ownDevice(renderer,device);
    const handleLoss=renderer.onDeviceLost.bind(renderer);
    renderer.onDeviceLost=info=>{
+    if(closed())return;
     handleLoss(info);
     if(renderer.domElement.isConnected&&!fallback){
      webGPUDeviceFailed=true;

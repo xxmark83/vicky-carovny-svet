@@ -53,17 +53,50 @@ export function DesertPlants({game,low}:{game:Game;low:boolean}){
  return <>{bands.map((g,i)=><mesh key={i} geometry={g} material={material} castShadow receiveShadow/>)}</>;
 }
 
-// The far wall of the desert: terraced sandstone mesas instead of stacked cubes. Same places, same heights.
-const CLIFF=['#c7866d','#d79576','#b9735f','#e0a585'].map(c=>new THREE.Color(c)),CLIFF_TOP=new THREE.Color('#f1cda2');
+// Wind-cut sandstone. The original boundary and flight ceiling stay fixed.
+// A wide talus skirt, eroded shoulders and overhanging caps share one draw.
+const CLIFF=['#af5951','#cd744e','#a34a45','#e89861','#d17b55'].map(c=>new THREE.Color(c));
+const CLIFF_TOP=new THREE.Color('#ffcd84');
 export type Peak={x:number;z:number;peak:number;width:number};
+function sandstone(m:Peak,n:number,spur:boolean){
+ const seed=n+(spur?82:0),r=random(seed*173+316),angle=n*1.79;
+ const scale=spur?.39+r()*.37:1;
+ const height=m.peak*(spur?.24+r()*.51:1);
+ const cap=.23+r()*.26,shoulder=.48+r()*.21;
+ const rings=[[0,.72],[.14,.59],[.28,.49],[.31,.45],[shoulder-.06,.43],
+  [shoulder,.41],[shoulder+.026,cap*.91],[.81,cap*.85],[.88,cap*.74],
+  [.9,cap*.93],[.96,cap*.91],[1,cap*.68]];
+ const g=new THREE.CylinderGeometry(1,1,1,13,rings.length-1);
+ const p=g.getAttribute('position'),lean=(r()-.5)*8,shift=spur?m.width*.48:0;
+ const edgeX=Math.abs(m.x)>92&&n<40;
+ for(let i=0;i<p.count;i++){
+  const row=Math.round((p.getY(i)+.5)*(rings.length-1)),[h,width]=rings[row];
+  const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x);
+  const ribs=1+.14*Math.sin(3*a+angle)+.091*Math.sin(5*a+seed+h*.97)+.04*Math.sin(a*7+n);
+  const radius=m.width*width*ribs*scale;
+  const vertical=h*height+(Math.sin(a*2+n)*.85+Math.cos(a*4+angle)*.42)*h;
+  const wide=1.36+(n%4)*.117;
+  let px=x*radius*(edgeX?1:wide),pz=z*radius*(edgeX?wide:1);
+  if(edgeX)pz+=lean*h+shift;else px+=lean*h+shift;
+  // No rock may cross into the playable rectangle.
+  if(edgeX)px=Math.sign(m.x)*Math.max(-14,px*Math.sign(m.x));
+  else pz=Math.sign(m.z)*Math.max(-14,pz*Math.sign(m.z));
+  p.setXYZ(i,px,vertical,pz);
+ }
+ place(g,m.x,-1,m.z);
+ const out=facet(g,(x,y,z,c)=>{
+  const t=(y+1)/height,wave=Math.sin(x*.11+z*.18)*1.3+Math.sin(z*.31)*.72;
+  const rock=CLIFF[Math.abs(Math.floor((y+wave)/6.7+seed))%CLIFF.length];
+  c.copy(rock).lerp(CLIFF_TOP,t>.965?.91:t>.893?.43:t<.19?.32:0)
+   .offsetHSL(0,0,(wobble(x,y,z,seed)-.5)*.064);
+ });
+ g.dispose();
+ return out;
+}
 export function Mesas({peaks}:{peaks:Peak[]}){
- const geometry=useMemo(()=>merged(peaks.map((m,n)=>{const g=new THREE.CylinderGeometry(1,1,1,10,8),p=g.getAttribute('position');
-  for(let i=0;i<p.count;i++){const t=p.getY(i)+.5,x=p.getX(i),z=p.getZ(i),round=Math.hypot(x,z);if(round<.01){p.setY(i,t*m.peak);continue;}
-   // Ledges every quarter of the height, each a little rougher than the last.
-   const a=Math.round(Math.atan2(z,x)*10/(Math.PI*2)),level=Math.round(t*8),step=.6*Math.floor(t*4)/4+.4*t,radius=m.width*.48*(1-.62*step)*(.9+wobble(a,level,n,n*5.1)*.2);p.setXYZ(i,x/round*radius,t*m.peak,z/round*radius);}
-  place(g,m.x,-1,m.z,0,n*1.7,0);return facet(g,(_x,py,_z,c)=>{const t=py/m.peak;c.copy(t>.84?CLIFF_TOP:CLIFF[Math.abs(Math.floor(py/7.5+n))%CLIFF.length]).offsetHSL(0,0,(wobble(_x,py,_z,n)-.5)*.045);});})),[peaks]);
+ const geometry=useMemo(()=>merged(peaks.flatMap((m,n)=>n%3?[sandstone(m,n,false),sandstone(m,n,true)]:[sandstone(m,n,false)])),[peaks]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
- return <mesh geometry={geometry} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={1}/></mesh>;
+ return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={1}/></mesh>;
 }
 
 // Palms: a leaning ringed trunk and a crown of arched fronds that sways in the wind.

@@ -113,9 +113,24 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
     mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(v>=1?'#fffbd6':dyed));continue;
    }
    const k=i%7,a=i*2.3999,age=Math.max(0,(t-.017*k)/(1-.017*k));
+   if(f.remove&&!big&&i%4!==0){
+    // Splinters tumble end over end. Rock chips have one short rebound.
+    const timber=f.kind===1&&!f.dig,stone=(f.kind===2||f.kind===7)&&!f.dig;
+    const u=Math.min(1,age/.66),bounce=Math.max(0,(age-.66)/.34);
+    const arc=4*u*(1-u)*(.34+k*.093)+4*bounce*(1-bounce)*(stone?.23:.065);
+    const r=(.14+u*(.65+k*.086)+bounce*.17)*(f.dig?.8:1);
+    const scale=(.078+i%5*.021)*Math.min(1,age*16,(1-age)*4);
+    obj.position.set(x+Math.cos(a)*r,y+arc-u*(f.dig?.04:.49),z+Math.sin(a)*r);
+    obj.rotation.set(a+u*7,age*9,a+u*(timber?12:6));
+    obj.scale.set(scale*(timber?2.36:1),scale*(timber?.44:.88),scale*(timber?.48:.93));
+    obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);
+    mesh.setColorAt(i,color.set(f.dig?'#9b5836':BUILD_KINDS[f.kind].color).multiplyScalar(.69+k*.14));
+    continue;
+   }
    const radius=(.12+age*(1.15+k*.134))*(big?1.85:.82);
    const arc=4*age*(1-age)*(big?1.5+k*.33:.63+k*.127);
-   obj.position.set(x+Math.cos(a)*radius,y+arc+(big?.65*age:0),z+Math.sin(a)*radius);
+   const turn=big&&i%2===0?a+age*3.1:a;
+   obj.position.set(x+Math.cos(turn)*radius,y+arc+(big?.65*age:0),z+Math.sin(turn)*radius);
    const scale=(1-age*age)*(.08+.022*(i%4))*(big?1.32:1);
    obj.scale.set(scale,scale*(i%3===0?1.7:1),scale*(big?.47:1));obj.rotation.set(a+age*8,age*9,a-age*6);obj.updateMatrix();
    mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(dyed?i%3?dyed:'#fffac7':big||f.kind===25?rainbow[k]:i%3===1?'#fff5b0':i%3===2?'#ffb325':f.dig?'#9b5736':BUILD_KINDS[f.kind].color));

@@ -1,4 +1,6 @@
-# Vikoušek a kouzelný svět · Magic Edition 2.2 · BETA FINAL (4.2.0)
+# Vikoušek a kouzelný svět · BETA 7.0 · MAGIC ULTRA (7.0.0)
+
+**Magic Ultra** přináší jemnější světlo, nové povrchy staveb, upravené hory a vodu i úspornější vykreslování při letu. [Změny, výsledky měření a postup testování](MAGIC_ULTRA.md).
 
 Během načítání se zobrazí pohled na les vytvořený z herních modelů. Na výšku a na šířku má vlastní kompozici. Po načtení scény můžeš hned hrát. Nové modely Marka, zámku a hnízda jsou součástí webové i přenosné verze.
 

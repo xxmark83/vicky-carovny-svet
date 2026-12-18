@@ -138,8 +138,8 @@ function createBatch(){
   };
   const height=Math.max(0,game.player.y);
   if(!game.flying&&!game.landing&&height<2)
-   quad(corners(game.player,game.player.yaw,1.14,1.04,scratch),tiles.shade,shade,.39/(1+height*2));
-  quad(corners(game.wolf,game.wolf.yaw,1.16,1.86,scratch),tiles.shade,shade,.38);
+   quad(corners(game.player,game.player.yaw,1.28,1.17,scratch),tiles.shade,shade,.44/(1+height*2));
+  quad(corners(game.wolf,game.wolf.yaw,1.25,1.94,scratch),tiles.shade,shade,.43);
   if(!low&&game.mode!=='building'){
    if(!game.flying&&!game.landing&&height<.035)contacts(game.character==='marek'?'vicky':game.character,game.player,game.heroGait,game.heroSpeed);
    if(!['roll','play','happy'].includes(game.wolfMood))contacts('wolf',game.wolf,game.wolfGait,game.wolfSpeed);

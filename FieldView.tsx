@@ -5,6 +5,7 @@ import type {Game} from './game';
 import {boxGeometry} from './Voxel';
 import {batchKey,paintMaterial} from './paintMaterial';
 import {pattern,finishColor} from './paint';
+import {buildSurface} from './buildSurface';
 import {blockLight} from './blockLight';
 import {WorkshopMagic} from './WorkshopMagic';
 import {WorkshopPreview} from './WorkshopPreview';
@@ -19,6 +20,22 @@ type Brush={move:(e:Hit,c?:BuildCell,grid?:boolean)=>void;down:(e:Hit,c?:BuildCe
 const turnAngle=Math.PI/2;
 const offset=new T.Object3D();
 const ground=(a:Area,p:BuildCell)=>surfacePlane({inCave:a==='cave',desert:a==='desert'},p,false);
+function plinth(area:Area,c:BuildCell){
+ if(c.y!==baseY(area,c))return 0;
+ const floor=ground(area,c);
+ return Math.max(0,c.y-floor.y+.5*(Math.abs(floor.dx)+Math.abs(floor.dz)));
+}
+
+function Exterior({cells,area,light,solid}:{cells:BuildCell[];area:Area;light:ReturnType<typeof blockLight>;solid:(p:Pick<BuildCell,'x'|'y'|'z'>)=>boolean}){
+ const kind=cells[0].kind;
+ const material=useMemo(()=>{
+  const m=blockFinish(kind,false);m.vertexColors=true;return m;
+ },[kind]);
+ const shape=useMemo(()=>buildSurface(cells,solid,light,c=>plinth(area,c)),[area,cells,light,solid]);
+ useEffect(()=>()=>{material.map?.dispose();material.dispose();},[material]);
+ useEffect(()=>()=>shape.dispose(),[shape]);
+ return <mesh geometry={shape} material={material} castShadow receiveShadow/>;
+}
 function Batch({kind,cells,area,brush,light,grid=false,empty=false}:{kind:number;light?:ReturnType<typeof blockLight>;cells:BuildCell[];area:Area;brush?:Brush;grid?:boolean;empty?:boolean}){
  const ref=useRef<T.InstancedMesh>(null);
  const motif=cells[0]?.finish===undefined?-1:pattern(cells[0].finish);
@@ -45,9 +62,8 @@ function Batch({kind,cells,area,brush,light,grid=false,empty=false}:{kind:number
     offset.position.y=floor.y+.085;
     offset.quaternion.setFromUnitVectors(up,normal.set(-floor.dx,1,-floor.dz).normalize());
     offset.scale.set(.91,.033,.91);
-   }else if(!shape&&c.y===baseY(area,c)){
-    const floor=ground(area,c);
-    const extension=Math.max(0,c.y-floor.y+.5*(Math.abs(floor.dx)+Math.abs(floor.dz)));
+   }else if(!shape){
+    const extension=plinth(area,c);
     offset.position.y-=extension*.5;offset.scale.y+=extension;
    }
    offset.updateMatrix();mesh.setMatrixAt(i,offset.matrix);
@@ -154,7 +170,8 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
    if(clipped.has(block)||field.cells.length>60&&opaque(block)&&enclosed(block))continue;
    const key=batchKey(block),list=byKind.get(key)??[];list.push(block);byKind.set(key,list);
   }
-  return {visible:[...byKind],glass};
+  const solid=(p:Pick<BuildCell,'x'|'y'|'z'>)=>!!opaque(field.at(p));
+  return {visible:[...byKind],glass,solid};
  },[field,field.cells,active,inside,across,along,viewAngle,area,cut,c.focus,c.anchor]);
  const lamps=useMemo(()=>field.cells.filter(c=>c.kind===LANTERN_KIND),[field.cells]);
  const sites=useMemo(()=>active?c.candidates(game):[],[active,game,c,field,field.mined,field.chips]);
@@ -225,7 +242,9 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
  return <>
   {holes.length>0&&<Batch cells={holes} area={area} kind={0} brush={brush} grid empty/>}
   {grid.length>0&&<Batch cells={grid} area={area} kind={0} brush={brush} grid/>}
-  {groups.visible.map(([key,cells])=><Batch key={key} light={light} cells={cells} kind={cells[0].kind} area={area} brush={brush}/>)}
+  {groups.visible.map(([key,cells])=>!active&&!inside&&cells.length>=24&&[1,2,7].includes(key)&&cells.every(b=>!b.turn)
+   ?<Exterior key={key} cells={cells} area={area} light={light} solid={groups.solid}/>
+   :<Batch key={key} light={light} cells={cells} kind={cells[0].kind} area={area} brush={brush}/>)}
   {!!lamps.length&&<LampLight cells={lamps}/>}
   {!!groups.glass.length&&<WorkshopPreview cells={groups.glass} glass valid/>}
   {active&&!!c.preview.length&&<WorkshopPreview cells={c.preview} valid={c.validPreview}/>}

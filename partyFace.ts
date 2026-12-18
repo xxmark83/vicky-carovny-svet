@@ -60,7 +60,7 @@ export function partyFace(original:MeshStandardMaterial,wolf:boolean,fox=false,d
  const color=mix(base,lidColor,mask.mul(wink.max(smileLid)));
  material.colorNode=color;
  material.roughnessNode=mask.mul(close.oneMinus()).mul(-.51).add(wolf?.86:.72);
- material.emissiveNode=color.mul(vec3(.155,.146,.17)).add(lustre)
-  .add(vec3(1,.72,.36).mul(fresnel.mul(rim)));
+ material.emissiveNode=color.mul(vec3(.215,.188,.196)).add(lustre)
+  .add(vec3(1,.68,.335).mul(fresnel.mul(rim).mul(1.25)));
  return {material,close,joy,rim,turn,lift};
 }

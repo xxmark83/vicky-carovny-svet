@@ -166,7 +166,7 @@ export default function App(){
  const onError=useCallback(()=>{setError(true);game.mode='paused';},[game]);
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · Magic Edition 2.2 · BETA FINAL · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 7.0 · MAGIC ULTRA · ${game.info.title}`;},[game.level]);
  game.character=character;
  if(book.count>=3)build.crystals.add(ICEGEM);
  if(book.count>=6)build.crystals.add(RUBY);
@@ -364,7 +364,7 @@ export default function App(){
  {game.mode==='building'&&<BuilderHUD game={game} refresh={refresh} onClose={()=>{game.leaveBuild();input.current={...EMPTY};refresh();}}/>}
  {!loaded&&!error&&<div className="loading" role="status">
    <div className="cover-art" aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i}/>)}</div>
-   <div className="awakening"><b>Magic Edition · BETA FINAL</b><span>Svět se probouzí…</span></div>
+   <div className="awakening"><b>BETA 7.0 · MAGIC ULTRA</b><span>Svět se probouzí…</span></div>
  </div>}
  {game.mode==='menu'&&<div className="intro">
   <section className="intro-content">
@@ -384,7 +384,7 @@ export default function App(){
    </div>
    <button className="primary start" disabled={!loaded} onClick={()=>start(!!saved)}>{loaded&&<span className="play-spark" aria-hidden="true">✦</span>}<Play size={20} fill="currentColor"/>{saved?'Pokračovat':'Hrát'}<ArrowRight size={22}/></button>
    <div className="home-foot"><button className="more-open" aria-haspopup="dialog" onClick={showProjects}><Medal/> Odznaky <small>{badges.filter((_,i)=>journey.earned&1<<i).length}/3</small></button>
-    <span className="release-mark">BETA FINAL</span>
+    <span className="release-mark">BETA 7.0</span>
     <button className="more-open" aria-haspopup="dialog" onClick={()=>extras.current?.showModal()}><Ellipsis/>Další</button></div>
    {localStorage.temporary&&<small role="status">Postup se po zavření hry může ztratit.</small>}
    <dialog className="more-menu" ref={extras} aria-label="Další možnosti" onClick={e=>{if(e.target===e.currentTarget)extras.current?.close();}}>
@@ -395,7 +395,7 @@ export default function App(){
      {(!game.desert||filmSeen)&&<button disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
      {location.protocol!=='file:'&&!location.pathname.endsWith('/vikousek-offline.html')&&<OfflineGame/>}
      {saved&&<button disabled={!loaded} onClick={()=>{extras.current?.close();restart.current?.showModal();}}><RotateCcw/> Začít od začátku</button>}
-     <span className="eyebrow">Magic Edition 2.2 · BETA FINAL</span>
+     <span className="eyebrow">BETA 7.0 · MAGIC ULTRA</span>
     </div>
    </dialog>
   </section>

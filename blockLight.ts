@@ -6,12 +6,16 @@ import {meadowPieceGeometry} from './meadowPieces';
 // Bake a soft cool tint under eaves and a warm pool round lamps on edits.
 // A vertex multiplier costs no extra point lights, textures or draw calls.
 export function blockLight(cells:BuildCell[]){
- const solid=new Set<string>(),lit=new Set<string>();
+ const solid=new Set<string>(),lit=new Map<string,number>();
  for(const c of cells){
   if(c.kind===LANTERN_KIND){
-   for(const [x,y,z] of [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,-1,0],[0,-2,0],[0,1,0]])
-    lit.add(cellKey({x:c.x+x,y:c.y+y,z:c.z+z}));
-  }else if(!isGem(c.kind)&&!meadowPieceGeometry[c.kind])solid.add(cellKey(c));
+   for(let x=-3;x<=3;x++)for(let y=-3;y<=2;y++)for(let z=-3;z<=3;z++){
+    const d=x*x+z*z+y*y*(y>0?1.7:.86);
+    if(d>10)continue;
+    const k=cellKey({x:c.x+x,y:c.y+y,z:c.z+z});
+    lit.set(k,Math.max(lit.get(k)??0,Math.min(1,1.34/(.42+d))));
+   }
+  }else if(!isGem(c.kind)&&![6,27,31].includes(c.kind)&&!meadowPieceGeometry[c.kind])solid.add(cellKey(c));
  }
  const tint=new Color();
  return (c:BuildCell)=>{
@@ -22,7 +26,7 @@ export function blockLight(cells:BuildCell[]){
   if(c.kind===LANTERN_KIND||isGem(c.kind)||c.kind>=firstOre)return tint.setRGB(1,1,1);
   const {x,y,z}=c;
   const shade=solid.has(cellKey({x,y:y+1,z}))?.21:solid.has(cellKey({x,y:y+2,z}))?.1:0;
-  const warm=lit.has(cellKey(c))?1:0;
-  return tint.setRGB(1-shade+warm*.34,1-shade*.86+warm*.12,1-shade*.58-warm*.11);
+  const warm=lit.get(cellKey(c))??0;
+  return tint.setRGB(1-shade+warm*.48,1-shade*.86+warm*.21,1-shade*.58-warm*.095);
  };
 }

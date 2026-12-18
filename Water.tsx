@@ -87,13 +87,16 @@ export function Water({patches,storybook=false,game,low=false,cove=false}:{cove?
    const cellEdge=wave.mul(fleck).add(current.mul(.52)).abs();
    const caustics=smoothstep(.015,.126,cellEdge).oneMinus().mul(shallows)
     .mul(sunlight).mul(surf.oneMinus()).mul(.38);
-   const clearPool=low?shallow:shallow.add(vec3(.36,.76,.53).mul(caustics));
+   const breakers=smoothstep(.39,.75,surf.add(margin.mul(.71))).mul(lace.mul(.72).add(.24));
+   const clearPool=low?shallow:mix(shallow.add(vec3(.38,.81,.62).mul(caustics)),vec3(.73,.97,1),breakers);
    m.colorNode=mix(clearPool,falls,falling);
    m.opacityNode=mix(flow.y.mul(clear).mul(-.28).add(.965),foam.mul(.23).add(.77),falling);
    m.normalNode=normal;
    // A low-cost broken sky reflection also runs on the two lighter profiles.
    const sky=mix(vec3(.045,.16,.19),vec3(.34,.55,.72),current.mul(.17).add(drift.mul(.16)).add(.52));
-   const light=vec3(.96,.96,.82).mul(glint.mul(.96).add(surf.mul(.2)).add(ripple.mul(.74))).add(sky.mul(fresnel.mul(.69)));
+   const sparkle=glint.mul(smoothstep(.12,.7,drift)).mul(sunlight);
+   const light=vec3(.96,.96,.82).mul(glint.mul(.95).add(surf.mul(.2)).add(ripple.mul(.74)))
+    .add(vec3(2.4,1.89,1.22).mul(sparkle)).add(sky.mul(fresnel.mul(.84)));
    // On profiles without a mirror pass project the view ray onto the
    // upstream curtain. Its broken reflection stays below the falls when
    // walking along the bank, even when viewed from an angle.

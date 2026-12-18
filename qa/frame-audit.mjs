@@ -24,6 +24,12 @@ const tasks=[
  ]:[]),
  ...(wanted?extra:[])
 ].filter(task=>!wanted||wanted.includes(task.name));
+if(process.env.WARM){
+ const warm=Number(process.env.WARM);
+ assert.ok(Number.isInteger(warm)&&warm>0);
+ for(const task of tasks)task.warm=warm;
+}
+if(wanted)tasks.sort((a,b)=>wanted.indexOf(a.name)-wanted.indexOf(b.name));
 if(wanted?.includes('stride')){
  assert.ok(process.env.READBACK,'Stride capture requires READBACK=1');
  tasks.push({name:'stride',x:0,z:12,t:6,mode:'playing',warm:9,count:38});

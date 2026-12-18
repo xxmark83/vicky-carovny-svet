@@ -50,6 +50,21 @@ export function trackFrames(){
     queue[method]=function(...args:any[]){if(frame)frame.textureWrites++;return send.apply(this,args);};
    }
   }
+  // Count first-use compilations and resource churn for all measured frames.
+  // Read only CPU descriptors. Never synchronize the GPU in the frame loop.
+  for(const name of ['createRenderPipeline','createProgram','createBindings','createAttribute','createTexture']){
+   const invoke=backend[name];if(!invoke)continue;
+   backend[name]=function(...args:any[]){
+    if(frame){
+     frame[name]=(frame[name]??0)+1;
+     if(name==='createRenderPipeline'){
+      const ro=args[0];
+      (frame.newMaterials??=[]).push([ro.material?.type,ro.geometry?.name||ro.geometry?.type,ro.object?.name,ro.material?.id]);
+     }
+    }
+    return invoke.apply(this,args);
+   };
+  }
   const scene=renderer._renderScene;
   renderer._renderScene=function(root:any,camera:any,...rest:any[]){
    const previous=pass;
@@ -211,6 +226,7 @@ export function trackFrames(){
    current.timestamp=device?.features.has('timestamp-query')?'yes':'no';
    current.startup={firstFrameMs:Number(canvas.dataset.firstFrameMs),warmupMs:Number(canvas.dataset.compileMs)||null};
    current.width=canvas.width;current.height=canvas.height;
+   current.glowBytes=Number(canvas.dataset.glowBytes)||0;
    current.geometries=renderer.info.memory.geometries;
    current.textures=renderer.info.memory.textures;
    if(current.mode==='playing'){

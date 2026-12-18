@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type {Game} from './game';
 import {batchKey,paintMaterial} from './paintMaterial';
 import {pattern,finishColor,noteCode} from './paint';
+import {workshopTile} from './craftSurface';
 import {blockLight} from './blockLight';
 import {design,stroke} from './plans';
 import {SoilBox} from './DigSurface';
@@ -18,17 +19,9 @@ import {voxelGeometry} from './PopulationView';
 import {Sign} from './Scenery';
 import {meadowPieceGeometry} from './meadowPieces';
 import {weatherForWorld} from './weather';
-export function cubeTexture(kind:number,top:boolean){const canvas=document.createElement('canvas');canvas.width=canvas.height=16;const ctx=canvas.getContext('2d')!,c=new THREE.Color(BUILD_KINDS[kind].color);ctx.fillStyle=`#${c.getHexString()}`;ctx.fillRect(0,0,16,16);for(let y=0;y<16;y+=2)for(let x=0;x<16;x+=2){ctx.fillStyle=`rgba(${(x*7+y*3)%3?255:0},${(x*7+y*3)%3?255:0},${(x*7+y*3)%3?255:0},.08)`;ctx.fillRect(x,y,2,2);}if(kind===0&&!top){ctx.fillStyle='#b18c51';ctx.fillRect(0,4,16,12);ctx.fillStyle='#86bd4d';for(let x=0;x<16;x+=3)ctx.fillRect(x,3,2,3);}if(kind===1){ctx.strokeStyle='#8f6136';ctx.lineWidth=1;for(let y=3;y<16;y+=4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(16,y);ctx.stroke();}if(top){ctx.strokeRect(3,3,10,10);ctx.strokeRect(6,6,4,4);}}if(kind===4){ctx.fillStyle='#7aaa4b';ctx.fillRect(0,0,16,16);for(const [x,y] of [[4,5],[11,10]]){ctx.fillStyle='#fff2b9';ctx.fillRect(x-2,y-1,5,3);ctx.fillRect(x-1,y-2,3,5);ctx.fillStyle='#efba41';ctx.fillRect(x,y,1,1);}}if(kind===5){ctx.fillStyle='#ffe477';ctx.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5-Math.PI/2,r=j%2?2.5:6;const x=8+Math.cos(a)*r,y=8+Math.sin(a)*r;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();}if(kind===6){ctx.strokeStyle='#d9f4ff';ctx.lineWidth=1;for(let y=3;y<16;y+=5){ctx.beginPath();for(let x=0;x<=16;x+=4){ctx.lineTo(x,y+(x/4%2?1.5:0));}ctx.stroke();}}if(kind===7){ctx.strokeStyle='#f0d8c4';ctx.lineWidth=1;for(let y=0;y<=16;y+=4){ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(16,y+.5);ctx.stroke();for(let x=(y/4%2?0:4);x<16;x+=8){ctx.beginPath();ctx.moveTo(x+.5,y);ctx.lineTo(x+.5,y+4);ctx.stroke();}}}if(kind===8){ctx.fillStyle='#dfe9f3';for(const [x,y] of [[4,5],[11,4],[7,11],[13,12]]){ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();}}if(kind===9){ctx.fillStyle='#e9dcff';for(const [x,y] of [[3,4],[12,3],[8,9],[4,13],[13,12]]){ctx.fillRect(x,y-1,1,3);ctx.fillRect(x-1,y,3,1);}}if(kind===10){ctx.fillStyle='#fff3b0';ctx.fillRect(2,2,5,2);ctx.fillRect(2,2,2,5);ctx.fillStyle='#c98f17';ctx.fillRect(9,12,5,2);ctx.fillRect(12,9,2,5);}if(kind===11){ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(8,8,3.6,0,Math.PI*2);ctx.fill();for(let j=0;j<8;j++){const a=j*Math.PI/4;ctx.fillRect(Math.round(8+Math.cos(a)*6)-.5,Math.round(8+Math.sin(a)*6)-.5,1.5,1.5);}}// The joinery, inlaid tiles and split stone read from above as well as from the side.
- if(kind===1||kind===2){
-  const wood=kind===1;
-  ctx.fillStyle=wood?'#74452f':'#697585';ctx.fillRect(0,0,16,16);
-  for(let y=0;y<16;y+=4)for(let x=(y%8?-4:0);x<16;x+=8){
-   const variant=((x+8)*5+y*7)%3;
-   ctx.fillStyle=(wood?['#c98b51','#dea769','#c78b4b']:['#a8b7c0','#b9bec2','#959fae'])[variant];
-   ctx.fillRect(x,y,7,3);ctx.fillStyle='#fff4c654';ctx.fillRect(x,y,7,1);
-   ctx.fillStyle=wood?'#8143258a':'#5f738057';ctx.fillRect(x+1,y+2,wood?4:2,1);
-  }
- }
+export function cubeTexture(kind:number,top:boolean){
+ if(kind===1||kind===2||kind===7)return workshopTile(kind);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=16;const ctx=canvas.getContext('2d')!,c=new THREE.Color(BUILD_KINDS[kind].color);ctx.fillStyle=`#${c.getHexString()}`;ctx.fillRect(0,0,16,16);for(let y=0;y<16;y+=2)for(let x=0;x<16;x+=2){ctx.fillStyle=`rgba(${(x*7+y*3)%3?255:0},${(x*7+y*3)%3?255:0},${(x*7+y*3)%3?255:0},.08)`;ctx.fillRect(x,y,2,2);}if(kind===0&&!top){ctx.fillStyle='#b18c51';ctx.fillRect(0,4,16,12);ctx.fillStyle='#86bd4d';for(let x=0;x<16;x+=3)ctx.fillRect(x,3,2,3);}if(kind===4){ctx.fillStyle='#7aaa4b';ctx.fillRect(0,0,16,16);for(const [x,y] of [[4,5],[11,10]]){ctx.fillStyle='#fff2b9';ctx.fillRect(x-2,y-1,5,3);ctx.fillRect(x-1,y-2,3,5);ctx.fillStyle='#efba41';ctx.fillRect(x,y,1,1);}}if(kind===5){ctx.fillStyle='#ffe477';ctx.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5-Math.PI/2,r=j%2?2.5:6;const x=8+Math.cos(a)*r,y=8+Math.sin(a)*r;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();}if(kind===6){ctx.strokeStyle='#d9f4ff';ctx.lineWidth=1;for(let y=3;y<16;y+=5){ctx.beginPath();for(let x=0;x<=16;x+=4){ctx.lineTo(x,y+(x/4%2?1.5:0));}ctx.stroke();}}if(kind===8){ctx.fillStyle='#dfe9f3';for(const [x,y] of [[4,5],[11,4],[7,11],[13,12]]){ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();}}if(kind===9){ctx.fillStyle='#e9dcff';for(const [x,y] of [[3,4],[12,3],[8,9],[4,13],[13,12]]){ctx.fillRect(x,y-1,1,3);ctx.fillRect(x-1,y,3,1);}}if(kind===10){ctx.fillStyle='#fff3b0';ctx.fillRect(2,2,5,2);ctx.fillRect(2,2,2,5);ctx.fillStyle='#c98f17';ctx.fillRect(9,12,5,2);ctx.fillRect(12,9,2,5);}if(kind===11){ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(8,8,3.6,0,Math.PI*2);ctx.fill();for(let j=0;j<8;j++){const a=j*Math.PI/4;ctx.fillRect(Math.round(8+Math.cos(a)*6)-.5,Math.round(8+Math.sin(a)*6)-.5,1.5,1.5);}}
  if(kind===RAINBOW){
   const colors=['#ff6482','#ff9953','#ffdf53','#8de85c','#38dcce','#598aff','#ae76ff'];
   for(let i=0;i<16;i++)for(let j=0;j<16;j++){
@@ -46,18 +39,12 @@ export function cubeTexture(kind:number,top:boolean){const canvas=document.creat
   if(n===2){ctx.fillStyle='#f9d6ff';ctx.fillRect(7,3,2,10);ctx.fillRect(3,7,10,2);}
  }
  const box=(c:string,x:number,y:number,w=1,h=1)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
- if(kind===1){
-  for(const [x,y] of [[3,5],[11,9],[7,13]]){box('#714128',x-1,y-1,4,3);box('#eda951',x,y,2);box('#f3c289',x-2,y+2,5);}
-  box('#f5c27b',1,1,7);box('#956132',11,14,4);
- }else if(kind===2){
-  for(let i=0;i<5;i++){box('#54596a',3+i%2,3+i);box('#5a7535',10+i,i%2,2,2);box('#96b844',11+i,i%3,1,2);}
-  box('#81984d',0,10,3,2);box('#769043',1,12,2,1);box('#9fc55a',0,9,2,1);
- }else if(kind===0){
+ if(kind===0){
   for(let i=0;i<16;i+=3){box('#87d844',i,i%3,2,2);box('#568c34',i+1,2+i%4);if(!top)box('#e9c073',i,6,1,2+i%3);}
- }else if(kind===MARBLE||kind===7){
+ }else if(kind===MARBLE){
   for(let i=0;i<16;i++){const y=(Math.floor(4*Math.sin(i*.39))+i+6)%16;
-   box(kind===7?'#812f284a':'#957ea970',i,y,1,2);
-   if(kind===MARBLE)box('#fff7ea',i,y+1,1,1);
+   box('#957ea970',i,y,1,2);
+   box('#fff7ea',i,y+1,1,1);
   }
  }else if(kind===BASIN||kind===6||kind===GLASS||kind===ICEGEM){
   for(let i=0;i<16;i++){box('#edffff9e',i,(i+2)%16);box('#97faff88',i,(i+4)%16,1,2);box('#fff8e9',i,(14-i+16)%16,1,i%3?1:2);}

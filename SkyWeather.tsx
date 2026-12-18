@@ -71,11 +71,11 @@ function SkyDome({game,low}:{game:Game;low:boolean}){
  }),[]);
  const material=useMemo(()=>{
   const m=new MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false,fog:false});
-  const d=normalize(positionLocal),h=smoothstep(.02,.62,d.y),horizonGlow=smoothstep(0,.42,d.y).oneMinus();
-  const baseSky=mix(u.horizon,u.zenith,h.pow(2).mul(float(3).sub(h.mul(2))).mul(.9))
+  const d=normalize(positionLocal),h=smoothstep(-.05,.54,d.y),horizonGlow=smoothstep(0,.42,d.y).oneMinus();
+  const baseSky=mix(u.horizon,u.zenith.mul(mix(vec3(.58,.8,1.08),vec3(1),u.grey.max(u.night))),h.sqrt().mul(.95))
    .add(vec3(1,.52,.18).mul(u.dusk).mul(horizonGlow.pow(2)).mul(.55));
   const sun=dot(d,u.sunDir).max(0);
-  const sunSky=baseSky.add(u.sunColor.mul(sun.pow(10).mul(.35).add(sun.pow(90).mul(.9)).mul(u.glow)))
+  const sunSky=baseSky.add(u.sunColor.mul(sun.pow(16).mul(.22).add(sun.pow(90).mul(.65)).add(sun.pow(470).mul(.69)).mul(u.glow)))
    .add(u.sunColor.mul(smoothstep(.9986,.9993,sun)).mul(u.disc).mul(1.5));
   const angle=atan(d.x,d.z.negate());
   const base=sin(angle.mul(2).add(u.time.mul(.07))).mul(.06).add(.15);
@@ -102,7 +102,7 @@ function SkyDome({game,low}:{game:Game;low:boolean}){
   const dt=Math.min(delta,.1),w=weatherForWorld(game),g=skyGradient(w),ease=Math.min(1,dt*1.5);
   if(scene.background instanceof THREE.Color)u.horizon.value.copy(scene.background);u.zenith.value.lerp(target.set(g.zenith),ease);u.sunColor.value.set(w.sun);u.glow.value=THREE.MathUtils.damp(u.glow.value,g.glow,1.5,dt);u.dusk.value=THREE.MathUtils.damp(u.dusk.value,g.dusk,1.2,dt);
   // Clouds keep drifting in the menu and the film; a pause holds them still.
-  if(game.mode!=='paused')u.time.value+=dt;u.cover.value=THREE.MathUtils.damp(u.cover.value,(game.desert?.47:.52)+w.overcast*.36,1,dt);u.grey.value=THREE.MathUtils.damp(u.grey.value,w.overcast*.85,1,dt);u.night.value=THREE.MathUtils.damp(u.night.value,g.night,1.2,dt);u.aurora.value=THREE.MathUtils.damp(u.aurora.value,game.desert?0:g.night,.6,dt);u.disc.value=(1-u.night.value)*(1-w.overcast*.9);
+  if(game.mode!=='paused')u.time.value+=dt;u.cover.value=THREE.MathUtils.damp(u.cover.value,(game.desert?.51:.565)+w.overcast*.36,1,dt);u.grey.value=THREE.MathUtils.damp(u.grey.value,w.overcast*.85,1,dt);u.night.value=THREE.MathUtils.damp(u.night.value,g.night,1.2,dt);u.aurora.value=THREE.MathUtils.damp(u.aurora.value,game.desert?0:g.night,.6,dt);u.disc.value=(1-u.night.value)*(1-w.overcast*.9);
   u.sunDir.value.set(game.player.x+w.sunX*4-camera.position.x,230+w.daylight*80-camera.position.y,game.player.z-600-camera.position.z).normalize();});
  return <mesh ref={mesh} material={material} frustumCulled={false}><sphereGeometry args={[900,24,12]}/></mesh>;
 }
@@ -129,7 +129,7 @@ function CloudBanks({game,low}:{game:Game;low:boolean}){
    const h=pos.getY(i);
    c.copy(dim).lerp(bright,THREE.MathUtils.smoothstep(h+.31*pos.getX(i),-.95,.27));
    c.toArray(tints,i*3);
-   if(h<0)pos.setY(i,h*.38);
+   if(h<0)pos.setY(i,h*.53);
   }
   sphere.setAttribute('color',new THREE.BufferAttribute(tints,3));
   const mat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.81,depthWrite:false,fog:false});
@@ -142,9 +142,9 @@ function CloudBanks({game,low}:{game:Game;low:boolean}){
    const y=game.flightPlane+58+Math.pow(rng(),2)*162;
    for(let j=0;j<11;j++){
     const u=j===0?0:(rng()-.5)*68*scale;
-    const h=(j===0?2.45:(5+rng()*13)*(1-Math.abs(u)*.015))*scale;
-    o.position.set(x+Math.cos(a)*u,y+(j?(rng()*2-1):0),z-Math.sin(a)*u+rng()*5);
-    o.scale.set((j?8+rng()*12:41)*scale,h,(j?8:13)*scale);
+    const h=(j===0?5.4:(7+rng()*17)*(1-Math.abs(u)*.019))*scale;
+    o.position.set(x+Math.cos(a)*u,y+(j?h*.43+(rng()*2-1)*2:0),z-Math.sin(a)*u+rng()*5);
+    o.scale.set((j?7+rng()*9:34)*scale,h,(j?11:16)*scale);
     o.rotation.y=a;
     o.updateMatrix();mesh.setMatrixAt(i*11+j,o.matrix);
    }

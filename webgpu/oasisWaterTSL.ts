@@ -18,7 +18,10 @@ export function createOasisWaterTSL():OasisWater{
  const glints=smoothstep(.82,1,sin(q.x.mul(17).add(time.mul(1.3))).mul(sin(q.y.mul(19).sub(time.mul(1.1))))).mul(.35);
  const foam=smoothstep(shore.sub(.1),shore.sub(.02),r)
   .mul(sin(angle.mul(24).add(time.mul(1.5))).mul(.4).add(.6)).mul(.45);
- const wet=mix(base.add(ripple.mul(ripple).mul(.07)).add(glints),vec3(1),foam);
+ const reflecting=smoothstep(.57,.98,depth).mul(ripple).mul(.19);
+ const mirror=mix(base,vec3(.39,.8,1),reflecting);
+ const wet=mix(mirror.add(ripple.mul(ripple).mul(.056)).add(vec3(1.6,1.35,.9).mul(glints)),
+  vec3(1),foam.mul(caustic.add(.82)));
  const material=new MeshBasicNodeMaterial({transparent:true,depthWrite:false,fog:true});
  material.addEventListener('dispose',()=>tile.dispose());
  material.colorNode=mix(vec3(.72,.58,.38),wet.mul(light),fill);

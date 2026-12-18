@@ -81,6 +81,13 @@ export function MagicLight({game,count,reduced}:{game:Game;count:number;reduced:
   light.current!.position.set(event.x,event.y+2.35,event.z+.45);
   light.current!.color.set(event.color);
   light.current!.intensity=active?energy*(reduced?1.25:5):0;
+  // Share the pulse light with the blade. A rescue or spell has priority.
+  if(!active&&game.mode==='playing'&&!airborne){
+   const attack=Math.min(1,game.attackTime*6),yaw=player.yaw+1.06-attack*2.15;
+   light.current!.position.set(player.x+Math.sin(yaw)*1.15,game.floor(player)+player.y+1.52,player.z+Math.cos(yaw)*1.15);
+   light.current!.color.set('#ffbf56');
+   light.current!.intensity=reduced?.55:1.04+attack*2.8+Math.min(1,game.swordCharge)*1.6;
+  }
   if(game.mode==='menu'){
    // Gentle fill keeps both faces readable under the canopy.
    const portrait=window.innerWidth/window.innerHeight<.9;

@@ -94,7 +94,7 @@ export class Field {
    this.replace(connected(area,cells));
    this.rainbow=data.rainbow===true||cells.some(c=>c.kind===RAINBOW);
    if(validPits(data.pits,p=>Math.abs(p.x)<=200&&Math.abs(p.z)<530&&valid(area,{...p,y:baseY(area,p),kind:0})))
-    this.setPits(data.pits.filter((p:Pit)=>!this.at({...p,y:baseY(area,p),kind:0})));
+    this.setPits(data.pits.filter((p:Pit)=>!this.at({...p,y:baseY(area,p)})));
   }catch{ /* A broken drawing must never prevent loading the story. */ }
  }
  replace(cells:BuildCell[]){
@@ -106,7 +106,7 @@ export class Field {
   }
   for(const column of this.columns.values())column.sort((a,b)=>a.y-b.y);
  }
- at(c:BuildCell){return this.index.get(cellKey(c));}
+ at(c:Pick<BuildCell,'x'|'y'|'z'>){return this.index.get(cellKey(c));}
  column(p:Vec){return this.columns.get(gridKey(Math.round(p.x),Math.round(p.z)));}
  // A stair tower can be walked from its low end. A bridge with two free
  // spaces underneath is a doorway to someone approaching from the ground.

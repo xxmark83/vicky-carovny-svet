@@ -16,6 +16,7 @@ import {CHERRY_TREES} from './forestPlaces';
 import {SCENES} from './adventure';
 import type {Block} from './world';
 import {understory} from './understory';
+import {skylineCrown} from './skylineCrown';
 import {forestBatch,outsideCorridor} from './forestBatch';
 import {pageSizes} from './instancePages';
 import type {Game} from './game';
@@ -56,7 +57,10 @@ function layeredRock():Asset{
 }
 function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;material:MeshStandardNodeMaterial;low:boolean;game:Game}){
  const native=useThree(state=>state.gl.domElement.dataset.renderer==='WebGPU');
- const {update,sizes,near,far,middle}=useMemo(()=>({
+ const crown=useMemo(()=>asset.middle?skylineCrown(asset.far):undefined,[asset]);
+ useEffect(()=>()=>crown?.dispose(),[crown]);
+ const {update,sizes,near,far,middle,sky}=useMemo(()=>({
+  sky:[] as THREE.InstancedMesh[],
   update:forestBatch(blocks,asset.far),sizes:pageSizes(blocks.length,native),
   near:[] as THREE.InstancedMesh[],far:[] as THREE.InstancedMesh[],middle:[] as THREE.InstancedMesh[]
  }),[blocks,asset,material,low,native]);
@@ -67,7 +71,7 @@ function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;
  useEffect(()=>()=>solid.dispose(),[solid]);
  const hero=useMemo(()=>new THREE.Vector3(),[]);
  useFrame(({camera})=>{
-  const clearance=update(camera,near,far,low,game.mode==='intro'||game.flying||game.landing||camera.position.y>115,asset.middle?middle:undefined);
+  const clearance=update(camera,near,far,low,game.mode==='intro'||game.flying||game.landing||camera.position.y>115,asset.middle?middle:undefined,crown?sky:undefined);
   if(game.mode==='menu')hero.set(3.7,2.1,9.5);
   else hero.set(game.player.x,game.floor(game.player)+game.player.y+1.2,game.player.z);
   const distant=outsideCorridor(clearance,hero.distanceTo(camera.position))?solid:material;
@@ -78,6 +82,8 @@ function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;
    args={[asset.near,material,size]} frustumCulled={false} castShadow receiveShadow/>)}</MirrorSource>
   {asset.middle&&<MirrorSource>{sizes.map((size,i)=><instancedMesh key={i} visible={false} ref={m=>{middle[i]=m!;}}
    args={[asset.middle!,material,size]} frustumCulled={false} castShadow receiveShadow/>)}</MirrorSource>}
+  {crown&&sizes.map((size,i)=><instancedMesh key={i} visible={false} ref={m=>{sky[i]=m!;}} renderOrder={1}
+   args={[crown,solid,size]} frustumCulled={false}/>)}
   {sizes.map((size,i)=><instancedMesh key={i} visible={false} ref={m=>{far[i]=m!;}} renderOrder={1}
    args={[asset.far,material,size]} frustumCulled={false} receiveShadow/>)}
  </>;
@@ -155,8 +161,11 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
  useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
  const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [i,o] of OBSTACLES.entries()){
  if(o.kind==='rock'&&distance(o,forestPoint({x:17,z:-52}))<.01)continue;const theme=SCENES.findIndex(p=>distance(p,o)<p.r+9),kind=o.kind==='rock'?(o.z>=BRIDGE.z&&pathDistance(o)<23?4:3):theme===7||CHERRY_TREES.some(p=>distance(p,o)<.1)?2:theme===1||theme===4?1:0;
+ // Local patches of cool pine and warm spring tips vary at grove scale.
+ const patch=Math.sin(o.x*.079+o.z*.043)+Math.cos(o.z*.086-o.x*.026);
+ const tint=kind!==0?i%3?'#ffffff':'#e6edc9':patch<-.56?'#a1d5e4':patch>.64?'#fff39c':i%3?'#f4fcf1':'#c6ebbd';
  const key=String(kind),h=o.height*(o.variant===2?.7:1),wide=.83+(i%5)*.07;
- if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide,h/8.4,wide],c:i%3?'#ffffff':'#e6edc9',r:i*2.399});
+ if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide,h/8.4,wide],c:tint,r:i*2.399});
  }return [...cells.entries()];},[]);
  // game is an explicit lifecycle boundary; saved coordinates/colliders remain authoritative.
  return <group visible={!game.desert}><RootBeds low={low}/>{chunks.map(([key,c])=><TreeBatch game={game} key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={c.kind>=3?stoneMaterial:treeMaterial} low={low}/>)}</group>;

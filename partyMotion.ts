@@ -130,8 +130,9 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   expression(actor,cue,surprise);
   actor.face.close.value=Math.max(1-blink(t,4.7),.98*answer*ramp(Math.sin(t*3.1),.68,.98));
  }
- shape[0]=Math.sin(g-.65)*pace*.85+.18*Math.sin(t*2.7)+.33*swing;
- shape[1]=Math.sin(g+.46)*pace*.55+pace*.55+(air||jumping?.65:0);
+ const gust=air?.18*Math.sin(t*4.2)+.073*Math.sin(t*7.7):0;
+ shape[0]=Math.sin(g-.65)*pace*.85+.18*Math.sin(t*2.7)+.33*swing+gust;
+ shape[1]=Math.sin(g+.46)*pace*.55+pace*.55+(air?.76+.115*Math.sin(t*4.2-.84):jumping?.65:0);
 }
 
 export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:boolean,response:ReturnType<typeof wolfResponse>,song=listen(game,t),curve=0,eager=game.wolfMood==='happy'?1:response.rub){
@@ -177,6 +178,9 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
  base(b.tail2);b.tail2.rotateY(MathUtils.lerp(Math.sin(t*4.7-.76),Math.sin(t*10-.76),eager)*(.21*sway+.18*eager)+.19*curve);
  b.tail2.rotateX(.055*Math.sin(t*3.4-.54)+song.answer*.16);
  base(b.earL);base(b.earR);
+ // A short, asymmetric double flick between longer listening poses.
+ const flick=Math.max(0,Math.sin(t*1.17))**54;
+ b.earR.rotateZ(flick*.26*sway);
  b.earL.rotateX(.18*song.answer-.23*song.howl+.056*Math.sin(2.4*t));
  b.earR.rotateX(.16*song.answer-.22*song.howl+.063*Math.sin(2.4*t-.73));
  b.earL.rotateY(-.49*listenBack-.36*Math.max(0,turn)+.17*sniff-.31*cue.lift);

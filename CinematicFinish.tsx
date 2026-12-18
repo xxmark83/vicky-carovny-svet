@@ -1,4 +1,4 @@
-import {pairFirstBlur} from './bloomKernel';
+import {glowPyramid} from './glowPyramid';
 import {installUniformWrites} from './uniformWrites';
 import type {Engine} from './engineMode';
 import {renderSceneOnce,pausedFrame} from './renderWork';
@@ -46,8 +46,9 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   const scenePass=pass(scene,camera);
   const sceneColor=scenePass.getTextureNode('output');
   const depth=scenePass.getViewZNode().negate();
-  const halo=bloom(sceneColor,.16,.48,1.18);
-  if(native&&optimized)pairFirstBlur(halo);
+  const pyramid=optimized?glowPyramid(sceneColor):null;
+  const legacy=pyramid?null:bloom(sceneColor,.16,.48,1.18);
+  const halo=pyramid??legacy!;
   const air=uniform(new Color()),density=uniform(0);
   const haze=depth.mul(density).negate().exp().oneMinus().mul(.37)
    .mul(smoothstep(3,18,depth)).mul(smoothstep(420,670,depth).oneMinus());
@@ -55,6 +56,16 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   // Pair opposing taps to remove the slope of a flat receiver. Nearby
   // discontinuities darken creases, distant silhouettes get no outline.
   let surface=sceneColor.rgb;
+  if(pyramid&&profile!=='balanced'){
+   // Resolve high contrast foliage and silhouette steps in this same pass.
+   // Preserve the texture in flat areas and leave the DOM HUD pixel sharp.
+   const tap=(x:number,y:number)=>sceneColor.sample(screenUV.add(pyramid.texel.mul(vec2(x,y)))).rgb;
+   const h=tap(-1,0).add(tap(1,0)).mul(.5),v=tap(0,-1).add(tap(0,1)).mul(.5);
+   const contrast=(a:typeof surface)=>dot(surface.sub(a).abs(),vec3(.21,.72,.07));
+   const u=contrast(h),w=contrast(v);
+   const fringe=mix(h,v,smoothstep(-.072,.072,u.sub(w)));
+   surface=mix(surface,fringe,smoothstep(.045,.26,u.max(w)).mul(.42));
+  }
   if(native&&(profile==='ultra'||profile==='cinematic')){
    const z=scenePass.getTextureNode('depth');
    const near=uniform(.1),far=uniform(1050);
@@ -91,19 +102,19 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   const color=(mist?mist.composite(base,depth):base).add(halo.rgb);
   const luma=dot(color,vec3(.2126,.7152,.0722));
   const edge=screenUV.sub(.5);
-  const vignette=smoothstep(.12,.95,dot(edge,edge).mul(2)).mul(.28).oneMinus();
+  const vignette=smoothstep(.12,.95,dot(edge,edge).mul(2)).mul(.225).oneMinus();
   const shadows=smoothstep(.035,.46,luma).oneMinus();
-  const shaded=color.mul(vec3(1).sub(vec3(.14,.08,.008).mul(shadows)));
+  const shaded=color.mul(vec3(1).sub(vec3(.066,.042,.006).mul(shadows)));
   // Retain the cool canopy shadows while giving sunlit stone and foliage
   // a gentle warm shoulder. This uses the existing final colour pass.
   const light=smoothstep(.22,.96,luma);
   const graded=mix(vec3(luma),shaded,1.095).mul(vec3(1.012,1.003,.994))
    .mul(vec3(1).add(vec3(.045,.018,-.015).mul(light))).max(0).mul(vignette)
-   .add(vec3(.002,.006,.014).mul(shadows));
+   .add(vec3(.005,.007,.015).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
-  return {scenePass,halo,output,air,density,mist,layer};
+  return {scenePass,halo,pyramid,legacy,output,air,density,mist,layer};
  },[renderer,scene,camera,enabled,steps,native,profile,optimized,game.desert]);
- useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();if(chain)disposeBloom(chain.halo);chain?.scenePass.dispose();},[chain]);
+ useEffect(()=>()=>{chain?.mist?.dispose();chain?.output.dispose();chain?.pyramid?.dispose();if(chain?.legacy)disposeBloom(chain.legacy);chain?.scenePass.dispose();},[chain]);
  useEffect(()=>{
   const autoReset=renderer.info.autoReset;
   renderer.info.autoReset=false;
@@ -148,7 +159,10 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
    }
    chain.density.value=MathUtils.damp(chain.density.value,game.inCave?.035:game.flying?.001:game.desert?.005:chain.mist?.004:.009,4,dt);
    chain.halo.strength.value=strength;
+   const bytes=chain.pyramid?.resize(canvas.width,canvas.height)??0;
+   if(bytes!==Number(data.glowBytes))data.glowBytes=String(bytes);
   }
+  if(!chain&&data.glowBytes)data.glowBytes='0';
   renderSceneOnce(scene,()=>{
    if(chain)chain.output.render();
    else renderer.render(scene,camera);

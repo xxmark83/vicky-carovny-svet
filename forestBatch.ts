@@ -33,17 +33,17 @@ export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
    bounds:new T.Sphere(new T.Vector3(b.p[0],b.p[1]+h,b.p[2]),Math.max(9,Math.hypot(h,6*b.s[0])))};
  });
  const frustum=new T.Frustum(),vp=new T.Matrix4(),last=new T.Matrix4();
- const mountNear=pageMounts(),mountFar=pageMounts(),mountMiddle=pageMounts();
+ const mountNear=pageMounts(),mountFar=pageMounts(),mountMiddle=pageMounts(),mountSky=pageMounts();
  let wasFlying=false,clearance=0;
  function fill(mesh:InstanceTarget,tier:number){
   let count=0;
   for(let i=0;i<rows.length;i++)if(rows[i].lod===tier)pages.selected[count++]=i;
-  pages.submit(mesh,count,tier!==1);
+  pages.submit(mesh,count,tier!==1&&tier!==4);
  }
- return (camera:T.Camera,near:InstanceTarget,far:InstanceTarget,low:boolean,flight:boolean,middle?:InstanceTarget)=>{
+ return (camera:T.Camera,near:InstanceTarget,far:InstanceTarget,low:boolean,flight:boolean,middle?:InstanceTarget,sky?:InstanceTarget)=>{
   vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  let nearDirty=mountNear(near),farDirty=mountFar(far),middleDirty=mountMiddle(middle);
-  if(!nearDirty&&!farDirty&&!middleDirty&&last.equals(vp)&&wasFlying===flight)return clearance;
+  let nearDirty=mountNear(near),farDirty=mountFar(far),middleDirty=mountMiddle(middle),skyDirty=mountSky(sky);
+  if(!nearDirty&&!farDirty&&!middleDirty&&!skyDirty&&last.equals(vp)&&wasFlying===flight)return clearance;
   clearance=Infinity;
   last.copy(vp);wasFlying=flight;
   frustum.setFromProjectionMatrix(vp,camera.coordinateSystem);
@@ -64,7 +64,11 @@ export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
     else if(!frustum.intersectsSphere(sphere))next=0;
     else clearance=Math.min(clearance,sphere.center.distanceTo(camera.position)-sphere.radius);
    }
+   // Use hysteresis when banking around the horizon. This tier uses
+   // the original broader bounds and is never part of a near shadow pass.
+   if(sky&&next===1&&flight&&d>(low?180:265)-(row.lod===4?15:0))next=4;
    if(row.lod===next)continue;
+   if(row.lod===4||next===4)skyDirty=true;
    if(row.lod===2||next===2)nearDirty=true;
    if(row.lod===1||next===1)farDirty=true;
    if(row.lod===3||next===3)middleDirty=true;
@@ -73,6 +77,7 @@ export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
   if(nearDirty)fill(near,2);
   if(farDirty)fill(far,1);
   if(middleDirty&&middle)fill(middle,3);
+  if(sky&&skyDirty)fill(sky,4);
   return clearance;
  };
 }
