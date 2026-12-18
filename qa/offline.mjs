@@ -17,7 +17,7 @@ const server=createServer(async(req,res)=>{
  requests.push(path);
  try{
   if(portable&&path!=='/vikousek-offline.html')throw Error();
-  const file=path==='/'?'/index.html':path;
+  const file=path==='/'||path==='/hrat'?'/index.html':path;
   if(!portable&&file!=='/sw.js'&&!inventory.includes(file))throw Error();
   const data=await readFile('dist'+file);
   res.setHeader('Content-Type',mime[extname(file)]||'application/octet-stream');
@@ -45,8 +45,8 @@ try{
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
  assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 9.1');
- assert.match(await run('document.title'),/BETA 9\.0 · KOUZELNÁ DÍLNA/);
- assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 9\.0 · KOUZELNÁ DÍLNA/);
+ assert.match(await run('document.title'),/BETA 9\.1 · KOUZELNÁ DÍLNA/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 9\.1 · KOUZELNÁ DÍLNA/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');
@@ -70,6 +70,11 @@ try{
   await click('.offline-save');
   await wait("document.querySelector('.pack-status')?.textContent.includes('uložená')");
   console.log('Missing file repaired');
+  // A changed home document must be visible online even under a saved pack.
+  // Stop the server below and verify both entry points fall back to the pack.
+  await cdp('Page.navigate',{url:url+'hrat'});
+  await wait("location.pathname==='/hrat'&&document.querySelector('.release-mark')?.textContent==='BETA 9.1'");
+  assert.ok(requests.includes('/hrat'));
   await cdp('Page.navigate',{url:'about:blank'});
   await wait("location.href==='about:blank'");
  }else{
@@ -79,7 +84,7 @@ try{
  await size(640,360);
  for(const level of (portable?['desert']:['forest','desert'])){
   if(!portable){
-   await cdp('Page.navigate',{url:url+'?levelTest='+level});
+   await cdp('Page.navigate',{url:url+(level==='desert'?'hrat':'')+'?levelTest='+level});
    await wait("document.querySelector('.offline-open')?.textContent.includes('Připraveno')");
    assert.equal(await run("fetch('/voices/duck1.mp3').then(r=>r.arrayBuffer()).then(b=>b.byteLength)"),(await readFile('dist/voices/duck1.mp3')).length);
   }
