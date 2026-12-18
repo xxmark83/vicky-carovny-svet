@@ -65,7 +65,11 @@ Porovnání před opravou a po ní vychází z oddělených běhů bety 7.0. Chr
 | 12 | 135,0 | 47,2 | 828,7 | 59,1 |
 | 16 | 167,1 | 46,4 | 1093,7 | 59,1 |
 
-Výkonnostní tabulky výše vznikly před touto opravou. Následně jsme na finálním sestavení zopakovali všech sedm tras se stejnou kamerou a samostatný test 16 načtení. Dvacetiminutový běh na finálním sestavení ani měření fyzického iPhonu neproběhly.
+Výkonnostní tabulky výše vznikly před touto opravou. Následně jsme po opravě paměti zopakovali všech sedm tras se stejnou kamerou a samostatný test 16 načtení. Dvacetiminutový běh na finálním sestavení ani měření fyzického iPhonu neproběhly.
+
+## Volba postavy při pomalém připojení
+
+Při rychlém přepínání postav se dvě malé textury triček nově uvolní až s celou postavou hráče. V oddělené kartě jsme ověřili šest přepnutí s blokovaným stahováním modelů postav a spuštění hry. Pro opakování spusťte `CDP_PORT=9361 node qa/hero-switch.mjs 4320` s produkčním sestavením na lokálním portu 4320. Uvedené tabulky měření pocházejí z doby před touto opravou přepínače.
 
 ## Opakování
 

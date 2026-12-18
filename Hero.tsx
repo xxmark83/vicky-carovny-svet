@@ -44,13 +44,13 @@ function shirtTexture(boy:boolean){
  texture.colorSpace=THREE.SRGBColorSpace;
  return texture;
 }
-function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
+type HeroProps={game:Game;hero?:boolean;low?:boolean};
+function VickyHero({game,hero=false,low=false,texture}:HeroProps & {texture:THREE.CanvasTexture}){
  const boy=game.character==='marek';
  const actor=useParty(boy?'marek':'vicky');
  usePartyWear(boy?null:actor,game,low);
  const tool=useRef<THREE.Group>(null),crown=useRef<THREE.Group>(null);
- const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),left=useRef<THREE.Group>(null),right=useRef<THREE.Group>(null),elbows=useRef<(THREE.Group|null)[]>([]),legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),feet=useRef<(THREE.Group|null)[]>([]),eyes=useRef<THREE.Group>(null),hair=useRef<THREE.Group>(null),tip=useRef<THREE.Group>(null),middle=useRef<THREE.Group>(null),smile=useRef<THREE.Group>(null),surprised=useRef<THREE.Mesh>(null),brows=useRef<(THREE.Group|null)[]>([]),pupils=useRef<(THREE.Group|null)[]>([]),motion=useRef({speed:0,turn:0});const texture=useMemo(()=>shirtTexture(boy),[boy]);
- useEffect(()=>()=>texture.dispose(),[texture]);
+ const root=useRef<THREE.Group>(null),body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null),left=useRef<THREE.Group>(null),right=useRef<THREE.Group>(null),elbows=useRef<(THREE.Group|null)[]>([]),legs=useRef<(THREE.Group|null)[]>([]),knees=useRef<(THREE.Group|null)[]>([]),feet=useRef<(THREE.Group|null)[]>([]),eyes=useRef<THREE.Group>(null),hair=useRef<THREE.Group>(null),tip=useRef<THREE.Group>(null),middle=useRef<THREE.Group>(null),smile=useRef<THREE.Group>(null),surprised=useRef<THREE.Mesh>(null),brows=useRef<(THREE.Group|null)[]>([]),pupils=useRef<(THREE.Group|null)[]>([]),motion=useRef({speed:0,turn:0});
  useFrame(({clock},dt)=>{if(game.mode==='paused')return;const t=game.mode==='menu'?clock.elapsedTime:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime,joy=game.mode==='won'||game.mode==='intro'&&t>=57||game.heroReaction==='joy',faceJoy=joy||hero,surprise=game.heroReaction==='surprise',determined=game.swordCharge>.25||game.heroReaction==='determined',air=game.flying||game.mode==='intro'&&introHeroAt(t,false,game.level).flying,pet=game.petTime>0&&!game.walking;const pose=heroPose(game),speed=pose.speed,phase=game.heroGait,step=pose.run,compression=Math.sin(Math.min(1,game.landingTime/.45)*Math.PI)*.16;
   if(game.mode==='intro'){const shot=introHeroAt(t,window.innerWidth/window.innerHeight<.9,game.level);root.current!.visible=introCastIndex(t)<0;root.current!.position.set(...shot.position);root.current!.scale.setScalar(.8);root.current!.rotation.set(air?.1:0,shot.yaw,Math.sin(t*1.5)*.03);}else if(hero){root.current!.visible=true;root.current!.position.set(-1.3,.05,9.5);root.current!.scale.setScalar(1.65);root.current!.rotation.set(0,-.28,0);}else{root.current!.scale.set(.8*(1+compression*.32),.8*(1-compression),.8*(1+compression*.32));root.current!.position.set(game.player.x,(game.flying||game.landing?game.floor(game.player):game.standing(game.player))+game.player.y-(pet?.12:0)+(joy?Math.abs(Math.sin(t*5))*.2:air?Math.sin(t*2)*.08:Math.abs(Math.sin(phase))*.024*speed),game.player.z);const song=game.song.shot?listen(game,t):null;
    const toWolf=actor&&pet?shortest(Math.atan2(game.wolf.x-game.player.x,game.wolf.z-game.player.z)+.49-game.player.yaw):0;
@@ -130,4 +130,12 @@ function VickyHero({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boo
  </group>;
 }
 
-export function Hero(props:{game:Game;hero?:boolean;low?:boolean}){return props.game.character==='chicken'?<ChickenHero {...props}/>:<VickyHero key={props.game.character} {...props}/>;}
+export function Hero(props:HeroProps){
+ // r180 reuses sampled bindings across the fallback meshes. While a GLB
+ // downloads, a rapid hero change must not invalidate the last shirt sampler.
+ // Keep these two small canvases with the player slot, including chicken mode.
+ const shirts=useMemo(()=>({vicky:shirtTexture(false),marek:shirtTexture(true)}),[]);
+ useEffect(()=>()=>{shirts.vicky.dispose();shirts.marek.dispose();},[shirts]);
+ const role=props.game.character;
+ return role==='chicken'?<ChickenHero {...props}/>:<VickyHero key={role} texture={role==='marek'?shirts.marek:shirts.vicky} {...props}/>;
+}
