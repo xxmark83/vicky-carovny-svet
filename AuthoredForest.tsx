@@ -2,7 +2,7 @@ import {breezeAt} from './mist';
 import {atmosphereForWorld} from './weather';
 import {MirrorSource} from './MirrorSource';
 import {positionGeometry,positionLocal,normalView,positionViewDirection,materialColor,mix,sin,smoothstep,uniform,vec3} from 'three/tsl';
-import {BRIDGE,forestPoint} from './valleyLayout';
+import {BRIDGE,CASTLE,forestPoint} from './valleyLayout';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
 import {useFrame,useThree} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {distance,pathDistance} from './map';
 import {OBSTACLES} from './game';
 import {groundHeight as height} from './terrain';
-import {CHERRY_TREES} from './forestPlaces';
+import {CHERRY_TREES,FOREST_COTTAGES} from './forestPlaces';
 import {SCENES} from './adventure';
 import type {Block} from './world';
 import {understory} from './understory';
@@ -164,7 +164,12 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
  // Local patches of cool pine and warm spring tips vary at grove scale.
  const patch=Math.sin(o.x*.079+o.z*.043)+Math.cos(o.z*.086-o.x*.026);
  const tint=kind!==0?i%3?'#ffffff':'#e6edc9':patch<-.56?'#a1d5e4':patch>.64?'#fff39c':i%3?'#f4fcf1':'#c6ebbd';
- const key=String(kind),h=o.height*(o.variant===2?.7:1),wide=.83+(i%5)*.07;
+ // Prune the two approach corridors without changing the map seed,
+ // footprints or where the player can land.
+ const mill=FOREST_COTTAGES[1],side=Math.abs(o.x-mill.x);
+ const framing=side<5&&o.z>mill.z+5&&o.z<mill.z+19?.54:
+  Math.abs(o.x)<9&&o.z>CASTLE.z+30&&o.z<CASTLE.z+62?.67:1;
+ const key=String(kind),h=o.height*(o.variant===2?.7:1),wide=(.83+(i%5)*.07)*framing;
  if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide,h/8.4,wide],c:tint,r:i*2.399});
  }return [...cells.entries()];},[]);
  // game is an explicit lifecycle boundary; saved coordinates/colliders remain authoritative.

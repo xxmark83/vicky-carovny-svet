@@ -131,7 +131,10 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   actor.face.close.value=Math.max(1-blink(t,4.7),.98*answer*ramp(Math.sin(t*3.1),.68,.98));
  }
  const gust=air?.18*Math.sin(t*4.2)+.073*Math.sin(t*7.7):0;
- shape[0]=Math.sin(g-.65)*pace*.85+.18*Math.sin(t*2.7)+.33*swing+gust;
+ const follow=.5+.5*Math.sin(2*g-1.42);
+ shape[0]=Math.sin(g-.65)*pace*.85+.18*Math.sin(t*2.7)+.33*swing+gust-.38*turn;
+ shape[4]=air?.86+.12*Math.sin(4.2*t-1.15):
+  .045+.026*Math.sin(2.7*t-.91)+pace*(.22+.23*follow)+.24*swing+(jumping?.29:0);
  shape[1]=Math.sin(g+.46)*pace*.55+pace*.55+(air?.76+.115*Math.sin(t*4.2-.84):jumping?.65:0);
 }
 

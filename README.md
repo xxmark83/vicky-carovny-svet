@@ -1,6 +1,8 @@
-# Vikoušek a kouzelný svět · BETA 7.0 · MAGIC ULTRA (7.0.0)
+# Vikoušek a kouzelný svět · BETA 7.1 · MAGIC KINGDOM (7.1.0)
 
-**Magic Ultra** přináší jemnější světlo, nové povrchy staveb, upravené hory a vodu i úspornější vykreslování při letu. [Změny, výsledky měření a postup testování](MAGIC_ULTRA.md).
+**Magic Kingdom** přidává 16 modelů, zvířecí pomocníky, létajícího draka a nové výhledy v obou světech. [Co vyzkoušet a jak změny ověřit](MAGIC_KINGDOM.md).
+
+Předchozí verze **Magic Ultra** přinesla jemnější světlo, nové povrchy staveb, upravené hory a vodu i úspornější vykreslování při letu. [Změny, výsledky měření a postup testování](MAGIC_ULTRA.md).
 
 Během načítání se zobrazí pohled na les vytvořený z herních modelů. Na výšku a na šířku má vlastní kompozici. Po načtení scény můžeš hned hrát. Nové modely Marka, zámku a hnízda jsou součástí webové i přenosné verze.
 

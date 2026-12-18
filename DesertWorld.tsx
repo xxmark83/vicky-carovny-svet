@@ -23,8 +23,21 @@ function desertBlocks(){const decor:Block[]=[],peaks:Peak[]=[];const r=random(22
  for(let x=WORLD_BOUNDS.minX;x<WORLD_BOUNDS.maxX;x+=2.5)for(let z=WORLD_BOUNDS.minZ;z<WORLD_BOUNDS.maxZ;z+=2.5)if(desertPathDistance({x:x+1.25,z:z+1.25})>=2.5)r();
  // 3.19.0: cacti and rocks are drawn rounded by DesertPlants, the mountain wall by Mesas and the palms by the new Oasis.
  for(let i=0;i<10;i++)add({p:[52,desertHeight({x:52,z:-117})+i*1.6+.8,-117],s:[29-i*2.5,1.6,29-i*2.5],c:i%2?'#e1b267':'#f0cc86'});
- add({p:[52,19.8,-117],s:[3,2,3],c:'#ffe9a1'});
- for(let i=0;i<56;i++){const edge=i<20?0:i<40?1:i<48?2:3,progress=edge<2?(i%20)/19:(i%8)/7,x=edge===0?-103:edge===1?103:-106+progress*212,z=edge<2?37-progress*370:edge===2?43:-333,peak=58+r()*27,width=21+r()*12;peaks.push({x,z,peak,width});}
+ // Inlaid approach to the smaller palace. The broad bands break up the
+ // sandstone terraces without adding an obstacle to the playable lane.
+ const foot=desertHeight({x:52,z:-117});
+ add({p:[52,foot+15.3,-117],s:[14.4,1.3,9.7],c:'#dca251'});
+ add({p:[52,foot+15.94,-117],s:[14.65,.23,9.9],c:'#ffd379'});
+ for(let i=0;i<10;i++){
+  const y=foot+i*1.6,z=-117+(29-i*2.5)*.5;
+  add({p:[52,y+1.48,z+.035],s:[29.12-i*2.5,.18,.16],c:'#ffc95b'});
+  for(const side of [-1,1])add({p:[52+side*2.05,y+.81,z+.53],s:[.32,1.65,1.3],c:'#f9d080'});
+  for(let j=0;j<3;j++){
+   const h=(j+1)*1.6/3;
+   add({p:[52,y+h/2,z+.02+(2.5-j)*1.25/3],s:[3.8,h,.44],c:j%2?'#158b98':'#24707f'});
+  }
+ }
+ for(let i=0;i<56;i++){const edge=i<20?0:i<40?1:i<48?2:3,progress=edge<2?(i%20)/19:(i%8)/7,x=edge===0?-103:edge===1?103:-106+progress*212,z=edge<2?37-progress*370:edge===2?43:-333,peak=58+r()*27,width=21+r()*12;peaks.push({x,z:edge===3&&Math.abs(x)<56?z-27:z,peak,width});}
  // Monumental layered red rocks and wind arches, away from the main walkable lane.
  for(const side of [-1,1])for(let i=0;i<4;i++){const x=side*(59+i%2*9),z=-140-i*12,h=7+i*2;for(let j=0;j<6;j++)add({p:[x,desertHeight({x,z})+j*h/6+h/12,z],s:[7-j*.7,h/6,8-j*.75],c:j%2?'#d78f79':'#f0b58b'});}
  for(const p of DESERT_PATH.slice(1,-1))for(const side of [-1,1]){const x=p.x+side*5,z=p.z+4,y=desertHeight({x,z});add({p:[x,y+1.3,z],s:[.25,2.6,.25],c:'#a37b4d'});add({p:[x,y+2.7,z],s:[.65,.6,.65],c:'#ffe4a3'});}

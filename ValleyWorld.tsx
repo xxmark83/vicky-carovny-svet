@@ -37,7 +37,7 @@ function RoyalCastle({game}:{game:Game}){
   root.current!.visible=!(scene.fog instanceof THREE.Fog)||depth<Math.max(100,scene.fog.far+46);
  });
  return <group ref={root} position={[CASTLE.x,y,CASTLE.z]}>
- <mesh position={[0,-.5,-12]} receiveShadow castShadow><cylinderGeometry args={[26,30,1,32]}/><meshStandardMaterial color="#b6b9a6" roughness={.95}/></mesh>
+ <mesh position={[0,-.88,-12]} receiveShadow castShadow><cylinderGeometry args={[26,30,1,32]}/><meshStandardMaterial color="#b6b9a6" roughness={.95}/></mesh>
  {model?<primitive object={model.scene} dispose={null} position={[0,20.84,-17.1]} scale={[48,44,39]}/>:<>
  <Box p={[0,9,-15]} s={[23,18,15]} c="#f0dac4"/><Box p={[0,19,-15]} s={[25,2,17]} c="#fff0d4"/>
  <mesh position={[0,24,-15]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[17,8,4]}/><meshStandardMaterial color="#d882ac" roughness={.6}/></mesh>
@@ -53,7 +53,6 @@ function RoyalCastle({game}:{game:Game}){
  <mesh position={[0,3.3,-6.8]}><capsuleGeometry args={[2,3,4,12]}/><meshStandardMaterial color="#71566f"/></mesh>
  </>}
  <Beacons game={game} points={model?[[-9.6,31.1,-10.2],[8.83,25.9,-10.5],[6.43,42.4,-17.56]]:[[-18,29.9,-8],[18,29.9,-8],[0,41.7,-20]]}/>
- {[-1,1].map(side=><group key={side}><Box p={[side*9,1.5,5]} s={[7,3,7]} c="#b5b9a4"/><Box p={[side*9,3.1,5]} s={[7.3,.3,7.3]} c="#95b968"/>{Array.from({length:5},(_,i)=><mesh key={i} position={[side*9+(i%3-1)*1.6,3.6,4+Math.floor(i/3)*1.7]}><sphereGeometry args={[.65,8,6]}/><meshStandardMaterial color={i%2?'#ef9ec8':'#fff0b2'}/></mesh>)}</group>)}
  <Sign text="Auriho zámek" color="#ffcf86" position={[-5,.2,12]}/>
  </group>;}
 function ValleyWaters({low,game,calm}:{low:boolean;game:Game;calm:boolean}){const rockGeometry=useMemo(()=>new THREE.DodecahedronGeometry(.7,1),[]);useEffect(()=>()=>rockGeometry.dispose(),[rockGeometry]);const patches=useMemo(()=>{const p:WaterPatch[]=[];for(const c of CASCADES){p.push({p:[c.x,(c.top+c.bottom)/2,c.z],w:c.width,h:c.top-c.bottom,fall:true},{p:[c.x,c.top+.05,c.z-8],w:c.width+2,h:16},{p:[c.x,c.bottom+.1,c.z+9],w:c.width+7,h:18,pool:true});}

@@ -44,9 +44,9 @@ try{
  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
- assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 7.0');
- assert.match(await run('document.title'),/BETA 7\.0 · MAGIC ULTRA/);
- assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 7\.0 · MAGIC ULTRA/);
+ assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 7.1');
+ assert.match(await run('document.title'),/BETA 7\.1 · MAGIC KINGDOM/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 7\.1 · MAGIC KINGDOM/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');

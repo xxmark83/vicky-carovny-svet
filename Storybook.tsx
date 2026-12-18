@@ -1,3 +1,4 @@
+import {useParty} from './partyModels';
 import {MeshBasicNodeMaterial} from 'three/webgpu';
 import {attribute,positionLocal,sin,smoothstep,uniform,vec3} from 'three/tsl';
 import {breezeAt,lightWeather} from './mist';
@@ -14,6 +15,7 @@ import {cottageCraft,castleCraft,bridgeCraft} from './valleyCraft';
 
 export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
  const trees=game.layout.obstacles;
+ const cottage=!!useParty('cottage'),mill=!!useParty('mill');
  const matte=useHeroFadeMaterial(game);
  matte.vertexColors=true;
  matte.side=T.DoubleSide;
@@ -63,7 +65,8 @@ export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
   windows.color.setRGB(.85+glow*(1.9+night*1.9),.77+glow*(.86+night),.69+glow*.47);
   for(let i=0;i<parts.length;i++){
    const group=groups.current[i],{body,range}=parts[i],sphere=body.boundingSphere!;
-   if(group)group.visible=camera.position.distanceToSquared(sphere.center)<(range+sphere.radius)**2;
+   const house=i-(parts.length-FOREST_COTTAGES.length);
+   if(group)group.visible=!(house===0&&cottage||house===1&&mill)&&camera.position.distanceToSquared(sphere.center)<(range+sphere.radius)**2;
   }
  });
  useEffect(()=>()=>{for(const {body,light} of parts){body.dispose();light?.dispose();}},[parts]);

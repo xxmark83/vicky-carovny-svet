@@ -1,3 +1,4 @@
+import {kingdomShapes,kingdomRoles,type KingdomRole} from './kingdomMotion';
 import {starDragonRig} from './dragonMotion';
 import {flightRig} from './skyArt';
 import {partyFace} from './partyFace';
@@ -10,7 +11,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
-export type Role='vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
+export type Role=KingdomRole|'vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
@@ -33,6 +34,7 @@ function jaw(cx:number,cy:number,front:number,w:number,amount:number):Shape{
  };
 }
 const shapes:Partial<Record<Role,Shape[]>>={
+ ...kingdomShapes,
  mira:starDragonRig(),owl:flightRig(true),sunbird:flightRig(false),
  fenek:[
   // Left and right pinnae hinge independently above the skull.
@@ -64,7 +66,13 @@ const shapes:Partial<Record<Role,Shape[]>>={
    const hem=ramp(y,.50,.61)*(1-ramp(y,.65,.84))*(1-ramp(Math.abs(x),.29,.34));
    return [x*hem*.12,hem*z*.09,-hem*.044];
   },
-  smile(-.002,1.295,.31,.06,.021),jaw(-.002,1.295,.308,.085,.023)
+  smile(-.002,1.295,.31,.06,.021),jaw(-.002,1.295,.308,.085,.023),
+  // Follow-through at the loose end only. The turquoise tie and the
+  // crown are rigid, with the bend increasing towards the trailing tip.
+  (x,y,z)=>{
+   const end=ramp(-z,.165,.265)*ramp(-x,.08,.28)*ramp(1.7-y,.07,.53)*ramp(y,1.01,1.10);
+   return [-.045*end,.16*end,-.24*end];
+  }
  ],
  auri:[
   (x,y,z)=>{
@@ -136,7 +144,7 @@ export function instance(asset:GLTF,role:Role){
   const action=mixer.clipAction(clip).play();
   action.weight=0;actions[clip.name]=action;
  }
- const separate=role==='sprig'||role==='panda';
+ const separate=role==='sprig'||role==='panda'||role==='sword'||role==='shrine'||role==='chest'||role==='dragon';
  if(separate)surface.material=(surface.material as MeshStandardMaterial).clone();
  const face=role==='wolf'||role==='vicky'||role==='fenek'||role==='mira'||role==='auri'||role==='marek'
   ?partyFace(surface.material as MeshStandardMaterial,role==='wolf',role==='fenek',role==='mira',role==='auri',role==='marek'):null;
@@ -165,7 +173,9 @@ export function useParty(role:Role|null){
  const [actor,set]=useState<PartyModel|null>(null);
  useEffect(()=>{
   set(null);
-  if(!role||!enabled&&role!=='castle'&&role!=='nest')return;
+  // The character switch doesn't turn off buildings or interactable props.
+  if(!role||!enabled&&role!=='castle'&&role!=='nest'&&
+   (!kingdomRoles.includes(role as KingdomRole)||role==='hare'||role==='hedgehog'||role==='tortoise'||role==='dragon'))return;
   let entry=pool.get(role);
   if(!entry){
    const ready=new GLTFLoader().loadAsync('/cast/'+role+'-v1.glb').then(asset=>prepareParty(asset,role));

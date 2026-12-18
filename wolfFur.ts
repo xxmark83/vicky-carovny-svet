@@ -7,6 +7,7 @@ export function wolfFur(body:T.SkinnedMesh,low:boolean){
  const src=body.geometry,idx=src.index!;
  const {position,normal,uv,skinIndex,skinWeight}=src.attributes;
  const rng=random(24711);
+ const breeze:number[]=[];
  const points:number[]=[],axes:number[]=[],colors:number[]=[],indices:number[]=[],tex:number[]=[],joints:number[]=[],weights:number[]=[];
  const a=new T.Vector3(),b=a.clone(),c=a.clone(),p=a.clone(),n=a.clone(),v=a.clone();
  const tangent=a.clone(),dir=a.clone(),end=a.clone();
@@ -65,6 +66,12 @@ export function wolfFur(body:T.SkinnedMesh,low:boolean){
    function blade(t:number,h:number,lateral:number,brightness:number){
     end.copy(p).addScaledVector(dir,t*length).addScaledVector(n,h*lift).addScaledVector(tangent,lateral*width);
     points.push(end.x,end.y,end.z);
+    // Keep roots fixed and let just the long guard hairs flick in the wind.
+    // The existing skin weights carry the displacement through each joint.
+    if(!low){
+     const f=Math.max(t,0)**2*length*(tail?.31:ear?.12:.23);
+     breeze.push(f*(.74+.23*Math.sin(p.z*18)),f*.31,-f*.56);
+    }
     v.copy(n).addScaledVector(tangent,lateral*.11).addScaledVector(dir,t*.19).normalize();
     axes.push(v.x,v.y,v.z);
     colors.push(tint*brightness*.93,tint*brightness,tint*brightness*1.12);
@@ -79,5 +86,9 @@ export function wolfFur(body:T.SkinnedMesh,low:boolean){
  for(const [key,data] of Object.entries({position:points,normal:axes,color:colors,uv:tex,skinWeight:weights}))
   g.setAttribute(key,new T.Float32BufferAttribute(data,key==='uv'?2:key==='skinWeight'?4:3));
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));
+ if(!low){
+  g.morphTargetsRelative=true;
+  g.morphAttributes.position=[new T.Float32BufferAttribute(breeze,3)];
+ }
  g.setIndex(indices);g.name='Wolf coat';g.computeBoundingSphere();return g;
 }

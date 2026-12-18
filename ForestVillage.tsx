@@ -1,3 +1,4 @@
+import {useParty} from './partyModels';
 import {publishBatch} from './instanceWork';
 import {cottageBase} from './valleyCraft';
 import {forestPoint,BRIDGE} from './valleyLayout';
@@ -16,7 +17,7 @@ import type {MeshStandardNodeMaterial} from 'three/webgpu';
 import {useHeroFadeMaterial} from './OcclusionMaterial';
 
 type Craft='stone'|'planks'|'bark'|'leaf'|'decor';
-function villageBlocks(){
+function villageBlocks(cottage:boolean,mill:boolean){
  const b=Object.fromEntries((['stone','planks','bark','leaf','decor'] as Craft[]).map(k=>[k,[] as Block[]])) as Record<Craft,Block[]>;
  const add=(k:Craft,p:Block['p'],s:Block['s'],c:string,r=0)=>b[k].push({p,s,c,r});
  for(const [index,h] of FOREST_COTTAGES.entries()){
@@ -25,6 +26,7 @@ function villageBlocks(){
   const bottom=Math.min(...[-3,3].flatMap(x=>[-2.6,2.6].map(z=>groundHeight({x:h.x+x,z:h.z+z}))))-.1;
   a('stone',0,-(y-bottom)/2,0,[7,y-bottom+.1,6.1],'#a2aea0');
   a('planks',0,.09,0,[6.7,.18,5.8],'#c8aa74');
+  if(index===0&&cottage||index===1&&mill)continue;
   for(const side of [-1,1]){
    a('stone',side*3,1.65,0,[.38,3.3,5.3],index%2?'#b8c2b1':'#b5bbb1');
    a('bark',side*3,1.75,2.6,[.48,3.5,.48],'#8b6645');a('bark',side*3,1.75,-2.6,[.48,3.5,.48],'#8b6645');
@@ -69,7 +71,8 @@ function villageBlocks(){
 }
 
 export function ForestVillage({game,low}:{game:Game;low:boolean}){
- const base=useHeroFadeMaterial(game),blocks=useMemo(villageBlocks,[]);
+ const cottage=!!useParty('cottage'),mill=!!useParty('mill');
+ const base=useHeroFadeMaterial(game),blocks=useMemo(()=>villageBlocks(cottage,mill),[cottage,mill]);
  const mats=useMemo(()=>Object.fromEntries((Object.keys(blocks) as Craft[]).map(k=>{const m=base.clone();m.map=forestTexture(k==='decor'?'leaf':k);m.roughness=k==='decor'?.65:1;return [k,m];})) as Record<Craft,MeshStandardNodeMaterial>,[base,blocks]);
  useEffect(()=>()=>Object.values(mats).forEach(m=>{m.map?.dispose();m.dispose();}),[mats]);
  const blooms=useRef<THREE.InstancedMesh>(null),petals=useRef<THREE.InstancedMesh>(null),bees=useRef<THREE.InstancedMesh>(null),o=useMemo(()=>new THREE.Object3D(),[]),c=useMemo(()=>new THREE.Color(),[]);
