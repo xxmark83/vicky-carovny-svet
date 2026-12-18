@@ -1,15 +1,16 @@
 import {heroLine} from './characters';
 import {useEffect,useRef,useState} from 'react';
 import type {Game} from './game';
+import {guideCue} from './creatorVoice';
 import {dialogue} from './dialogue';
 import {introCaption} from './cinematic';
 import {chooseCzechVoice,spokenText} from './speech';
-// Prefer a Czech voice on the device. Never substitute a Slovak or English narrator.
+// Use local recordings first. A Czech system voice can fill dynamic prompts.
 export function VoiceGuide({game,enabled,introSound=false,volume=.5,onSpeaking}:{game:Game;enabled:boolean;introSound?:boolean;volume?:number;onSpeaking:(speaking:boolean)=>void}){
  const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]),seen=useRef(''),owner=useRef(game),notify=useRef(onSpeaking),session=useRef(0);
  notify.current=onSpeaking;
  const riddle=game.lilies.spoken||game.fair.spoken,prior=useRef('');
- const dubbed=dialogue(game)?.clip.file;
+ const dubbed=dialogue(game)?.clip.file||guideCue(game)?.id;
  const introTitle=game.mode==='intro'?introCaption(game.introTime,game.level,game.detailedCast).title:'';
  useEffect(()=>{if(!('speechSynthesis' in window))return;const update=()=>setVoices(window.speechSynthesis.getVoices());update();window.speechSynthesis.addEventListener('voiceschanged',update);return()=>window.speechSynthesis.removeEventListener('voiceschanged',update);},[]);
  useEffect(()=>{
@@ -41,5 +42,5 @@ export function VoiceGuide({game,enabled,introSound=false,volume=.5,onSpeaking}:
 export function CzechVoiceStatus(){
  const [voice,setVoice]=useState<string|null>(null);
  useEffect(()=>{if(!('speechSynthesis' in window))return;const update=()=>setVoice(chooseCzechVoice(window.speechSynthesis.getVoices())?.name??null);update();window.speechSynthesis.addEventListener('voiceschanged',update);return()=>window.speechSynthesis.removeEventListener('voiceschanged',update);},[]);
- return <p className="small-copy">Čtyři příběhy mají vlastní české hlasy. {voice?`Další rady předčítá ${voice}.`:'Další rady najdeš na obrazovce.'} <a href="/voices/CREDITS.txt" target="_blank" rel="noreferrer">Autoři hlasů</a></p>;
+ return <p className="small-copy">České hlasy pro příběhy a dílnu vytvořila umělá inteligence. {voice?`Další rady předčítá ${voice}.`:'Další rady najdeš na obrazovce.'} <a href="/voices/CREDITS.txt" target="_blank" rel="noreferrer">Autoři hlasů</a></p>;
 }

@@ -44,9 +44,9 @@ try{
  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
- assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 8.0');
- assert.match(await run('document.title'),/BETA 8\.0 · DRAČÍ DÍLNA/);
- assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 8\.0 · DRAČÍ DÍLNA/);
+ assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 9.0');
+ assert.match(await run('document.title'),/BETA 9\.0 · KOUZELNÁ DÍLNA/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 9\.0 · KOUZELNÁ DÍLNA/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');

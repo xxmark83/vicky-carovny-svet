@@ -50,7 +50,7 @@ function tracksTexture(){
 // All tracks and both soft contact shadows share one dynamic mesh. Cache each
 // static print's four vertices until that contact leaves the bounded history.
 function createBatch(){
- const capacity=trackLimit+10;
+ const capacity=trackLimit+10+13;
  const position=new THREE.BufferAttribute(new Float32Array(capacity*12),3).setUsage(THREE.DynamicDrawUsage);
  const uv=new THREE.BufferAttribute(new Float32Array(capacity*8),2).setUsage(THREE.DynamicDrawUsage);
  const color=new THREE.BufferAttribute(new Float32Array(capacity*16),4).setUsage(THREE.DynamicDrawUsage);
@@ -136,6 +136,14 @@ function createBatch(){
     quad(corners(center,p.yaw,wolf?.42:.49,wolf?.51:.63,scratch),tiles.shade,shade,.55*strength*strength);
    }
   };
+  // Guardians use the same shadow atlas and draw call as the footprints.
+  if(game.mode==='playing'&&!game.inCave&&!game.flying){
+   for(const e of game.enemies){
+    if(e.hp<=0||Math.hypot(e.x-game.player.x,e.z-game.player.z)>(low?14:32))continue;
+    const size=e.type===2?3.15:1.55;
+    quad(corners(e,e.yaw,size,size*.8,scratch),tiles.shade,shade,.39);
+   }
+  }
   const height=Math.max(0,game.player.y);
   if(!game.flying&&!game.landing&&height<2)
    quad(corners(game.player,game.player.yaw,1.28,1.17,scratch),tiles.shade,shade,.44/(1+height*2));

@@ -106,13 +106,18 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   b.Head.rotateZ(.055*wave+.1*joy);
   b.Spine.rotateY(.1*joy*Math.sin(5*t));
  }
+ const riding=game.studio.ride;
+ if(riding&&riding.type!=='bounce'){
+  for(const side of ['Left','Right']){const leg=b[side+'UpLeg'],knee=b[side+'Leg'];if(leg&&knee){base(leg);base(knee);leg.rotateX(-1.28);knee.rotateX(1.05);}}
+  b.Spine.rotateX(riding.type==='slide'?-.18:Math.sin(riding.age*3.1)*.08);
+ }
  const grip=1-joy,slash=game.swingId%3===1;
  aim(actor,b.LeftArm,b.LeftForeArm,.35-.11*swing,(boy?.76:1)-.10*(1-ready)+swing*.1,.14+.21*swing,grip);
  aim(actor,b.LeftForeArm,b.LeftHand,.49-swing*(slash?.65:.28),(boy?.72:.92)+ready*.3+swing*.2,.36+swing*.32,grip);
  scene.worldToLocal(b.LeftHand.getWorldPosition(tool.position));
  tool.position.x+=.052;tool.position.y+=.045;tool.position.z+=.045;
- tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:0,-.34-.18*pace-.3*ready,'YXZ');
- tool.scale.setScalar(.7*(1-joy));tool.visible=joy<.95&&!petting&&!game.song.shot&&!game.fair.visit&&!game.lilies.shot&&!game.dragon.shot&&!game.trail.shot&&!game.chimes.shot;
+ tool.rotation.set(.19+1.38*swing-.54*ready,slash?swing*1.3:turn*.22,-.34-.18*pace+.045*Math.sin(g-.74)*pace-.3*ready,'YXZ');
+ tool.scale.setScalar(.7*(1-joy));tool.visible=!riding&&joy<.95&&!petting&&!game.song.shot&&!game.fair.visit&&!game.lilies.shot&&!game.dragon.shot&&!game.trail.shot&&!game.chimes.shot;
  crown.visible=game.secretFound;
  if(crown.visible){
   scene.worldToLocal(b.Head.getWorldPosition(crown.position));
@@ -120,6 +125,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
   if(boy)crown.position.z+=.105;
  }
  if(boy){
+  shape[0]=articulation(game,'Vikoušek');
   if(actor.face){actor.face.close.value=1-blink(t,4.4);actor.face.joy.value=joy;}
   return;
  }
@@ -134,7 +140,7 @@ export function poseVicky(actor:Actor,game:Game,t:number,air:boolean,tool:Group,
  const follow=.5+.5*Math.sin(2*g-1.42);
  shape[0]=Math.sin(g-.65)*pace*.85+.18*Math.sin(t*2.7)+.33*swing+gust-.38*turn;
  shape[4]=air?.86+.12*Math.sin(4.2*t-1.15):
-  .045+.026*Math.sin(2.7*t-.91)+pace*(.22+.23*follow)+.24*swing+(jumping?.29:0);
+  .045+.026*Math.sin(2.7*t-.91)+pace*(.22+.23*follow)+.24*swing+.09*Math.abs(turn)+.065*Math.max(0,drive)+(jumping?.29:0);
  shape[1]=Math.sin(g+.46)*pace*.55+pace*.55+(air?.76+.115*Math.sin(t*4.2-.84):jumping?.65:0);
 }
 
@@ -179,7 +185,7 @@ export function poseWolf(actor:Actor,game:Game,t:number,turn:number,resting:bool
  base(b.tail1);b.tail1.rotateY(wag*(resting?.08:.24*sway+eager*.46+.34*song.answer)+.35*curve);
  b.tail1.rotateX(.25*listenBack-.18*pet-.13*song.answer);
  base(b.tail2);b.tail2.rotateY(MathUtils.lerp(Math.sin(t*4.7-.76),Math.sin(t*10-.76),eager)*(.21*sway+.18*eager)+.19*curve);
- b.tail2.rotateX(.055*Math.sin(t*3.4-.54)+song.answer*.16);
+ b.tail2.rotateX(.055*Math.sin(t*3.4-.54)+song.answer*.16+.12*eager*Math.sin(t*10-1.42)+.08*moving*Math.cos(game.heroGait-.45));
  base(b.earL);base(b.earR);
  // A short, asymmetric double flick between longer listening poses.
  const flick=Math.max(0,Math.sin(t*1.17))**54;

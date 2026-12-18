@@ -27,7 +27,7 @@ export function ChickenHero({game,hero=false,low=false}:{game:Game;hero?:boolean
   tail.current!.rotation.y=Math.sin(phase)*speed*.12+Math.sin(t*1.3)*.04;tail.current!.rotation.x=air?-.25:Math.sin(t*2)*.03;
   const support=!shot&&!hero&&!air&&game.player.y===0?
    groundPose(game,low,'chicken',game.player,root.current!.rotation.y,phase,Math.min(1,speed*3)):null;
-  if(support){
+  if(support&&!game.studio.ride){
    root.current!.position.y=support.y+(joy?Math.abs(Math.sin(t*5))*.18:0);
    root.current!.rotation.x=0;
    body.current!.rotation.x-=speed*.05;
@@ -41,6 +41,7 @@ export function ChickenHero({game,hero=false,low=false}:{game:Game;hero?:boolean
   });
   wings.current.forEach((wing,i)=>{const side=i?1:-1;wing!.rotation.set(-Math.sin(phase)*speed*.25,0,side*(air?1.2+Math.sin(t*11)*.35:joy?.55+Math.sin(t*7)*.3:.10));});
   const right=wings.current[1]!;if(game.swordCharge>.25)right.rotation.set(-1.25-game.swordCharge*.4,0,-.2);if(game.attackTime>0){const swing=Math.sin((1-game.attackTime/game.attackDuration)*Math.PI);right.rotation.set(-1.7*swing,swing*.4,-1.1*swing);}
+  if(game.studio.speaker==='chicken')head.current!.rotation.x+=game.studio.mouth*.14;
   ring.current!.visible=game.flying;
  },-2);
  return <group ref={root}>

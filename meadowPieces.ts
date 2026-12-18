@@ -1,3 +1,5 @@
+import {creatorGeometry} from './creatorGeometry';
+import {parts} from './creatorCatalog';
 import {BoxGeometry,Color,Float32BufferAttribute} from 'three';
 import type {BufferGeometry} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -75,3 +77,9 @@ export const meadowPieceGeometry:Partial<Record<number,BufferGeometry>>={
  [STAIR_KIND]:stairs,[ROOF_KIND]:roof,[LANTERN_KIND]:lantern,
  [BED]:bed,[TABLE]:table,[DOOR]:frame,[SAPLING]:seed,[CROWN]:prize,[WINDOW]:windowFrame,[FENCE]:fence,[BEAM]:beam,[PLANTER]:flowers,
 };
+// Make detailed shapes on first use. All placements of a part share one mesh.
+for(const p of parts)Object.defineProperty(meadowPieceGeometry,p.kind,{configurable:true,get(){
+ const shape=creatorGeometry(p);
+ Object.defineProperty(meadowPieceGeometry,p.kind,{value:shape});
+ return shape;
+}});

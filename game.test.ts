@@ -388,7 +388,7 @@ test('meadow friends stroll inside the safe meadow, around the building lot',()=
 import {BUILD_KINDS,FRIEND_GIFTS,giftAt,STAR_KIND,SUN_KIND,STAIR_KIND,ROOF_KIND,LANTERN_KIND} from './building.ts';
 test('friends bring new cubes as gifts and the palette always shows one next present',()=>{
  const b=new CreativeBuild();b.friends=new Friends();
- for(let k=0;k<5;k++)assert.equal(b.unlocked(k),true);for(let k=5;k<=SUN_KIND;k++)assert.equal(b.unlocked(k),false);assert.equal(b.unlocked(99),false);
+ for(let k=0;k<5;k++)assert.equal(b.unlocked(k),true);for(let k=5;k<=SUN_KIND;k++)assert.equal(b.unlocked(k),false);assert.equal(b.unlocked(BUILD_KINDS.length),false);
  assert.deepEqual(b.nextGift(),{kind:6,missing:1});assert.equal(b.place({x:1,y:0,z:1,kind:6}),false);assert.match(b.notice,/kamarád/);assert.equal(b.cells.length,0);
  b.friends.add(4);assert.equal(b.unlocked(6),true);assert.equal(b.place({x:1,y:0,z:1,kind:6}),true);assert.deepEqual(b.nextGift(),{kind:7,missing:1});
  for(const id of [0,1,2,3,5,6])b.friends.add(id);for(const g of FRIEND_GIFTS)assert.equal(b.unlocked(g.kind),true);assert.equal(b.nextGift(),null);

@@ -1,3 +1,5 @@
+import {CreatorPanel} from './CreatorPanel';
+import {firstPart} from './creatorCatalog';
 import {DreamIcon} from './DreamIcon';
 import {isWonder} from './dreamCatalog';
 import {PaintBox,PlayKeys} from './PaintBox';
@@ -16,7 +18,7 @@ export function CraftHUD({game,done,refresh,openShelf}:{game:Game;openShelf:()=>
  const [open,setOpen]=useState(false);
  const c=game.craft,f=c.field(game),area=areaOf(game),max=heightLimit(area);
  const crystal=crystalOf(area),planning=c.tool==='plan';
- const swatches=[RAINBOW,1,2,crystal,oreOf(area),14,12,13,18,19,20,21,0,4,3,...pieces.map((_,i)=>i)]
+ const swatches=[RAINBOW,1,2,crystal,oreOf(area),14,12,13,18,19,20,21,0,4,3,...pieces.slice(0,firstPart).map((_,i)=>i)]
   .filter((k,i,list)=>list.indexOf(k)===i&&c.unlocked(game,k));
  const rotate=planning||canRotatePiece(c.selected)&&!c.erase&&!c.fill;
  const holes=f.pits.some(p=>Math.hypot(p.x-game.player.x,p.z-game.player.z)<=10.01);
@@ -69,6 +71,7 @@ export function CraftHUD({game,done,refresh,openShelf}:{game:Game;openShelf:()=>
      <button className="kit-mine" disabled={!c.validPreview} onClick={change(()=>c.commit(game))}><Check/><small>Postavit</small></button>
     </div>:<>
     <div className="kit-pieces" aria-label="Stavební díly">
+     <CreatorPanel game={game} refresh={refresh}/>
      <button className="wonder-shortcut" aria-label="Kouzelné stavby" onClick={openShelf}><DreamIcon name="carousel"/><small>Stavby</small></button>
      {game.book.skyBadges>0&&!game.inCave&&<button className="nest-plan" aria-label="Auriho hnízdo" onClick={change(()=>choosePlan('nest'))}><span aria-hidden="true">🪺</span><small>Hnízdo</small></button>}
      <PaintBox game={game} refresh={refresh}/>

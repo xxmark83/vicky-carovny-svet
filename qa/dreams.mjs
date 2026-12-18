@@ -41,6 +41,11 @@ for(const role of dreamRoles){
  assert.equal(a.shape.length,dreamPoses[role]?.length??0,role);
  if(isGuard(role)){
   assert.notEqual(a.material,b.material);assert.equal(a.shape.length,3);
+  assert.notEqual(a.bones.Look,b.bones.Look);assert.equal(a.surface.skeleton.bones.length,6);
+  for(let i=0;i<attrs.position.count;i++){
+   const w=attrs.skinWeight.array.subarray(i*4,i*4+4);
+   assert.ok(w.every(v=>Number.isFinite(v)&&v>=0)&&Math.abs(w.reduce((a,b)=>a+b,0)-1)<1e-5,role);
+  }
   const e=game.enemies[0];e.hit=.2;poseDreamGuard(a,e,1.25,false,2);
   assert.notEqual(a.material.emissiveIntensity,b.material.emissiveIntensity);
   poseDreamGuard(a,e,1.25,true,2);assert.ok(a.shape.every(x=>x===0));

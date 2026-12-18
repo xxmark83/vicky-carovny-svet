@@ -1,3 +1,6 @@
+import {ToyRows,ToyLife} from './CreatorModels';
+import {part} from './creatorCatalog';
+import {faceStep} from './creatorGeometry';
 import {useParty} from './partyModels';
 import {deposits} from './dreamCatalog';
 import {useEffect,useLayoutEffect,useMemo,useRef} from 'react';
@@ -199,7 +202,7 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
   if(!onGrid){
    const n=e.face?.normal.clone()??new T.Vector3(0,1,0);
    n.applyAxisAngle(new T.Vector3(0,1,0),(cell.turn??0)*turnAngle);
-   result.x+=Math.round(n.x);result.y+=Math.round(n.y);result.z+=Math.round(n.z);
+   const step=faceStep(n.x,n.y,n.z);result.x+=step.x;result.y+=step.y;result.z+=step.z;
   }
   return result;
  }
@@ -245,7 +248,8 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
  return <>
   {holes.length>0&&<Batch cells={holes} area={area} kind={0} brush={brush} grid empty/>}
   {grid.length>0&&<Batch cells={grid} area={area} kind={0} brush={brush} grid/>}
-  {groups.visible.map(([key,cells])=>!active&&!inside&&cells.length>=24&&[1,2,7].includes(key)&&cells.every(b=>!b.turn)
+  <ToyLife game={game}/>
+  {groups.visible.map(([key,cells])=>part(cells[0].kind)?<ToyRows key={key} cells={cells} game={game} down={brush?.down} move={brush?.move} up={brush?.up}/>:!active&&!inside&&cells.length>=24&&[1,2,7].includes(key)&&cells.every(b=>!b.turn)
    ?<Exterior key={key} cells={cells} area={area} light={light} solid={groups.solid}/>
    :<Batch key={key} light={light} cells={cells} kind={cells[0].kind} area={area} brush={brush}/>)}
   {!!lamps.length&&<LampLight cells={lamps}/>}

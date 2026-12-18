@@ -1,6 +1,6 @@
 {
   "name": "vicky-carovny-svet",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,10 +9,10 @@
     "lint": "tsc --noEmit && node qa/lint-render.mjs",
     "test:performance": "node --import tsx --test --test-isolation=none performance.test.ts upload.test.ts",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --import tsx --test --test-isolation=none game.test.ts remaster.test.ts performance.test.ts upload.test.ts ultra.test.ts dreams.test.ts",
+    "test": "node --import tsx --test --test-isolation=none game.test.ts remaster.test.ts performance.test.ts upload.test.ts ultra.test.ts dreams.test.ts creator.test.ts",
     "assets:build": "node scripts/build-forest-assets.mjs",
     "test:offline": "node qa/offline-assets.mjs",
-    "test:assets": "node scripts/validate-assets.mjs && node qa/cast.mjs && node --import tsx qa/party.mjs && node --import tsx qa/wardrobe.mjs && node --import tsx qa/kingdom.mjs && node --import tsx qa/dreams.mjs"
+    "test:assets": "node scripts/validate-assets.mjs && node qa/cast.mjs && node --import tsx qa/party.mjs && node --import tsx qa/wardrobe.mjs && node --import tsx qa/kingdom.mjs && node --import tsx qa/dreams.mjs && node --import tsx qa/creator.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

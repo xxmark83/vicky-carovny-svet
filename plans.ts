@@ -1,11 +1,14 @@
+import {partKind as K} from './creatorCatalog';
 import {isWonder,wonders,type Wonder} from './dreamCatalog';
 import {finishId} from './paint';
 import {MARBLE,DOOR,BED,TABLE,BASIN,SAPLING,CROWN,GLASS,canRotatePiece,cellKey,ROOF_KIND,LANTERN_KIND,WINDOW,FENCE,BEAM,PLANTER,type BuildCell,type CreativeBuild,BUILD_LOT} from './building';
 
 export type Tool='block'|'line'|'floor'|'wall'|'plan';
-export type Plan=Wonder|'nest'|'cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion'|'piano'|'heart'|'lodge'|'pond'|'pen'|'fountain'|'orchard'|'cup';
+export type Plan=Wonder|'railway'|'playpark'|'villa'|'ranch'|'nest'|'cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion'|'piano'|'heart'|'lodge'|'pond'|'pen'|'fountain'|'orchard'|'cup';
 export const plans:Record<Plan,{name:string;icon:string}>={
  ...wonders,
+ railway:{name:'Vláčkodráha',icon:'🚂'},playpark:{name:'Hřiště',icon:'🛝'},
+ villa:{name:'Domek s růžemi',icon:'🏡'},ranch:{name:'Zvířecí farma',icon:'🐇'},
  nest:{name:'Auriho hnízdo',icon:'🪺'},
  cottage:{name:'Chaloupka',icon:'🏡'},tower:{name:'Rozhledna',icon:'🏰'},
  garden:{name:'Zahrádka',icon:'🌷'},shelter:{name:'Vlčí pelíšek',icon:'🐾'},
@@ -25,7 +28,29 @@ export function design(id:Plan,origin:BuildCell,turn:number){
   if(canRotatePiece(kind))c.turn=(r+turn)%4;
   cells.set(cellKey(c),c);
  };
- if(isWonder(id)){
+ if(id==='railway'){
+  for(const z of [-1,1])for(let x=-1;x<=1;x++)add(x,0,z,K('track'),1);
+  for(const x of [-2,2])add(x,0,0,K('track'));
+  add(-2,0,-1,K('curve'));add(2,0,-1,K('curve'),3);
+  add(-2,0,1,K('curve'),1);add(2,0,1,K('curve'),2);
+  add(0,0,-2,K('station'));add(-2,0,-2,K('lamp',2));
+ }else if(id==='playpark'){
+  add(-2,0,0,K('swing'));add(0,0,0,K('slide'));add(2,0,0,K('bounce'));
+  add(2,0,-2,K('kiosk'));add(-2,0,-2,K('seat',2));add(0,0,-2,K('flower'));
+ }else if(id==='ranch'){
+  for(const z of [-2,2])for(let x=-2;x<=2;x++)add(x,0,z,K(!x&&z===2?'gate':'fence'));
+  for(const x of [-2,2])for(let z=-1;z<=1;z++)add(x,0,z,K('fence',1),1);
+  add(0,0,-1,K('feed'));add(-1,0,-1,K('flower',1));
+ }else if(id==='villa'){
+  for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
+   if(Math.abs(x)===2||Math.abs(z)===2)for(let y=0;y<3;y++){
+    if(x===0&&z===2&&y<2){if(!y)add(x,0,z,K('door'));continue;}
+    add(x,y,z,Math.abs(x*z)===4?BEAM:y===1&&(z===0||Math.abs(x)===1)?K('window'):y?1:MARBLE,x===2?1:x===-2?3:z===-2?2:0);
+   }
+   add(x,3,z,x?K('roof'):K('ridge'),x>0?1:3);
+  }
+  add(1,4,-1,K('chimney'));add(-1,0,-1,K('seat'));add(1,0,-1,K('lamp'));add(1,0,0,K('rug'));
+ }else if(isWonder(id)){
   // All nine cells stay editable. Only the central marble carries the sculpture.
   const garden=id==='treehut'||id==='housecap'||id==='well';
   const brass=id==='forge'||id==='loco'||id==='scope';
@@ -167,9 +192,9 @@ export function homeSite(b:CreativeBuild,id:Plan){
 }
 
 export function prepareMeadowPlan(b:CreativeBuild,id:Plan){
- b.paint=null;b.inspiration=false;b.hover=null;b.erase=false;b.fill=false;
+ b.copy=null;b.paint=null;b.inspiration=false;b.hover=null;b.erase=false;b.fill=false;
  b.turn=0;b.plan=id;b.brush='block';b.origin=null;
- b.planCenter=(id==='nest'||isWonder(id)?homeSite(b,id):undefined)??{x:9,y:0,z:9,kind:0};
+ b.planCenter=(id==='nest'||['railway','playpark','villa','ranch'].includes(id)||isWonder(id)?homeSite(b,id):undefined)??{x:9,y:0,z:9,kind:0};
  b.preview=design(id,b.planCenter,0);b.resetView();
  b.notice=id==='nest'&&b.canStamp(b.preview)?'Klepni na Postavit, nebo vyber jiné místo.':'Klepni na místo pro stavbu.';
 }

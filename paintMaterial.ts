@@ -7,7 +7,7 @@ import {meadowPieceGeometry} from './meadowPieces';
 // beams, stairs, etc. All solid painted cubes can share the same draw call.
 export function batchKey(c:BuildCell){
  if(c.finish===undefined)return c.kind;
- return 100+(meadowPieceGeometry[c.kind]?c.kind+1:0)*4+pattern(c.finish);
+ return 1000+(meadowPieceGeometry[c.kind]?c.kind+1:0)*4+pattern(c.finish);
 }
 const art=[
  [],

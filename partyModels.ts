@@ -1,3 +1,4 @@
+import {rigGuard} from './guardRig';
 import {dreamPoses} from './dreams';
 import {isGuard,isDreamProp,type DreamRole} from './dreamCatalog';
 import {kingdomShapes,kingdomRoles,type KingdomRole} from './kingdomMotion';
@@ -13,7 +14,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
-export type Role=DreamRole|KingdomRole|'vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
+export type Role=`toy${number}`|DreamRole|KingdomRole|'vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
@@ -37,6 +38,7 @@ function jaw(cx:number,cy:number,front:number,w:number,amount:number):Shape{
 }
 const shapes:Partial<Record<Role,Shape[]>>={
  ...kingdomShapes,...dreamPoses,
+ marek:[jaw(0,1.076,.318,.09,.024)],
  mira:starDragonRig(),owl:flightRig(true),sunbird:flightRig(false),
  fenek:[
   // Left and right pinnae hinge independently above the skull.
@@ -131,6 +133,7 @@ export function prepareParty(asset:GLTF,role:Role){
   });
   o.updateMorphTargets();
  });
+ if(isGuard(role))rigGuard(asset.scene);
  return asset;
 }
 
@@ -172,7 +175,7 @@ function release(asset:GLTF){
 }
 export function useParty(role:Role|null){
  const enabled=useContext(PartyEnabled);
- const visible=!!role&&(enabled||role==='castle'||role==='nest'||isDreamProp(role)||
+ const visible=!!role&&(enabled||role.startsWith('toy')||role==='castle'||role==='nest'||isDreamProp(role)||
   kingdomRoles.includes(role as KingdomRole)&&!['hare','hedgehog','tortoise','dragon'].includes(role));
  const [actor,set]=useState<PartyModel|null>(null);
  useEffect(()=>{

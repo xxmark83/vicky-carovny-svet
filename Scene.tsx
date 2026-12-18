@@ -271,6 +271,16 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
    camera.position.copy(pos);look.copy(desiredLook);
   }
  }
+ // Hold the frame on the ride, so a swing or a trampoline moves inside
+ // the picture instead of lifting and dropping the entire camera.
+ if(game.mode==='playing'&&game.studio.ride&&!game.inCave){
+  const r=game.studio.ride,train=r.type==='train',angle=game.cameraYaw;
+  const x=train?game.player.x:r.site.x,z=train?game.player.z:r.site.z;
+  const arm=train?(portrait?6.6:5.2):(portrait?5:4.15);
+  pos.set(x+Math.sin(angle)*arm,r.site.y+(train?4.1:2.55),z+Math.cos(angle)*arm);
+  pos.y=Math.max(pos.y,game.floor(pos)+1.4);
+  desiredLook.set(x,r.site.y+(r.type==='bounce'?1.9:1.04),z);
+ }
  if(game.mode==='craft'){
   const kit=game.craft,a=kit.yaw,preview=kit.tool==='plan'?kit.anchor:null;
   const focus=preview??kit.focus,wide=!!focus&&(kit.plan==='heart'||kit.plan==='piano');
@@ -281,8 +291,8 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   const frame=wide&&portrait?Math.max(1.3,Math.min(2,.76*window.innerHeight/window.innerWidth)):portrait?1.18:1;
   const wonder=focus&&isWonder(kit.plan)&&kit.tool==='plan'||kit.focus?.wonder!==undefined&&!preview;
   const nest=focus&&kit.plan==='nest'&&kit.tool!=='plan';
-  const z=kit.zoom*frame*(nest?.69:wonder?.75:1),h=game.floor(p)+(kit.cut?Math.max(0,kit.cut-2):focus?
-   (wonder?1.14:kit.plan==='heart'?2.15:kit.plan==='cottage'||kit.plan==='tower'?1.85:.55):Math.max(0,game.standing(p)-game.floor(p)));
+  const z=kit.zoom*frame*(nest?.69:wonder?.75:focus&&['villa','railway','playpark','ranch'].includes(kit.plan)?.78:1),h=game.floor(p)+(kit.cut?Math.max(0,kit.cut-2):focus?
+   (wonder?1.14:kit.plan==='heart'?2.15:kit.plan==='cottage'||kit.plan==='villa'||kit.plan==='tower'?1.85:.55):Math.max(0,game.standing(p)-game.floor(p)));
   pos.set(p.x+Math.sin(a)*8.6*z,h+(nest||wonder?6.8:10.8)*z,p.z+Math.cos(a)*8.6*z);
   desiredLook.set(p.x-Math.sin(a)*(focus?0:1.25),h+.6,p.z-Math.cos(a)*(focus?0:1.25));
  }

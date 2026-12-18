@@ -57,7 +57,7 @@ function VickyHero({game,hero=false,low=false,texture}:HeroProps & {texture:THRE
    const fish=game.dragon.shot?(game.dragon.solved?starRoute(game).spring:meetMira):game.chimes.shot?den:visitor(game)??(game.lilies.shot?(game.desert?springs[game.lilies.shot.index]:brook):null);
    const yaw=fish?bearing(game.player,fish):song?game.player.yaw+shortest(bearing(game.player,game.wolf)-game.player.yaw)*song.response*.88:actor&&pet?game.player.yaw+toWolf*THREE.MathUtils.smoothstep(game.petTime,0,.32):game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
   const airborne=air||game.landing||game.player.y>0;
-  const planted=!hero&&game.mode!=='intro'&&!airborne&&!pet;
+  const planted=!game.studio.ride&&!hero&&game.mode!=='intro'&&!airborne&&!pet;
   const boots=actor&&planted&&game.mode==='playing'&&(!joy||game.walking);
   const stride=boots&&!game.attackTime&&!game.swordCharge&&!game.hurtFlash;
   const support=planted&&!boots?groundPose(game,low,'vicky',game.player,root.current!.rotation.y,phase,Math.min(1,speed*3)):null;

@@ -94,7 +94,7 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
   if(s<1){
    r.visible=true;r.position.set(x,y+.047,z);
    r.scale.setScalar(calm?.64:(.1+.94*Math.sqrt(s))*(big?1.8:1));
-   const m=r.material as T.MeshBasicMaterial;m.opacity=(1-s)*.95;m.color.set(dyed||(f.remove&&!f.prize?'#ffbc69':'#fff898'));
+   const m=r.material as T.MeshBasicMaterial;m.opacity=(1-s)*.95;m.color.set(dyed||(f.remove&&!f.prize?f.kind>=36?'#78ffef':'#ffbc69':'#fff898'));
   }
   if(calm)return;
   if(f.remove&&s<.91){
@@ -106,7 +106,7 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
   // The same instanced pool covers sparkles and symbols, including playback.
   mesh.visible=true;
   const glyph=stamped?symbols[musical(f)?2:pattern(f.finish!)===1?0:1]:null;
-  mesh.count=glyph?glyph.length+12:big?48:19;
+  mesh.count=glyph?glyph.length+12:big?48:f.remove?32:19;
   for(let i=0;i<mesh.count;i++){
    if(glyph&&i<glyph.length){
     const [u,v]=glyph[i],scale=(.105+.065*Math.min(1,t*5))*Math.min(1,(1-t)*4);
@@ -118,7 +118,7 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
    const k=i%7,a=i*2.3999,age=Math.max(0,(t-.017*k)/(1-.017*k));
    if(f.remove&&!big&&i%4!==0){
     // Splinters tumble end over end. Rock chips have one short rebound.
-    const timber=f.kind===1&&!f.dig,stone=(f.kind===2||f.kind===7)&&!f.dig;
+    const timber=(f.kind===1||f.kind>=36)&&!f.dig,stone=(f.kind===2||f.kind===7)&&!f.dig;
     const u=Math.min(1,age/.66),bounce=Math.max(0,(age-.66)/.34);
     const arc=4*u*(1-u)*(.34+k*.093)+4*bounce*(1-bounce)*(stone?.23:.065);
     const r=(.14+u*(.65+k*.086)+bounce*.17)*(f.dig?.8:1);

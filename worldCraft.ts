@@ -1,3 +1,7 @@
+import {albumKey,capture,loadAlbum,stampCopy,type Album} from './blueprints';
+import {part} from './creatorCatalog';
+import {passable} from './creatorRun';
+import {heroCue,speakPart} from './creatorVoice';
 import {validWonder,overlapsWonder} from './building';
 import {isWonder,needed} from './dreamCatalog';
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
@@ -117,6 +121,10 @@ export class Field {
   const first=column[0];
   if(first.nest||first.wonder)return null;
   if(first.kind===DOOR||first.y>floor+1)return undefined;
+  const shape=part(first.kind)?.shape;
+  if(shape==='bridge')return first.y+.19;
+  if(passable(first.kind))return undefined;
+  if(shape&&shape!=='stairs')return null;
 
   // A continuous column topped with stairs is never an invisible wall.
   // Stop at the first gap, leaving the overhead roof intact.
@@ -125,7 +133,7 @@ export class Field {
   const next=column[c.y-first.y+1];
   if(next&&next.y<c.y+3)return null;
   if([LANTERN_KIND,WINDOW,PLANTER,FENCE].includes(c.kind))return null;
-  if(c.kind!==STAIR_KIND){
+  if(c.kind!==STAIR_KIND&&part(c.kind)?.shape!=='stairs'){
    if(first.y!==floor||c.y>floor)return null;
    return c.y+1;
   }
@@ -156,6 +164,20 @@ export class Field {
 }
 export class WorldCraft {
  fields:Record<Area,Field>;
+ album:Album=[];copy:BuildCell[]|null=null;
+ rememberDesign(g:Game,meadow=false){
+  const b=meadow?g.build:this,all=meadow?g.build.cells:this.field(g).cells;
+  const origin=(!meadow&&this.focus)||b.flash||all.at(-1);
+  const items=origin?capture(all,origin):[];
+  if(!items.length){b.notice='Polož díl doprostřed stavby a zkus to znovu.';return false;}
+  const same=JSON.stringify(items);
+  this.album=[items,...this.album.filter(c=>JSON.stringify(c)!==same)].slice(0,3);
+  let stored=false;
+  try{stored=this.storage?.setItem(albumKey,JSON.stringify(this.album))??false;}catch{/* Session copy still works. */}
+  b.notice=stored===false?'Předloha zůstane jen do zavření hry.':'Hotovo! Předlohu najdeš v dílcích.';
+  g.emitSound('chime');return true;
+ }
+ proposal(p:BuildCell,turn:number){return this.copy?stampCopy(this.copy,p,turn):design(this.plan,p,turn);}
  music=new MusicTrail();paint:PaintMode|null=null;dye=8;
  colour(g:Game,hit:BuildCell){
   if(g.mode!=='craft'||(this.paint!=='bucket'&&this.paint!=='brush'))return false;
@@ -175,6 +197,7 @@ export class WorldCraft {
  fill=false;hover:BuildCell|null=null;flash:WorkshopFlash|null=null;storageError=false;
  notice='';revision=0;
  constructor(private storage?:Store){
+  this.album=loadAlbum(storage?.getItem(albumKey));
   const read=(a:Area)=>new Field(a,storage?.getItem(craftKey(a)));
   this.fields={forest:read('forest'),desert:read('desert'),cave:read('cave')};
  }
@@ -183,6 +206,7 @@ export class WorldCraft {
   if(kind>=firstOre)return this.fields[craftAreas[kind-firstOre]]?.chips===mineSteps;
   return g.build.unlocked(kind);}
  begin(g:Game){
+  if(g.mode==='playing')g.studio.stop(g);
   if(g.mode!=='playing'||g.flying||g.landing||g.player.y>0||g.inDialog||g.song.shot||g.lantern.shot||
     g.fair.visit||g.dragon.shot||g.chimes.shot||g.lilies.shot||g.trail.shot||g.auriLanding)return false;
   if(!g.desert&&!g.inCave&&inBuildLot(g.player))return g.enterBuild();
@@ -228,6 +252,7 @@ export class WorldCraft {
   this.record(g);return true;
  }
  resetTool(tool:Tool='block'){
+  this.copy=null;
   this.paint=null;this.tool=tool;this.erase=false;this.fill=false;this.hover=null;this.preview=[];this.anchor=null;this.validPreview=false;
  }
  choose(kind:number){this.resetTool(this.tool==='plan'?'block':this.tool);this.selected=kind;this.erase=false;this.hover=null;this.notice=pieces[kind].name+' · Klepni na místo.';}
@@ -281,10 +306,11 @@ export class WorldCraft {
   }
   f.remember();
   const next=this.erase?connected(f.area,f.cells.filter(k=>cellKey(k)!==cellKey(c))):[...f.cells,{...c}];
-  f.replace(next);this.record(g);this.hover=null;
+  f.replace(next);this.record(g);this.hover=null;this.focus=null;
   this.flash={...c,at:performance.now(),remove:this.erase};
   this.notice=this.erase?'Kostka je zpátky v košíku.':c.kind===LANTERN_KIND?'Lucerna ti ukáže cestu zpátky!':'Klepni na vršek nebo bok a stav dál.';
   g.soundQueue.emit(this.erase?'unbuild':'construct',!this.erase&&c.finish!==undefined?noteCode(c.finish):c.kind);
+  if(!this.erase&&part(c.kind)){this.notice=part(c.kind)!.done;speakPart(g,this.notice);}
   if(!this.erase&&musical(c))this.notice='Zkus po kostkách přeběhnout!';
   return true;
  }
@@ -294,6 +320,7 @@ export class WorldCraft {
  fits(g:Game,cells:BuildCell[]){
   const f=this.field(g);
   if(g.mode!=='craft'||!cells.length||cells.length+f.cells.length>limit)return false;
+  if(cells.some(c=>c.wonder&&needed(c.wonder)>g.book.count||c.nest&&(!g.book.skyBadges||g.inCave)))return false;
   const columns=new Set<number>(),keys=new Set<string>();
   for(const c of cells){
    if(!valid(f.area,c)||f.column(c)?.some(b=>overlapsWonder(c,b))||!this.unlocked(g,c.kind)||f.at(c)||c.y===baseY(f.area,c)&&f.pit(c)||keys.has(cellKey(c)))return false;
@@ -314,18 +341,18 @@ export class WorldCraft {
  }
  showPlan(g:Game,p:BuildCell){
   this.anchor=p;
-  this.preview=design(this.plan,p,this.turn);
+  this.preview=this.proposal(p,this.turn);
   this.validPreview=this.fits(g,this.preview);
   this.notice=this.validPreview?'Klepni na fajfku, nebo vyber jiné místo.':'Tady není dost místa. Zkus jiné políčko.';
  }
- selectPlan(g:Game,plan:Plan){
+ selectPlan(g:Game,plan:Plan,copy:BuildCell[]|null=null){
   if(isWonder(plan)&&needed(plan)>g.book.count){
    this.resetTool();this.notice='Vykopej další krystal.';return;
   }
   if(plan==='nest'&&(!g.book.skyBadges||g.inCave)){
    this.resetTool();this.notice='Proleť třemi nebeskými branami venku.';return;
   }
-  this.resetTool('plan');this.plan=plan;this.cut=0;this.turn=0;
+  this.resetTool('plan');this.copy=copy;this.plan=plan;this.cut=0;this.turn=0;
   // Prefer a footprint in front of the player. A populated area may
   // have no viable anchor. Never erase the child's work to make room.
   const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
@@ -337,7 +364,7 @@ export class WorldCraft {
   const options=this.candidates(g).sort((a,b)=>score(a)-score(b));
   for(const turn of plan==='nest'?[0,1,2,3]:plan==='piano'?(g.inCave?[1,0]:[0,1]):[0])for(const cell of options){
    if(this.field(g).column(cell))continue;
-   const proposal=design(plan,cell,turn);
+   const proposal=this.proposal(cell,turn);
    if(this.fits(g,proposal)){this.turn=turn;this.showPlan(g,cell);return;}
   }
   this.notice='Najdi větší rovné místo nebo vyber menší stavbu.';
@@ -368,10 +395,11 @@ export class WorldCraft {
   this.flash={...c,at:performance.now(),remove:false,size:cells.length};
   const kit=this.tool==='plan';
   if(kit)this.focus=cells.find(x=>x.wonder)??this.anchor;
-  this.notice=kit?plans[this.plan].name+' čeká na tvoje ozdoby!':'Hotovo! Přidáno dílů: '+cells.length;
+  this.notice=this.copy?'Tvoje stavba je na světě!':kit?plans[this.plan].name+' čeká na tvoje ozdoby!':'Hotovo! Přidáno dílů: '+cells.length;
   const paint=this.paint;
   this.resetTool(kit?'block':this.tool);if(!kit)this.paint=paint;
   g.soundQueue.emit(kit?'gem':'construct',c.finish!==undefined?noteCode(c.finish):c.kind);
+  if(kit&&cells.some(b=>part(b.kind)))heroCue(g,8);
   if(kit&&isWonder(this.plan)){
    this.notice=plans[this.plan].name+' je na světě! Přijď blíž.';
    g.soundQueue.emit('treasure');

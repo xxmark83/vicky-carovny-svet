@@ -1,3 +1,5 @@
+import {stampCopy} from './blueprints';
+import {parts,part} from './creatorCatalog';
 import {isWonder,type Wonder} from './dreamCatalog';
 import {validFinish,paintCells,MusicTrail,type PaintMode} from './paint';
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
@@ -30,12 +32,12 @@ export const BUILD_KINDS=[{name:'Tráva',color:'#80b849',icon:'🌱'},{name:'Dř
  {name:'Dveře',color:'#bc7039',icon:'🚪'},{name:'Postel',color:'#dc6996',icon:'🛏️'},
  {name:'Stolek',color:'#a67245',icon:'🪑'},{name:'Pramen',color:'#40caff',icon:'💧'},
  {name:'Sazenice',color:'#a5e842',icon:'🌻'},{name:'Pohár',color:'#ffc72a',icon:'🏆'},
- {name:'Modrý led',color:'#4acfff',icon:'❄️'},{name:'Rubín',color:'#fd3864',icon:'♦️'},
+ {name:'Modrý led',color:'#4acfff',icon:'❄️'},{name:'Rubín',color:'#fd3864',icon:'♦️'},...parts,
 ];
 // Friends bring cubes as gifts: the adventure feeds the building, which is where children return.
 export const FRIEND_GIFTS=[{kind:6,friends:1},{kind:7,friends:2},{kind:8,friends:3},{kind:9,friends:5},{kind:10,friends:7}];
 export const STAR_KIND=5,SUN_KIND=11,STAIR_KIND=12,ROOF_KIND=13,LANTERN_KIND=14;
-export const canRotatePiece=(kind:number)=>kind===DOOR||kind===BED||kind===STAIR_KIND||kind===ROOF_KIND||kind===FENCE||kind===WINDOW||kind===PLANTER;
+export const canRotatePiece=(kind:number)=>!!part(kind)||kind===DOOR||kind===BED||kind===STAIR_KIND||kind===ROOF_KIND||kind===FENCE||kind===WINDOW||kind===PLANTER;
 export const giftAt=(friends:number)=>FRIEND_GIFTS.find(g=>g.friends===friends)?.kind??-1;
 export type BuildCell={wonder?:Wonder;facing?:number;nest?:true;x:number;y:number;z:number;kind:number;turn?:number;finish?:number};
 export type BuildSave={version:1;cells:BuildCell[];pits?:Pit[];rainbow?:boolean};
@@ -80,11 +82,13 @@ export class CreativeBuild {
   this.notice=digMessage(delta.depth,fill,prize);this.hover=null;return true;
  }
  cells:BuildCell[]=[];starUnlocked=false;sunUnlocked=false;friends:Friends=SHARED_FRIENDS;
- unlocked(kind:number){if(kind>=MARBLE)return kind<=CROWN||this.crystals.has(kind);if(kind===RAINBOW)return this.rainbow;if(kind>=WINDOW&&kind<firstOre)return true;if(kind>=firstGem)return kind<BUILD_KINDS.length&&this.crystals.has(kind);const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===10&&this.crystals.has(10)?true:kind===STAR_KIND?this.starUnlocked:kind===SUN_KIND?this.sunUnlocked:gift?this.friends.size>=gift.friends:kind>=0&&kind<STAR_KIND||kind===LANTERN_KIND||canRotatePiece(kind);}
+ unlocked(kind:number){if(part(kind))return true;if(kind>=MARBLE)return kind<=CROWN||this.crystals.has(kind);if(kind===RAINBOW)return this.rainbow;if(kind>=WINDOW&&kind<firstOre)return true;if(kind>=firstGem)return kind<BUILD_KINDS.length&&this.crystals.has(kind);const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===10&&this.crystals.has(10)?true:kind===STAR_KIND?this.starUnlocked:kind===SUN_KIND?this.sunUnlocked:gift?this.friends.size>=gift.friends:kind>=0&&kind<STAR_KIND||kind===LANTERN_KIND||canRotatePiece(kind);}
  // The next present is shown as a wrapped teaser so the child always sees one reachable goal.
  nextGift(){const g=FRIEND_GIFTS.find(g=>this.friends.size<g.friends);return g?{kind:g.kind,missing:g.friends-this.friends.size}:null;}
  lockedNotice(kind:number){if(kind>=MARBLE)return 'Najdi poklad pod zemí.';if(kind===RAINBOW)return 'Vykopej tři vrstvy na jednom místě.';if(kind>=firstOre&&kind<BUILD_KINDS.length)return 'Vzácný kámen najdeš '+orePieces[kind-firstOre].place+'.';if(isGem(kind))return 'Krystal najdeš '+crystals[kind-firstGem].place+'.';const gift=FRIEND_GIFTS.find(g=>g.kind===kind);return kind===STAR_KIND?'Hvězdnou kostku najdeš v Auriho pokladu.':kind===SUN_KIND?'Sluneční kostku najdeš v pokladu Zlaté pouště.':gift?`Tuhle kostku ti přinese kamarád. Osvoboď ještě ${gift.friends-this.friends.size}.`:'';}pan={x:0,z:0};inspiration=false;selected=0;turn=0;erase=false;hover:BuildCell|null=null;yaw=0;zoom=1;revision=0;storageError=false;notice='Vyber kostku a klepni na louku.';history:Snapshot[]=[];future:Snapshot[]=[];
  brush:'block'|'line'|'floor'|'wall'='block';origin:BuildCell|null=null;
+ copy:BuildCell[]|null=null;
+ copyAt(p:BuildCell){return this.copy?stampCopy(this.copy,p,this.turn):null;}
  planCenter:BuildCell={x:9,y:0,z:9,kind:0};
  preview:BuildCell[]=[];plan:import('./plans').Plan|null=null;
  canStamp(cells:BuildCell[]){
@@ -132,7 +136,7 @@ export class CreativeBuild {
  remove(p:BuildCell){if(!this.at(p))return false;this.remember();const left=this.cells.filter(c=>cellKey(c)!==cellKey(p));this.cells=supportedCells(left);this.revision++;this.flash={...p,at:performance.now(),remove:true};this.notice=this.cells.length<left.length?'Kostky bez opory se vrátily do košíku.':'Kostka je zpátky v košíku.';return true;}
  undo(){const last=this.history.pop();if(!last)return;this.future.push(this.snapshot());this.restore(last);this.notice='Poslední krok je zpátky.';}
  blocksColumn(p:Vec){if(!inBuildLot(p,.4))return false;return this.cells.some(c=>Math.abs(p.x-(BUILD_LOT.x+c.x+.5))<1&&Math.abs(p.z-(BUILD_LOT.z+c.z+.5))<1);}
- blocksWalking(p:Vec){if(!inBuildLot(p,.4))return false;return this.cells.some(c=>c.kind!==DOOR&&c.y<2&&Math.abs(p.x-(BUILD_LOT.x+c.x+.5))<.85&&Math.abs(p.z-(BUILD_LOT.z+c.z+.5))<.85);}
+ blocksWalking(p:Vec){if(!inBuildLot(p,.4))return false;return this.cells.some(c=>c.kind!==DOOR&&!['door','gate','arch','portal','track','curve','rug','bridge','bounce'].includes(part(c.kind)?.shape??'')&&c.y<2&&Math.abs(p.x-(BUILD_LOT.x+c.x+.5))<.85&&Math.abs(p.z-(BUILD_LOT.z+c.z+.5))<.85);}
 }
 // Optional picture guide, never inserts or replaces the child's saved cubes.
 export const HOUSE_BLUEPRINT:BuildCell[]=(()=>{const b:BuildCell[]=[];for(let x=6;x<=11;x++)for(let z=6;z<=11;z++)for(let y=0;y<3;y++){if(x!==6&&x!==11&&z!==6&&z!==11)continue;if(z===11&&[8,9].includes(x)&&y<2)continue;if(y===1&&(x===6||x===11)&&[8,9].includes(z))continue;b.push({x,y,z,kind:1});}for(let y=3;y<=6;y++)for(let x=5+y-3;x<=12-(y-3);x++)for(let z=5;z<=12;z++)b.push({x,y,z,kind:3});return b;})();

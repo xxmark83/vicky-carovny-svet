@@ -1,6 +1,8 @@
-# Vikoušek a kouzelný svět · BETA 8.0 · DRAČÍ DÍLNA (8.0.0)
+# Vikoušek a kouzelný svět · BETA 9.0 · KOUZELNÁ DÍLNA (9.0.0)
 
-**Dračí dílna** přináší 12 kouzelných staveb, dračí vejce a 50 nových 3D modelů. Postav si studnu, vykopej krystaly a vyber si, kdo tě bude doprovázet do lesa i do pouště. [Průvodce stavbami, pomocníky a testováním](DRACI_DILNA.md).
+**Kouzelná dílna** přidává 85 dílů, čtyři hotové stavby a tři místa v albu. Klepni na **Stavět → Dílky → Vláčkodráha → Postavit → Hotovo**. U kolejí zvol **Jet vlakem**. [Průvodce dílnou, hlasy a testováním](KOUZELNA_DILNA.md).
+
+**Dračí dílna** přinesla 12 kouzelných staveb, dračí vejce a 50 nových 3D modelů. Postav si studnu, vykopej krystaly a vyber si, kdo tě bude doprovázet do lesa i do pouště. [Průvodce stavbami, pomocníky a testováním](DRACI_DILNA.md).
 
 **Magic Kingdom** přidala 16 modelů, zvířecí pomocníky, létajícího draka a nové výhledy v obou světech. [Co vyzkoušet a jak změny ověřit](MAGIC_KINGDOM.md).
 
@@ -129,7 +131,7 @@ U brány můžeš oslovit Míru nebo Cinka. České hlasy mají také shledání
 
 ### Fáze 21 · Hlasy a animace
 
-- 22 originálních replik ve čtyřech příběhových sekvencích. Čeština je syntetizovaná lokálně pomocí Piper. Podklady, autorství a licence jsou v [přehledu hlasů](public/voices/CREDITS.txt). Uživatelé neposílají zvuk ani text do externí služby. Starší hlasové rady mimo tyto scény dál používají český hlas v zařízení.
+- 286 předem vytvořených nahrávek v češtině. Příběhy, úvodní film, rady a dílna využívají hlasy umělé inteligence OpenAI. Podklady, autorství a licence jsou v [přehledu hlasů](public/voices/CREDITS.txt). Uživatelé neposílají zvuk ani text do externí služby. Starší hlasové rady mimo tyto scény dál používají český hlas v zařízení.
 - Zvuk se dekóduje přes Web Audio. Animace úst čtyř stávajících modelů z Meshy využívá amplitudu uloženou po 40 ms. Při změnách délky audia aktualizuj obálku v `voiceClips.ts`. Pohyb je odvozený od hlasitosti. Nejde o přesné rozlišení hlásek. Vlk při čekání natáčí uši, zvedá čenich a reaguje ocasem.
 
 ### Fáze 22 · Ovládání a výkon

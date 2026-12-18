@@ -33,10 +33,10 @@ for(const [role,clips] of Object.entries(names)){
   assert.notEqual(Object.values(rig.bones)[0],Object.values(duplicate.bones)[0]);
  }
  const g=new Game(),tool=new Group(),crown=new Group();
- g.mode='playing';rig.scene.add(tool,crown);
+ g.mode='playing';if(role==='marek')g.character='marek';rig.scene.add(tool,crown);
  const owner=new Group(),pin=new Vector3(),reference=new Vector3();
  owner.add(rig.scene);
- const jawIndex={vicky:3,wolf:1,mira:8,fenek:5}[role];
+ const jawIndex={vicky:3,marek:0,wolf:1,mira:8,fenek:5}[role];
  if(jawIndex!==undefined){
   const delta=mesh.geometry.morphAttributes.position[jawIndex];
   const affected=delta.array.filter(v=>Math.abs(v)>.001).length;
@@ -50,7 +50,7 @@ for(const [role,clips] of Object.entries(names)){
  for(let f=0;f<120;f++){
   const t=f/20;
   if(role==='fenek')g.chimes.shot={at:0,beat:0,returning:false,yaw:0};
-  else if(jawIndex!==undefined)g.dragon.shot={at:0,ending:role==='vicky',yaw:0,released:true};
+  else if(jawIndex!==undefined)g.dragon.shot={at:0,ending:role==='vicky'||role==='marek',yaw:0,released:true};
   g.elapsed=t;g.heroSpeed=g.wolfSpeed=f<24?0:f<42?1.5:f<67?3.6:0;
   g.walking=g.heroSpeed>0;g.heroGait=g.wolfGait=f*.5;
   g.petTime=f>=68&&f<83?1.5:0;

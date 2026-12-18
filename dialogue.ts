@@ -1,10 +1,13 @@
+import {alternateClips} from './alternateClips';
+import {guideCue} from './creatorVoice';
 import type {Game} from './game';
 import {voices,type Clip} from './voiceClips';
 
 export function dialogue(g:Game){
  const scene=g.dragon.shot?g.dragon:g.chimes.shot?g.chimes:g.lilies.shot?g.lilies:g.trail.shot?g.trail:null;
  if(!scene?.shot)return null;
- const line=scene.line(g),clip=voices[line];
+ const line=scene.line(g),base=voices[line];
+ const clip=base&&alternateClips[base.file+'-'+g.character]||base;
  if(!clip)return null;
  return {line,clip,age:g.elapsed-scene.shot.at-clip.start,shot:scene.shot};
 }
@@ -12,7 +15,8 @@ export function dialogue(g:Game){
 // The lips follow the same clock as the subtitles, even with muted audio.
 export function articulation(g:Game,role:'Míra'|'Vlk'|'Vikoušek'|'Cink'){
  const cue=dialogue(g);
- if(!cue||!cue.line.startsWith(role+':'))return 0;
+ if(!cue)return (role==='Vikoušek'&&g.studio.speaker===g.character||role==='Vlk'&&g.studio.speaker==='wolf')?g.studio.mouth:0;
+ if(!cue.line.startsWith(role+':'))return 0;
  const {clip,age}=cue;
  if(age<0||age>=clip.seconds)return 0;
  const p=age*25,i=Math.floor(p),w=p-i;
@@ -25,20 +29,21 @@ export const voiceURL=(clip:Clip)=>'/voices/'+clip.file+'.mp3';
 
 // Decode a scene on demand. A late response cannot outlive its subtitle,
 // survive a pause or supersede another character's line.
-export class StoryPlayer{
+class LocalPlayer{
  private cache=new Map<string,Promise<AudioBuffer>>();
- private clip?:Clip;
- private shot?:object;
- private source?:AudioBufferSourceNode;
- private revision=0;
+ protected clip?:Clip;
+ protected shot?:object;
+ protected source?:AudioBufferSourceNode;
+ protected revision=0;
  get talking(){return !!this.source;}
- private buffer(ctx:AudioContext,clip:Clip){
+ protected buffer(ctx:AudioContext,clip:Clip){
   const found=this.cache.get(clip.file);
   if(found)return found;
   const loading=fetch(voiceURL(clip)).then(r=>{
    if(!r.ok)throw Error('Missing local voice '+clip.file);
    return r.arrayBuffer();
   }).then(data=>ctx.decodeAudioData(data));
+  if(this.cache.size>=12)this.cache.delete(this.cache.keys().next().value!);
   this.cache.set(clip.file,loading);
   loading.catch(()=>this.cache.delete(clip.file));
   return loading;
@@ -49,6 +54,8 @@ export class StoryPlayer{
   this.source=undefined;this.shot=undefined;this.clip=undefined;
  }
  dispose(){this.stop();this.cache.clear();}
+}
+export class StoryPlayer extends LocalPlayer{
  update(g:Game,ctx:AudioContext,target:AudioNode,enabled:boolean){
   const cue=enabled&&g.mode==='playing'&&ctx.state==='running'?dialogue(g):null;
   if(!cue){if(this.clip)this.stop();return;}
@@ -71,5 +78,46 @@ export class StoryPlayer{
   const group=clip.file.slice(0,-1);
   for(const next of Object.values(voices))if(next.file.startsWith(group)&&next.start>clip.start)
    void this.buffer(ctx,next).catch(()=>{});
+ }
+}
+
+// Transient hints use the audio clock. Ignore stale loads, also after
+// changing character, starting a story, switching worlds or pausing.
+export class GuidePlayer extends LocalPlayer{
+ private game?:Game;
+ private id='';
+ private started=0;
+ private lastFile='';
+ private lastAt=-Infinity;
+ override stop(){
+  super.stop();
+  if(this.game){this.game.studio.mouth=0;this.game.studio.speaker='';}
+ }
+ override dispose(){super.dispose();this.game=undefined;this.id='';}
+ update(g:Game,ctx:AudioContext,target:AudioNode,enabled:boolean){
+  if(g!==this.game){this.stop();this.game=g;this.id=this.lastFile='';}
+  const cue=enabled&&ctx.state==='running'&&!dialogue(g)?guideCue(g):null;
+  if(!cue){if(this.clip)this.stop();return;}
+  const {id,entry:[file,speaker,envelope]}=cue;
+  if(id===this.id){
+   if(this.source){
+    const t=(ctx.currentTime-this.started)*25,i=Math.floor(t),u=t-i;
+    g.studio.mouth=(parseInt(envelope[i]??'0',16)*(1-u)+parseInt(envelope[i+1]??'0',16)*u)/15;
+   }
+   return;
+  }
+  this.id=id;
+  if(this.lastFile===file&&ctx.currentTime-this.lastAt<4)return;
+  this.stop();
+  const ticket=this.revision;
+  this.clip={file,start:0,envelope,seconds:envelope.length/25};
+  this.buffer(ctx,this.clip).then(buffer=>{
+   if(ticket!==this.revision||ctx.state!=='running'||document.hidden||dialogue(g)||guideCue(g)?.id!==id)return;
+   const source=ctx.createBufferSource();
+   source.buffer=buffer;source.connect(target);
+   source.onended=()=>{source.disconnect();if(this.source===source){this.source=undefined;g.studio.mouth=0;g.studio.speaker='';}};
+   this.started=this.lastAt=ctx.currentTime;this.lastFile=file;
+   source.start();this.source=source;g.studio.speaker=speaker;
+  }).catch(()=>{/* Keep the visible Czech cue if decoding fails. */});
  }
 }
