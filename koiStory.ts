@@ -38,9 +38,9 @@ export function visitLine(g:Game){
  const s=g.fair.visit;
  if(!s)return '';
  const age=g.elapsed-s.at;
- if(age<1.96)return 'Vikoušek: Vlku, z lampionu vyletěla rybka!';
- if(age<3.51)return 'Vlk: Haf! Lechtá mě na čumáčku!';
- return g.fair.complete?'Vikoušek: Všechny čtyři! Pojďme k vodopádu.':`Vikoušek: To je ${koiNames[s.index]}! Bydlí pod vodopádem.`;
+ if(age<1.96)return 'Vikoušek: Vlku, rybka!';
+ if(age<3.51)return 'Vlk: Jé, na čumáčku!';
+ return g.fair.complete?'Vikoušek: K vodopádu!':`Vikoušek: Jé, ${koiNames[s.index]}!`;
 }
 
 // A continuous world-space trajectory, equally valid with a stationary camera.

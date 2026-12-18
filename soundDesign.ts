@@ -55,11 +55,16 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
   if(id===25)return [...sparkle([659,831,988,1318],.044,.053),air(510,2600,0,.22,.036)];
  }
  if(event.kind==='step'){
-  const surface=event.surface;
-  if(surface==='wood')return [tone(126*pitch,63,0,.074,.072,'triangle'),tone(245*pitch,129,.018,.104,.029)];
-  if(surface==='stone')return [tone(315*pitch,96,0,.07,.036,'triangle'),tone(720*pitch,350,.008,.032,.014,'triangle')];
-  return surface==='sand'?[air(3800*pitch,1150,0,.125,.065),air(1400,540,.026,.13,.033),tone(142,71,0,.075,.025,'triangle')]:
-   [tone(174*pitch,96,0,.074,.031,'triangle'),air(1650*pitch,720,0,.105,.05)];
+  const roll=.036+(variation%5)*.004;
+  const heel=tone(141*pitch,68,0,.097,.046,'triangle');
+  if(event.surface==='wood')return [heel,air(1550,465,0,.06,.044),
+   tone(171*pitch,164*pitch,.005,.14,.037),tone(307*pitch,290,roll,.094,.022),air(710,380,roll,.08,.019)];
+  if(event.surface==='stone')return [heel,air(2400,670,0,.059,.046),
+   tone(513*pitch,488,.003,.054,.018,'triangle'),air(1150,480,roll,.086,.031)];
+  if(event.surface==='sand')return [heel,air(3000*pitch,940,0,.132,.064),
+   {...air(740,1980,roll,.16,.041),attack:.033},air(4050,1520,roll+.043,.067,.017)];
+  return [heel,air(1250*pitch,370,0,.095,.052),{...air(2340,960,roll,.13,.042),attack:.022},
+   air(3100,1670,roll+.04,.063,.021)];
  }
  if(event.kind==='howl'||event.kind==='chime'||event.kind==='chorus'){
   const notes=[293.66,369.99,440,587.33],f=notes[event.animal??0]??notes[0];
@@ -74,15 +79,15 @@ export function soundLayers(event:SoundEvent,variation=0):SoundLayer[]{
   return [tone(f*2,f*2.005,0,.99,.085),tone(f*3,f*3,.16,.84,.042),tone(f*4,f*4,.31,.91,.032)];
  }
  const plans:Record<Exclude<SoundKind,'animal'|'step'|'howl'|'chime'|'chorus'>,SoundLayer[]>={
- dig:[tone(178,59,0,.115,.118,'triangle'),air(2450,180,0,.16,.095),air(690,182,.075,.13,.057,'lowpass'),tone(490+(event.animal??0)*146,350,.035,.115,.035),air(2950,650,.16,.075,.035)],
+ dig:[tone(162,67,0,.12,.099,'triangle'),air(2210,210,0,.13,.097),air(740,232,.056,.195,.078,'lowpass'),tone(480+(event.animal??0)%4*97,416,.027,.093,.027),air(2810,720,.125,.09,.045),air(1530,485,.19,.082,.022)],
  treasure:[...sparkle([523,659,784,1047,1318,1568],.066,.072),tone(523,1047,.19,.46,.044,'triangle'),air(650,3300,.1,.4,.037)],
  construct:[tone(198,72,0,.082,.095,'triangle'),air(1400,320,0,.05,.04),...sparkle([392,523,659].slice((event.animal??0)%2),.04,.054)],
- unbuild:[tone(626,265,0,.16,.061),tone(335,148,.06,.12,.038,'triangle'),air(1800,390,0,.09,.04)],
- swing:[air(700,3200,0,.16,.19),tone(350,120,.012,.13,.09,'triangle'),tone(1080,620,.045,.16,.045)],
+ unbuild:[tone(207,92,0,.117,.086,'triangle'),air(2350,370,0,.096,.073),tone(468,358,.04,.084,.03),air(970,333,.089,.142,.054),air(1810,695,.157,.089,.029)],
+ swing:[{...air(350,2460,0,.194,.16),attack:.066},air(1920,355,.083,.162,.13),tone(253,96,.048,.161,.064,'triangle'),tone(1037,984,.092,.225,.027),tone(1556,1476,.098,.16,.012)],
  charged:[air(450,4500,0,.25,.22),tone(180,750,0,.19,.12,'triangle'),tone(880,440,.06,.25,.09),...sparkle([1320,1760],.06,.06).map(n=>({...n,at:n.at+.13}))],
- shot:[tone(420,1500,0,.075,.12,'triangle'),tone(1500,450,.055,.22,.105),air(2400,700,.02,.13,.08),tone(1900,2300,.12,.1,.035)],
- chargedShot:[tone(180,900,0,.15,.13,'triangle'),tone(1800,400,.08,.28,.12),air(3800,800,.04,.24,.13),...sparkle([1320,1760,2093],.065,.05).map(n=>({...n,at:n.at+.1}))],
- impact:[tone(680,240,.035,.12,.14,'triangle'),air(1800,400,.035,.09,.11),tone(1100,1650,.075,.16,.065)],
+ shot:[tone(234,452,0,.105,.097,'triangle'),air(480,2430,0,.16,.087),tone(780,807,.037,.238,.063),tone(1168,1205,.052,.18,.027),air(1940,480,.077,.164,.063)],
+ chargedShot:[tone(146,353,0,.163,.116,'triangle'),{...air(500,2900,0,.25,.13),attack:.063},air(2130,510,.116,.23,.09),...sparkle([587,880,1175],.053,.055).map(n=>({...n,at:n.at+.09}))],
+ impact:[tone(228,98,0,.125,.096,'triangle'),air(2100,450,0,.092,.105),tone(527,515,.018,.104,.045),air(1680,535,.055,.091,.045),tone(1047,1040,.079,.206,.047),tone(1568,1562,.12,.166,.019)],
  shield:[tone(420,370,.025,.22,.09,'triangle'),tone(1070,1040,.026,.3,.08),tone(1580,1530,.026,.22,.035)],
  defeat:[air(1800,5500,.07,.22,.12),...sparkle([523,784,1047,1568],.10,.07).map(n=>({...n,at:n.at+.08})),tone(220,660,.04,.25,.075,'triangle')],
  root:[air(700,200,.025,.18,.16,'lowpass'),tone(210,90,.025,.16,.12,'triangle'),...sparkle([784,1175],.06,.055).map(n=>({...n,at:n.at+.08}))],

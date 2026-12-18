@@ -1,4 +1,4 @@
-# Kouzelná dílna · BETA 9.0
+# Kouzelná dílna · BETA 9.1
 
 ## Co si vyzkoušet
 
@@ -13,7 +13,7 @@
 - Původní čísla stavebních dílů 0 až 35 zůstala zachována. Přibylo 85 položek v sedmi skupinách. V nabídce jsou obrázky stejných modelů jako ve hře.
 - Tripo Studio dodalo 84 použitelných modelů. Houpacího koníka tvoří geometrie v `creatorGeometry.ts`. Střešní díly, komíny, cimbuří a koleje mají vlastní úpravu tvaru podle mřížky. Pro obnovu se používá `scripts/pack-creator.mjs` a následně `scripts/fit-creator.mjs` v samostatném pracovním adresáři s glTF Transform, meshoptimizer a sharp. Hotové soubory v `public/cast` stačí k sestavení hry.
 - Stejný typ předmětu využívá sdílenou geometrii. Skupina přejde na jednoduchý tvar, když jsou všechny její díly dál než 43 jednotek. Podrobnosti se vrátí do 34 jednotek nebo při úpravě stavby. V jednom okamžiku svítí skutečným bodovým světlem nejbližší rozsvícená lampička.
-- Ve hře je 286 českých nahrávek vytvořených pomocí umělé inteligence OpenAI. Zahrnují 246 krátkých rad, názvů a reakcí, 22 příběhových replik a 18 alternativ pro Marka a slepičku. Hra načítá pouze hotové soubory. Vypnutí hlasu najdeš v nastavení. Některé další zprávy může přečíst český systémový hlas. Bez něj se zobrazí jako text.
+- Hra obsahuje 609 českých nahrávek vytvořených pomocí umělé inteligence OpenAI. K původním 286 nahrávkám přibylo 323 replik pro obě dobrodružství včetně návratu do hry, hádanek a setkání se zvířátky. V nastavení můžeš hlas vypnout. Počítadla zůstávají na obrazovce bez předčítání.
 - Dialogy využívají čas scény a údaje o hlasitosti každých 40 ms. Krátké rady se přehrávají s ohledem na pauzu a změnu hry. Hudba se při řeči ztiší. Zdroje a hlasy najdeš v [přehledu](public/voices/CREDITS.txt).
 
 ## Ověření

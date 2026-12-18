@@ -68,7 +68,7 @@ export class LilySong {
   g.heroGesture='shrine';g.heroGestureTime=2.2;g.react('surprise',2.4);
   g.wolfMood='sniff';g.wolfMoodTime=2.5;
   g.burst(g.player,petals[index],18);
-  g.say(g.desert?'Vlk: Zpívající oázy '+this.solved.size+'/3!':'Vikoušek: Tajná zahrada! Vlku, ten přívěsek je pro tebe!','secret');
+  g.say(g.desert?'Vlk: '+['','Zpívá první oáza!','Už zpívají dvě oázy!','Zpívají všechny tři oázy!'][this.solved.size]:'Vikoušek: Tajná zahrada! Vlku, ten přívěsek je pro tebe!','secret');
  }
  tick(g:Game,input:Input,dt:number){
   const s=this.shot;if(!s)return;

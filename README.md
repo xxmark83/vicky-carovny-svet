@@ -1,4 +1,4 @@
-# Vikoušek a kouzelný svět · BETA 9.0 · KOUZELNÁ DÍLNA (9.0.0)
+# Vikoušek a kouzelný svět · BETA 9.1 · KOUZELNÁ DÍLNA (9.1.0)
 
 **Kouzelná dílna** přidává 85 dílů, čtyři hotové stavby a tři místa v albu. Klepni na **Stavět → Dílky → Vláčkodráha → Postavit → Hotovo**. U kolejí zvol **Jet vlakem**. [Průvodce dílnou, hlasy a testováním](KOUZELNA_DILNA.md).
 
@@ -57,7 +57,7 @@ Třikrát klepni na novou žílu a získáš jadeit v lese, mozaiku v poušti ne
 
 ## Marek a kouzelné stavění
 
-V nabídce jsou Vikoušek, slepice a Marek. Výběr se pamatuje v prohlížeči a všichni tři sdílejí postup. Marek má vlastní účes, portrét, oblečení, české oslovení a lidskou animaci chůze. Nahrané příběhové hlasy jsou společné.
+V nabídce jsou Vikoušek, slepice a Marek. Výběr se pamatuje v prohlížeči a všichni tři sdílejí postup. Marek má vlastní účes, portrét, oblečení, české oslovení a lidskou animaci chůze. Při pokračování promluví každá postava vlastním hlasem.
 
 Na zemi zvol **Stavět** nad mečem nebo stiskni **B**. Hra se zastaví a ukáže volná políčka. Vyber díl a klepni na zem, horní nebo boční stěnu. Na mobilu posouvej paletu do stran. Šipky otáčejí kameru, lupy mění vzdálenost. **R** otáčí schody a střechy. Krumpáč vrátí díl i části bez opory, **Z** vrátí poslední úpravu. Zvol Hotovo nebo stiskni **Esc**. Na původní louce se dál otevře dílna s předlohou domečku.
 
@@ -131,7 +131,7 @@ U brány můžeš oslovit Míru nebo Cinka. České hlasy mají také shledání
 
 ### Fáze 21 · Hlasy a animace
 
-- 286 předem vytvořených nahrávek v češtině. Příběhy, úvodní film, rady a dílna využívají hlasy umělé inteligence OpenAI. Podklady, autorství a licence jsou v [přehledu hlasů](public/voices/CREDITS.txt). Uživatelé neposílají zvuk ani text do externí služby. Starší hlasové rady mimo tyto scény dál používají český hlas v zařízení.
+- 609 předem vytvořených nahrávek v češtině. Příběhy, úvodní film, rady a dílna využívají hlasy umělé inteligence OpenAI. Podklady, autorství a licence jsou v [přehledu hlasů](public/voices/CREDITS.txt). Uživatelé neposílají zvuk ani text do externí služby. Pokud nahrávka chybí, zůstane na obrazovce jen text.
 - Zvuk se dekóduje přes Web Audio. Animace úst čtyř stávajících modelů z Meshy využívá amplitudu uloženou po 40 ms. Při změnách délky audia aktualizuj obálku v `voiceClips.ts`. Pohyb je odvozený od hlasitosti. Nejde o přesné rozlišení hlásek. Vlk při čekání natáčí uši, zvedá čenich a reaguje ocasem.
 
 ### Fáze 22 · Ovládání a výkon
@@ -240,7 +240,7 @@ Za první bránou se dej doprava k pekárně. U cedule **Květinový vršek** na
 
 ## Verze 3.29.0 · Slavnost lampionů
 
-Od první brány se vydej doprava po pěšině k domečku u vodopádu. Před ním stojí pekař Ouško u vozíku s červenou stříškou. Přijď k němu a klepni na **Pekárna · Hádanka** nebo stiskni **E** (na gamepadu **B**). Vyber obrázek dotykem, šipkami a Enter, číslem 1 až 3 nebo směrovým křížem a **A**. Rozhovor ukončíš křížkem, **Esc** nebo **B**. Po dobu hádanky je svět pozastavený. Když se spleteš, dostaneš nápovědu. Pokud máš zapnuté hlasové pokyny a zařízení nabízí český hlas, hra ti otázku i nápovědu přečte.
+Od první brány se vydej doprava po pěšině k domečku u vodopádu. Před ním stojí pekař Ouško u vozíku s červenou stříškou. Přijď k němu a klepni na **Pekárna · Hádanka** nebo stiskni **E** (na gamepadu **B**). Vyber obrázek dotykem, šipkami a Enter, číslem 1 až 3 nebo směrovým křížem a **A**. Rozhovor ukončíš křížkem, **Esc** nebo **B**. Po dobu hádanky je svět pozastavený. Když se spleteš, dostaneš nápovědu. Když zapneš hlasové pokyny, uslyšíš otázku i nápovědu od své pohádkové postavy.
 
 - Další stánky najdeš u rybářského domku, zahradnice a růžového domku. Na mapě **M** jsou vedle domků lampiony. Dokončené mají zlatou výplň a zatržítko. U rozsvíceného stánku můžeš lampiony pustit znovu.
 - Po čtvrté hádance tě lesem doprovází královna světlušek. Pořadí je libovolné. Počítají se pouze různé stánky. Ukládají se vyřešené hádanky, rozhovor ani animace se neukládají. Starší pozice jsou kompatibilní.

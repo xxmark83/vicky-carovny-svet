@@ -39,7 +39,7 @@ export class WolfSong{
  line(){
   const s=this.shot;
   if(!s)return '';
-  if(!s.answered)return 'Vlk: Aúúú… Zazpívej se mnou!';
+  if(!s.answered)return 'Vlk: Zazpívej se mnou!';
   if(s.finale)return 'Vikoušek: Všechny čtyři tóny! Teď je nosíš na šátku.';
   return 'Vikoušek: '+glades[s.index].line;
  }

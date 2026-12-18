@@ -31,7 +31,7 @@ export class Chimes {
  open(g:Game){
   if(!this.offer(g))return false;
   if(this.step>0&&this.step<4){
-   g.say('Cink: Následuj vlka. Zbývá '+(4-this.step)+' ze tří zvonků!','story');
+   g.say('Cink: Poběž za vlkem! '+['','Hledáme ještě tři zvonky.','Chybí nám dva zvonky.','Už jen jeden zvonek!'][this.step],'story');
    g.emitSound('chime',this.step-1);
    return true;
   }
@@ -79,7 +79,7 @@ export class Chimes {
   g.emitSound('chime',this.step-1);g.burst(p,chimeColors[this.step-1],17);
   this.step++;this.waiting=false;this.lastCheck=-1;
   g.react('joy',.82);
-  g.say(this.step===4?'Vlk: Máme všechny! Zpátky za Cinkem.':'Vlk: Cink! '+(this.step-1)+' ze 3. Pojď dál!','wolf');
+  g.say(this.step===4?'Vlk: Máme všechny! Zpátky za Cinkem.':'Vlk: Cink! '+(this.step===2?'První':'Druhý')+' zvonek! Pojď dál!','wolf');
  }
  // Never send the wolf across the entire map or pull him away from danger.
  lead(g:Game){

@@ -6,6 +6,13 @@ import {WorldCraft} from './worldCraft.ts';
 import {parts,part,partKind,firstPart,families,isTrack} from './creatorCatalog.ts';
 import {BUILD_KINDS,BUILD_LOT,CreativeBuild,validateBuild} from './building.ts';
 import {capture,loadAlbum,stampCopy} from './blueprints.ts';
+import {adventureClips} from './adventureClips.ts';
+import {stalls} from './lanternFair.ts';
+import {ENCOUNTERS} from './adventure.ts';
+import {FRIEND_CAST} from './friends.ts';
+import {FRIEND_GIFTS} from './building.ts';
+import {soundLayers} from './soundDesign.ts';
+import {resumeGreeting} from './creatorVoice.ts';
 import {guideClips} from './guideClips.ts';
 import {alternateClips} from './alternateClips.ts';
 import {voices} from './voiceClips.ts';
@@ -111,9 +118,15 @@ test('Lamps switch independently and a fenced feeder attracts a visitor',()=>{
  f.replace([feed,...[-1,1].map(x=>({...p,x,kind:partKind('fence')}))]);g.interact();
  assert.equal(g.studio.visitor?.original,feed);f.replace([]);g.studio.offer(g);assert.equal(g.studio.visitor,null);
 });
-test('286 offline recordings cover prompts, intros and all three playable story voices',()=>{
- const files=[...Object.values(guideClips).map(([file])=>file),...Object.values({...voices,...alternateClips}).map(c=>c.file)];
- assert.equal(new Set(files).size,286);
+test('609 offline recordings cover prompts, intros and all three playable story voices',()=>{
+ const clips=Object.values(adventureClips);
+ assert.equal(clips.length,323);
+ for(const [file,actor,envelope] of clips){
+  assert.ok(actor&&/^[a-f0-9]+$/.test(envelope)&&/[4-9a-f]/.test(envelope),file);
+  assert.ok(Math.abs(statSync('public/voices/'+file+'.mp3').size/12000-envelope.length/25)<.2,file);
+ }
+ const files=[...clips.map(([file])=>file),...Object.values(guideClips).map(([file])=>file),...Object.values({...voices,...alternateClips}).map(c=>c.file)];
+ assert.equal(new Set(files).size,609);
  for(const file of files)assert.ok(statSync('public/voices/'+file+'.mp3').size>2000,file);
  for(const level of ['forest','desert'] as const)for(const who of ['vicky','marek','chicken'] as const){
   const g=new Game(undefined,level);g.character=who;g.mode='intro';
@@ -132,4 +145,65 @@ test('Old workshop hints cannot override a new goal or finish decoding into a pa
  await new Promise(resolve=>setImmediate(resolve));assert.equal(starts,0);
  g.mode='playing';speakPart(g,parts[0].hint);g.voiceHint='Rozbij tři svítící kořeny mečem.';g.voiceHintId++;
  assert.equal(guideCue(g)?.entry[1],'wolf');voice.dispose();
+});
+
+test('Both worlds welcome each player back using a local voice and enough subtitle time',()=>{
+ for(const level of ['forest','desert'] as const)for(const who of ['vicky','marek','chicken'] as const){
+  const g=new Game(undefined,level);g.character=who;g.startAdventure();
+  const check=(actor?:string)=>{
+   const cue=guideCue(g);assert.ok(cue,g.message);
+   if(actor)assert.equal(cue.entry[1],actor);
+   assert.ok(g.messageUntil-g.elapsed>=cue.entry[2].length/25,g.message);
+  };
+  check(g.desert?'auri':who);
+  g.say(resumeGreeting(g),'story');check(who);
+  if(!g.desert)assert.equal(guideCue(g)?.entry[0],'vyprava-resume-'+who);
+  for(const text of [...g.layout.stories,...ENCOUNTERS.map(e=>e.text)]){g.say(text,'story');check();}
+  g.shrines=new Set([0,1,2]);g.say(resumeGreeting(g),'story');check(who);
+  g.freePlay=true;g.say(resumeGreeting(g),'story');check('guide');
+  g.flying=true;g.say(resumeGreeting(g),'story');check(g.desert?'phoenix':'owl');
+  g.flightRings=new Set([0,1,2]);g.say(resumeGreeting(g),'story');check(g.desert?'phoenix':'owl');
+ }
+});
+test('Every friend, gift and paused riddle has a Czech clip, unknown text is silent',()=>{
+ const g=new Game();g.mode='playing';
+ for(const f of FRIEND_CAST)for(const gift of [-1,...FRIEND_GIFTS.map(p=>p.kind)]){
+  g.voiceHint='Nový kamarád! '+f.name+'.'+(gift<0?'':' Přinesl ti novou stavební kostku: '+BUILD_KINDS[gift].name+'.');
+  assert.ok(guideCue(g),g.voiceHint);
+ }
+ g.voiceHint='Text bez nahrávky';assert.equal(guideCue(g),null);
+ g.mode='paused';
+ for(let i=0;i<stalls.length;i++){
+  g.fair.active=i;g.fair.missed=-1;assert.ok(guideCue(g),g.fair.question);
+  g.fair.missed=0;assert.ok(guideCue(g),g.fair.spoken);
+ }
+ g.fair.close(g);g.mode='paused';g.lilies.active=0;
+ for(const pattern of [[0,2,1],[1,0,2],[2,1,0,1],[0,2,1,2,0]]){
+  g.lilies.pattern=pattern;g.lilies.help=false;assert.ok(guideCue(g),g.lilies.spoken);
+  g.lilies.help=true;assert.equal(guideCue(g)?.entry[1],'wolf');
+ }
+});
+test('Atmosphere uses varied soft transients for all four surfaces and magic',()=>{
+ for(const surface of ['grass','sand','wood','stone'] as const){
+  const event={kind:'step' as const,surface};
+  const layers=soundLayers(event,0);
+  assert.notDeepEqual(layers,soundLayers(event,1));assert.ok(layers.some(n=>n.voice==='noise'));
+  assert.ok(layers.every(n=>n.gain<.08&&n.at+n.length<.28));
+ }
+ for(const kind of ['shot','chargedShot','swing','impact','dig','unbuild'] as const)
+  assert.ok(soundLayers({kind}).every(n=>n.gain<=.16&&n.at+n.length<.6));
+});
+test('A puzzle consumes the previous voice hint, and a new hint can still play',async t=>{
+ const player=new GuidePlayer(),g=new Game();g.mode='playing';g.say(resumeGreeting(g),'story');
+ let starts=0,stops=0;
+ t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)}));
+ const doc=Object.getOwnPropertyDescriptor(globalThis,'document'); Object.defineProperty(globalThis,'document',{value:{hidden:false},configurable:true});t.after(()=>{if(doc)Object.defineProperty(globalThis,'document',doc);else Reflect.deleteProperty(globalThis,'document');});
+ const ctx={state:'running',currentTime:1,decodeAudioData:async()=>({duration:2}),
+  createGain:()=>({context:ctx,gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}},connect(){},disconnect(){}}),
+  createBufferSource:()=>({addEventListener(){},connect(){},disconnect(){},start(){starts++;},stop(){stops++;}})};
+ const tick=async()=>{player.update(g,ctx as unknown as AudioContext,{} as AudioNode,true);await new Promise(r=>setImmediate(r));};
+ await tick();await tick();assert.equal(starts,1);
+ g.mode='paused';g.fair.active=0;await tick();assert.equal(starts,2);assert.equal(stops,1);
+ ctx.currentTime=9;g.fair.close(g);await tick();await tick();assert.equal(starts,2);
+ g.say(resumeGreeting(g),'story');await tick();assert.equal(starts,3);player.dispose();
 });

@@ -38,8 +38,8 @@ export class LanternStory{
   g.heroGesture='shrine';g.heroGestureTime=1.6;
   g.wolfMood='happy';g.wolfMoodTime=1.6;
   g.react('joy',1.8);
-  g.say(host==='lipa'?'Lípa: Světluška zabloudila. Doprovodíte ji s vlkem domů?':
-    'Knotek: Naše světluška! Podívej, jak se lucerny probouzejí!',host==='lipa'?'ring':'secret');
+  g.say(host==='lipa'?'Lípa: Světluška bloudí. Pomůžete jí?':
+    'Knotek: Je zpátky! Lucerny svítí!',host==='lipa'?'ring':'secret');
   g.messageUntil=g.elapsed+shotLength;
   return true;
  }
@@ -55,8 +55,8 @@ export class LanternStory{
     Math.abs(g.cameraYaw-shot.yaw)>.04||input.attack||input.jump||input.magic||
     input.jumpTap||input.magicTap||input.attackTap){this.stop(g);return;}
   if(t>=2.6&&g.message.startsWith(shot.host==='lipa'?'Lípa:':'Knotek:')){
-   g.message=shot.host==='lipa'?'Vlk: Haf! Za bránou doprava, po zlatých světýlkách až ke Knotkovi.':
-    'Vlk: Haf! Mám na šátku svou vlastní hvězdičku!';
+   g.message=shot.host==='lipa'?'Vlk: Haf! Za bránou doprava, za světýlky!':
+    'Vlk: Haf! Mám na šátku hvězdičku!';
    g.emitSound('wolf');g.wolfMood='happy';g.wolfMoodTime=1.4;
   }
  }

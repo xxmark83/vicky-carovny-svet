@@ -1,12 +1,13 @@
 Vikoušek a kouzelný svět • Kouzelná dílna
 České hlasy vytvořila umělá inteligence OpenAI (gpt-4o-mini-tts).
 Průvodkyně a Vikoušek • Marin
-Marek • Ash
-Slepička a Pírko • Shimmer
-Vlk • Cedar
-Víla a Míra • Coral
-Cink • Ballad
+Marek a pekař Ouško • Ash
+Slepička, Pírko a veverka Šiška • Shimmer
+Vlk a Fénix • Cedar
+Víla, Míra, Auri a liška Mašlička • Coral
+Cink a Knotek • Ballad
+Sovička, Lípa a vydra Ploutvička • Sage
 
-Hra přehrává 286 předem vytvořených místních nahrávek. Není potřeba účet ani klíč.
-Některé proměnlivé nápovědy může přečíst český hlas v zařízení.
+Hra přehrává 609 předem vytvořených místních nahrávek. Není potřeba účet ani klíč.
+Hra nepoužívá systémové předčítání ani online generování hlasů.
 Hlas vypneš v nastavení hry.

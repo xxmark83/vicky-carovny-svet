@@ -1,3 +1,4 @@
+import {resumeGreeting} from './creatorVoice';
 import {ICEGEM,RUBY} from './building';
 import {MagicBook} from './magicBook';
 import {MagicPanel,QuickSpell} from './MagicPanel';
@@ -29,7 +30,7 @@ import {BUILD_KINDS} from './building';
 import {SHARED_FRIENDS,FRIEND_CAST,FRIENDS_SAVE} from './friends';
 import {CreativeBuild,BUILD_SAVE} from './building';
 import {BuilderHUD} from './BuilderHUD';
-import {VoiceGuide,CzechVoiceStatus} from './VoiceGuide';
+import {CzechVoiceStatus} from './VoiceGuide';
 import {guardianCue} from './guardian';
 import {CHARGE_SECONDS} from './swordCombat';
 import {INTRO_SECONDS} from './map';
@@ -167,7 +168,7 @@ export default function App(){
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
  useEffect(()=>{game.detailedCast=detailedCast;},[game,detailedCast]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 9.0 · KOUZELNÁ DÍLNA · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 9.1 · KOUZELNÁ DÍLNA · ${game.info.title}`;},[game.level]);
  game.character=character;
  if(book.count>=3)build.crystals.add(ICEGEM);
  if(book.count>=6)build.crystals.add(RUBY);
@@ -259,6 +260,7 @@ export default function App(){
  const start=(resume=false,level:LevelId=game.level,film=false)=>{
   localStorage.setItem('vikousek-last-world',level);
   const next=new Game(resume?saves[level]:undefined,level);
+  next.character=character;
   let seen:string|null=null;
   try{seen=localStorage.getItem(INTRO_SEEN_SAVE);}catch{}
   if(!resume&&(film||next.desert&&!introSeen(seen,level))){
@@ -270,11 +272,7 @@ export default function App(){
    next.startAdventure();
   }else{
    next.mode='playing';
-   if(next.flying){
-    const guide=next.desert?'Fénix':'Sovička';
-    next.say(guide+(next.flightRings.size===3?': Po přistání můžeš postavit Auriho hnízdo.':': Leť za šipkou nebo poletíme spolu!'),'story');
-   }else if(next.freePlay)next.say('Svět je zachráněný! Kam se dnes vydáme?','story');
-   else next.say(next.desert?'Vikoušek: Vlku, pokračujeme za Slunečním srdcem!':next.shrines.size===3?'Vikoušek: Tři světla září! Vlku, pojďme společně k pokladu.':'Vikoušek: Vlku, jdeme dál! Rozzáříme zbývající svatyně.','story');
+   next.say(resumeGreeting(next),'story');
   }
   input.current={...EMPTY};
   setGame(next);
@@ -306,7 +304,7 @@ export default function App(){
  const flutter=playing&&!bossNear&&!meeting&&!game.flying&&!game.landing&&!game.inCave&&game.butterflies.active;
  const tracing=flutter||playing&&!bossNear&&!meeting&&game.dragon.nearby(game);
  const songOffer=playing&&!tracing&&!bossNear&&!meeting&&(!action||action==='Pohladit vlka')&&game.song.offer(game)>=0;
- return <main className={`app ${rightStick?'right-stick':''} ${reduced?'calm':''} mode-${game.mode} level-${game.level}`}><VoiceGuide game={game} enabled={voice} introSound={sound} volume={volume} onSpeaking={speaking=>{sounds.current.speaking=speaking;}}/>
+ return <main className={`app ${rightStick?'right-stick':''} ${reduced?'calm':''} mode-${game.mode} level-${game.level}`}>
  <div className="world" onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{if(!playing||viewDrag.current)return;viewDrag.current={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mouse:e.pointerType==='mouse',started:performance.now(),fired:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=viewDrag.current;if(!p||p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.abs(dx)+Math.abs(dy)>3){p.dragged=true;if(p.fired){input.current.attack=false;input.current.attackCancel=true;}}if(p.dragged)game.cameraYaw-=dx*.009*game.cameraSensitivity;p.x=e.clientX;p.y=e.clientY;}} onPointerUp={e=>{const p=viewDrag.current;if(p?.id!==e.pointerId)return;if(p.fired)input.current.attack=false;else if(!p.dragged&&playing)input.current.attackTap=true;viewDrag.current=null;}} onPointerCancel={e=>{if(viewDrag.current?.id!==e.pointerId)return;if(viewDrag.current?.fired){input.current.attack=false;input.current.attackCancel=true;}viewDrag.current=null;}}><Boundary><Scene engine={engine} key={game.level} detailedCast={detailedCast} game={game} input={input} profile={profile} reduced={reduced} onReady={onReady} onRecover={onRecover} onError={onError} onSlow={onSlow}/></Boundary></div>
  <dialog className="family-box" ref={settings} aria-label="Nastavení" onClick={e=>{if(e.target===settings.current)settings.current?.close();}}>
  <div>
@@ -323,7 +321,7 @@ export default function App(){
  <div className="sound-choices">
  <button aria-pressed={sound} onClick={toggleSound}>{sound?<Volume2/>:<VolumeX/>} Zvuky</button>
  <button aria-pressed={music} onClick={()=>{try{sounds.current.unlock();setMusic(!music);}catch{setToast('Hudbu se nepodařilo zapnout.');}}}><Music2/> Hudba</button>
- <button aria-pressed={voice} onClick={()=>{setVoice(!voice);if(!voice&&'speechSynthesis' in window)window.speechSynthesis.getVoices();}}><PawPrint/> Hlas</button>
+ <button aria-pressed={voice} onClick={()=>setVoice(!voice)}><PawPrint/> Hlas</button>
  </div>
  <button className="fold-family" onClick={()=>moreSettings(true)}><SlidersHorizontal/> Podrobnosti <ChevronRight/></button>
  </>:<>
@@ -365,7 +363,7 @@ export default function App(){
  {game.mode==='building'&&<BuilderHUD game={game} refresh={refresh} onClose={()=>{game.leaveBuild();input.current={...EMPTY};refresh();}}/>}
  {!loaded&&!error&&<div className="loading" role="status">
    <div className="cover-art" aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i}/>)}</div>
-   <div className="awakening"><b>BETA 9.0 · KOUZELNÁ DÍLNA</b><span>Svět se probouzí…</span></div>
+   <div className="awakening"><b>BETA 9.1 · KOUZELNÁ DÍLNA</b><span>Svět se probouzí…</span></div>
  </div>}
  {game.mode==='menu'&&<div className="intro">
   <section className="intro-content">
@@ -385,7 +383,7 @@ export default function App(){
    </div>
    <button className="primary start" disabled={!loaded} onClick={()=>start(!!saved)}>{loaded&&<span className="play-spark" aria-hidden="true">✦</span>}<Play size={20} fill="currentColor"/>{saved?'Pokračovat':'Hrát'}<ArrowRight size={22}/></button>
    <div className="home-foot"><button className="more-open" aria-haspopup="dialog" onClick={showProjects}><Medal/> Odznaky <small>{badges.filter((_,i)=>journey.earned&1<<i).length}/3</small></button>
-    <span className="release-mark">BETA 9.0</span>
+    <span className="release-mark">BETA 9.1</span>
     <button className="more-open" aria-haspopup="dialog" onClick={()=>extras.current?.showModal()}><Ellipsis/>Další</button></div>
    {localStorage.temporary&&<small role="status">Postup se po zavření hry může ztratit.</small>}
    <dialog className="more-menu" ref={extras} aria-label="Další možnosti" onClick={e=>{if(e.target===e.currentTarget)extras.current?.close();}}>
@@ -396,7 +394,7 @@ export default function App(){
      {(!game.desert||filmSeen)&&<button disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
      {location.protocol!=='file:'&&!location.pathname.endsWith('/vikousek-offline.html')&&<OfflineGame/>}
      {saved&&<button disabled={!loaded} onClick={()=>{extras.current?.close();restart.current?.showModal();}}><RotateCcw/> Začít od začátku</button>}
-     <span className="eyebrow">BETA 9.0 · KOUZELNÁ DÍLNA</span>
+     <span className="eyebrow">BETA 9.1 · KOUZELNÁ DÍLNA</span>
     </div>
    </dialog>
   </section>

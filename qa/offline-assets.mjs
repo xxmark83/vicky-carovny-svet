@@ -11,9 +11,11 @@ const all=(await readdir('dist',{recursive:true,withFileTypes:true}))
  .map(f=>f.parentPath.slice(4)+'/'+f.name);
 assert.deepEqual(files.map(f=>f.path).sort(),all.sort());
 const html=String(await dist('vikousek-offline.html'));
+assert.doesNotMatch(html,/speechSynthesis|SpeechSynthesisUtterance|api\.openai\.com/);
+assert.equal(files.filter(f=>f.path.startsWith('/voices/')&&f.path.endsWith('.mp3')).length,609);
 assert.doesNotMatch(html,/<script[^>]+\bsrc=|<link[^>]+href="(?!data:)/i);
 for(const content of [String(await dist('index.html')),worker,html]){
- assert.ok(content.includes('BETA 9.0 · KOUZELNÁ DÍLNA'),'Missing offline release label');
+ assert.ok(content.includes('BETA 9.1 · KOUZELNÁ DÍLNA'),'Missing offline release label');
  assert.ok(!content.includes('Final Edition 2.0'),'Found previous offline release label');
 }
 const packed=JSON.parse(html.split('<script id="packed" type="application/json">')[1].split('</script>')[0]);

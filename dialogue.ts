@@ -35,6 +35,14 @@ class LocalPlayer{
  protected shot?:object;
  protected source?:AudioBufferSourceNode;
  protected revision=0;
+ private fade?:GainNode;
+ protected connectVoice(ctx:AudioContext,source:AudioBufferSourceNode,target:AudioNode){
+  const level=this.fade=ctx.createGain();
+  level.gain.setValueAtTime(0,ctx.currentTime);
+  level.gain.linearRampToValueAtTime(1,ctx.currentTime+.008);
+  source.connect(level);level.connect(target);
+  source.addEventListener('ended',()=>level.disconnect(),{once:true});
+ }
  get talking(){return !!this.source;}
  protected buffer(ctx:AudioContext,clip:Clip){
   const found=this.cache.get(clip.file);
@@ -50,7 +58,14 @@ class LocalPlayer{
  }
  stop(){
   this.revision++;
-  this.source?.stop();this.source?.disconnect();
+  if(this.source&&this.fade){
+   const t=this.fade.context.currentTime;
+   this.fade.gain.cancelScheduledValues(t);
+   this.fade.gain.setValueAtTime(this.fade.gain.value,t);
+   this.fade.gain.linearRampToValueAtTime(0,t+.024);
+   this.source.stop(t+.026);
+  }
+  this.fade=undefined;
   this.source=undefined;this.shot=undefined;this.clip=undefined;
  }
  dispose(){this.stop();this.cache.clear();}
@@ -70,7 +85,7 @@ export class StoryPlayer extends LocalPlayer{
    const offset=Math.max(0,live.age-.045);
    if(offset>=buffer.duration-.035)return;
    const source=ctx.createBufferSource();
-   source.buffer=buffer;source.connect(target);
+   source.buffer=buffer;this.connectVoice(ctx,source,target);
    source.onended=()=>{source.disconnect();if(this.source===source)this.source=undefined;};
    source.start(0,offset);this.source=source;
   }).catch(()=>{/* Subtitles remain available if the device cannot decode audio. */});
@@ -87,6 +102,7 @@ export class GuidePlayer extends LocalPlayer{
  private game?:Game;
  private id='';
  private started=0;
+ private lastHint=-1;
  private lastFile='';
  private lastAt=-Infinity;
  override stop(){
@@ -95,10 +111,22 @@ export class GuidePlayer extends LocalPlayer{
  }
  override dispose(){super.dispose();this.game=undefined;this.id='';}
  update(g:Game,ctx:AudioContext,target:AudioNode,enabled:boolean){
-  if(g!==this.game){this.stop();this.game=g;this.id=this.lastFile='';}
-  const cue=enabled&&ctx.state==='running'&&!dialogue(g)?guideCue(g):null;
-  if(!cue){if(this.clip)this.stop();return;}
+  if(g!==this.game){this.stop();this.game=g;this.id=this.lastFile='';this.lastHint=-1;}
+  const story=dialogue(g);
+  const cue=enabled&&ctx.state==='running'&&!story?guideCue(g):null;
+  // A hint underneath a scene or puzzle is no longer relevant on return.
+  if(story||g.inDialog||cue&&cue.id[0]!=='v')this.lastHint=g.voiceHintId;
+  if(!cue){
+   if(this.clip)this.stop();
+   if(this.id[0]==='s'||this.id[0]==='r')this.id='';
+   return;
+  }
   const {id,entry:[file,speaker,envelope]}=cue;
+  if(id[0]==='v'&&this.lastHint===g.voiceHintId&&this.id!==id){
+   if(this.clip)this.stop();
+   this.id='';return;
+  }
+  this.lastHint=g.voiceHintId;
   if(id===this.id){
    if(this.source){
     const t=(ctx.currentTime-this.started)*25,i=Math.floor(t),u=t-i;
@@ -107,14 +135,14 @@ export class GuidePlayer extends LocalPlayer{
    return;
   }
   this.id=id;
-  if(this.lastFile===file&&ctx.currentTime-this.lastAt<4)return;
   this.stop();
+  if(id[0]==='v'&&this.lastFile===file&&ctx.currentTime-this.lastAt<4)return;
   const ticket=this.revision;
   this.clip={file,start:0,envelope,seconds:envelope.length/25};
   this.buffer(ctx,this.clip).then(buffer=>{
    if(ticket!==this.revision||ctx.state!=='running'||document.hidden||dialogue(g)||guideCue(g)?.id!==id)return;
    const source=ctx.createBufferSource();
-   source.buffer=buffer;source.connect(target);
+   source.buffer=buffer;this.connectVoice(ctx,source,target);
    source.onended=()=>{source.disconnect();if(this.source===source){this.source=undefined;g.studio.mouth=0;g.studio.speaker='';}};
    this.started=this.lastAt=ctx.currentTime;this.lastFile=file;
    source.start();this.source=source;g.studio.speaker=speaker;

@@ -280,7 +280,7 @@ test('desert reunion keeps Vicky inside a portrait frame with no random cactus f
 
 import {SoundQueue,coalesceSounds,soundLayers} from './soundDesign.ts';
 import type {SoundKind} from './soundDesign.ts';
-import {chooseCzechVoice,spokenText,milestoneSpeech} from './speech.ts';
+import {spokenText,milestoneSpeech} from './speech.ts';
 import {updateSword} from './swordCombat.ts';
 test('one sword action preserves swing, impact and liberation instead of overwriting them',()=>{
  for(const level of ['forest','desert'] as const){const g=new Game(undefined,level);g.mode='playing';g.crowd.forEach(e=>e.hp=0);g.enemies.slice(1).forEach(e=>e.hp=0);const e=g.enemies[0];Object.assign(g.player,{x:e.x,z:e.z+1});e.hp=1;g.soundQueue.clear();updateSword(g,.05,idle(),true);const events=g.soundQueue.drain();assert.deepEqual(events.map(e=>e.kind),['swing','impact','defeat','animal']);assert.equal(e.hp,0);assert.deepEqual(g.soundQueue.drain(),[]);}
@@ -299,8 +299,8 @@ test('all effect envelopes stay short, finite and bounded; shots and hits have d
  for(const kind of kinds)for(let animal=0;animal<10;animal++)for(let variation=0;variation<3;variation++){const layers=soundLayers({kind,animal},variation);assert.ok(layers.length>0&&layers.length<=8);for(const n of layers){assert.ok(Number.isFinite(n.from)&&Number.isFinite(n.to));assert.ok(n.from>20&&n.to>20&&n.from<8000&&n.to<8000);assert.ok(n.gain>0&&n.gain<=.23);assert.ok(n.length>.04&&n.at>=0&&n.length+n.at<1.5);}}
  assert.notDeepEqual(soundLayers({kind:'swing'}),soundLayers({kind:'shot'}));assert.notDeepEqual(soundLayers({kind:'impact'}),soundLayers({kind:'shield'}));assert.notDeepEqual(soundLayers({kind:'animal',animal:0}),soundLayers({kind:'animal',animal:6}));
 });
-test('narration waits for Czech voices and never falls back to Slovak or English',()=>{
- const en={name:'Samantha',lang:'en-US',localService:true,default:true},sk={...en,name:'Laura',lang:'sk-SK'},cs={...en,name:'Zuzana',lang:'cs-CZ',default:false},remote={...cs,name:'Czech Online',localService:false};assert.equal(chooseCzechVoice([en,sk]),undefined);assert.equal(chooseCzechVoice([remote,cs,sk]),cs);assert.equal(chooseCzechVoice([remote]),remote);assert.equal(chooseCzechVoice([]),undefined);assert.equal(spokenText('Auri: Vikoušku, najdi 10 diamantů a probuď 3 svatyně.'),'Vikoušku, najdi deset diamantů a probuď tři svatyně.');
+test('spoken Czech removes speaker labels and expands counts',()=>{
+ assert.equal(spokenText('Auri: Vikoušku, najdi 10 diamantů a probuď 3 svatyně.'),'Vikoušku, najdi deset diamantů a probuď tři svatyně.');
 });
 test('voices celebrate milestones but rapid sword hits and intermediate gems do not chatter',()=>{
  assert.ok(milestoneSpeech('shrine',0));assert.ok(milestoneSpeech('gem',1));assert.ok(milestoneSpeech('gem',10));assert.equal(milestoneSpeech('gem',2),false);assert.equal(milestoneSpeech('impact',1),false);const g=new Game();g.say('Auri: Vikoušku, světlo je zpátky!','shrine');const id=g.voiceHintId;g.emitSound('impact');g.say('Vikoušek: Kouzlo se rozpadlo!','defeat');assert.equal(g.voiceHintId,id);assert.match(g.voiceHint,/Vikoušku/);

@@ -14,6 +14,7 @@ export class Sounds {
  private waterFilter:BiquadFilterNode|null=null;
  private echo:GainNode|null=null;
  private waterUpdate=0;
+ private nextDrop=0;
  private finaleAt=-1;
  private phrase=-1;
  private pingAt=0;
@@ -38,10 +39,10 @@ export class Sounds {
  }
  noise.start();}}
  if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});}
- private tone(f:number,delay:number,duration:number,level:number,type:OscillatorType='sine',end?:number,music=false){if(!this.ctx||!this.master)return;const c=this.ctx,t=c.currentTime+Math.max(0,delay),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,level),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect((music?this.band:this.effects)!);o.start(t);o.stop(t+duration+.03);o.onended=()=>{o.disconnect();g.disconnect();};}
+ private tone(f:number,delay:number,duration:number,level:number,type:OscillatorType='sine',end?:number,music=false,output?:AudioNode){if(!this.ctx||!this.master)return;const c=this.ctx,t=c.currentTime+Math.max(0,delay),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,level),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(output??(music?this.band:this.effects)!);o.start(t);o.stop(t+duration+.03);o.onended=()=>{o.disconnect();g.disconnect();};}
  private percussion(delay:number,hat:boolean,accent=false){if(!this.ctx||!this.noise||!this.band)return;const c=this.ctx,t=c.currentTime+Math.max(0,delay),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;f.type='highpass';f.frequency.value=hat?6500:1400;g.gain.setValueAtTime(hat?.012:accent?.06:.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+(hat?.045:.12));s.connect(f);f.connect(g);g.connect(this.band);s.start(t);s.stop(t+.16);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
  voice=true;private dialogue=new StoryPlayer();private narration=new GuidePlayer();
- speaking=false;private focusUntil=0;private variation=0;private effectAt=new Map<SoundKind,number>();
+ private focusUntil=0;private variation=0;private effectAt=new Map<SoundKind,number>();
  lilyNote(index:number){
   if(!this.enabled||!this.ctx||!this.effects||document.hidden||this.ctx.state!=='running')return;
   const f=[392,493.88,587.33][index];
@@ -55,9 +56,13 @@ export class Sounds {
   for(const event of coalesceSounds(events)){const previous=this.effectAt.get(event.kind)??-Infinity;if(now-previous<.065)continue;this.effectAt.set(event.kind,now);synthesizeEffect(this.ctx,this.effects,this.noise,event,this.variation++);}
  }
 
- tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.lilies.active>=0||['menu','intro','playing','won','building','craft'].includes(g.mode));this.dialogue.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0);
+ tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.inDialog||['menu','intro','playing','won','building','craft','lost'].includes(g.mode));this.dialogue.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0);
  this.narration.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0&&(g.mode!=='intro'||this.enabled));
- this.master.gain.setTargetAtTime(active?this.volume:0,now,.1);this.effects!.gain.setTargetAtTime(this.enabled?1.3:0,now,.04);this.band!.gain.setTargetAtTime(this.music?(this.speaking||this.dialogue.talking||this.narration.talking?.20:now<this.focusUntil?.48:g.mode==='building'?.55:.75):0,now,.08);
+ const talking=this.dialogue.talking||this.narration.talking;
+ this.master.gain.setTargetAtTime(active?this.volume:0,now,.075);
+ // Leave space for consonants, then ease the scene back up after a line.
+ this.effects!.gain.setTargetAtTime(this.enabled?(talking?.55:1.04):0,now,talking?.035:.22);
+ this.band!.gain.setTargetAtTime(this.music?(talking?.17:now<this.focusUntil?.42:g.mode==='building'?.46:.62):0,now,talking?.035:.32);
  this.rain?.gain.setTargetAtTime(atmosphereForWorld(g).rain*.018,now,.8);this.wind?.gain.setTargetAtTime(g.inCave?.012:g.flying?.025:.012,now,.5);
  if(now>=this.waterUpdate&&this.waterPosition&&this.waterFilter){
   this.waterUpdate=now+.10;
@@ -66,6 +71,12 @@ export class Sounds {
   this.waterPosition.positionX.setTargetAtTime(water.x,now,.12);
   this.waterPosition.positionZ.setTargetAtTime(water.z,now,.12);
   this.waterFilter.frequency.setTargetAtTime(water.cutoff,now,.18);
+  if(active&&this.enabled&&g.mode==='playing'&&water.gain>.012&&now>this.nextDrop){
+   this.nextDrop=now+.65+Math.random()*1.9;
+   const f=340+Math.random()*340;
+   this.tone(f,0,.136,water.gain*.39,'sine',f*1.72,false,this.waterPosition);
+   this.tone(f*.83,.067+Math.random()*.09,.093,water.gain*.21,'sine',f*1.33,false,this.waterPosition);
+  }
   this.echo?.gain.setTargetAtTime(g.inCave?.27:g.desert?.025:.075,now,.35);
  }
  if(!g.chimes.shot)this.phrase=-1;
@@ -101,12 +112,22 @@ export class Sounds {
   }
   this.wasActive=false;return;
  }
- if(!active||g.lilies.active>=0||!this.music){this.nextNote=now;this.wasActive=false;}else{if(!this.wasActive||this.nextNote<now-.3){this.nextNote=now+.025;}this.wasActive=true;
- const action=g.mode==='intro'||g.flying||g.enemies.some(e=>e.hp>0&&Math.hypot(e.x-g.player.x,e.z-g.player.z)<12)||g.crowdAttacks.length>0;
+ if(!active||g.inDialog||g.mode==='lost'||!this.music){this.nextNote=now;this.wasActive=false;}else{if(!this.wasActive||this.nextNote<now-.3){this.nextNote=now+.025;}this.wasActive=true;
+ const action=g.mode==='playing'&&(g.flying||g.enemies.some(e=>e.hp>0&&Math.hypot(e.x-g.player.x,e.z-g.player.z)<12)||g.crowdAttacks.length>0);
  while(this.nextNote<now+.22){const delay=this.nextNote-now,s=scoreStep(this.note++,action);for(const n of s.notes){const f=440*2**((n.midi+(g.desert?2:0)-69)/12);this.tone(f,delay,n.length,n.gain,n.voice==='bass'||n.voice==='flute'?'triangle':'sine',undefined,true);if(n.voice==='bell')this.tone(f*2,delay,n.length*.4,n.gain*.18,'sine',undefined,true);}if(s.kick)this.tone(110,delay,.15,.095,'sine',48,true);if(s.snare)this.percussion(delay,false);if(s.hat)this.percussion(delay,true);if(s.accent)this.percussion(delay,false,true);if(g.magic.wind>.1&&g.mode==='playing')this.tone(g.desert?98:87,delay,.21,.067,'triangle',49,true);
  this.nextNote+=MUSIC_STEP_SECONDS*(g.magic.wind>.1?.88:1);}}
  if(!this.enabled||!active||g.mode!=='playing')return;
- if(!g.inCave&&now>this.nextBird){this.nextBird=now+6+Math.random()*8;this.tone(1600,0,.16,.025,'sine',2300);this.tone(2100,.24,.2,.02,'sine',1400);}
- if(!g.inCave&&now>this.nextWing){this.nextWing=now+2.8;this.tone(85,0,.35,.012,'triangle',55);this.tone(95,.45,.35,.01,'triangle',60);}}
+ if(!g.inCave&&!talking&&now>this.nextBird){
+  this.nextBird=now+5+Math.random()*9;
+  const f=(g.desert?1300:1570)+Math.random()*470,gap=.128+Math.random()*.13;
+  this.tone(f,0,.118,.018,'sine',f*1.43);
+  this.tone(f*1.35,gap,.157,.016,'sine',f*.91);
+  if(Math.random()<.48)this.tone(f*.92,gap+.157,.102,.012,'sine',f*1.23);
+ }
+ if(g.flying&&now>this.nextWing){
+  this.nextWing=now+1.6+Math.random()*1.8;
+  this.tone(88,0,.31,.011,'triangle',54);this.tone(98,.36,.33,.008,'triangle',60);
+ }
+ }
  dispose(){this.dialogue.dispose();this.narration.dispose();void this.ctx?.close();this.ctx=null;this.wasActive=false;}
 }
