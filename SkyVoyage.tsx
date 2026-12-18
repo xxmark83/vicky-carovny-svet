@@ -1,3 +1,4 @@
+import {skyFriends} from './dreamCatalog';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -35,6 +36,22 @@ function lightBand(hue:string){
  return {m,t,win};
 }
 
+// Each animal waits beside its arch and celebrates above the flight lane.
+function SkyFriend({game:g,calm,index:i}:Omit<Props,'low'>&{index:number}){
+ const role=skyFriends[+g.desert][i],friend=useParty(role);
+ const ref=useRef<T.Group>(null);
+ useFrame(()=>{
+  if(!ref.current||!friend)return;
+  const t=calm?0:g.elapsed,age=g.sky.last===i?g.elapsed-g.sky.at:10;
+  const celebrate=calm||age<0||age>2.4?0:Math.sin(Math.PI*age/2.4);
+  const a=i*1.6+t,side=i===1?-1:1;
+  ref.current.position.set(side*(4.4+.46*Math.sin(a)),3.08+.31*Math.cos(a*1.65)+celebrate*1.85,1.3-2*celebrate);
+  ref.current.rotation.set(.078*Math.sin(t*2),-side*.48+.23*Math.sin(a),.095*Math.cos(a*1.5)+celebrate*.36*side);
+  friend.shape[0]=calm?0:Math.sin(a*(role==='whale'||role==='ray'?2.9:6.5));
+ });
+ if(!friend)return null;
+ return <group ref={ref} scale={role==='whale'?2.25:role==='ray'?1.95:2.28} dispose={null}><primitive object={friend.scene}/></group>;
+}
 function Gate({game:g,calm,low,index:i}:Props&{index:number}){
  const ref=useRef<T.Group>(null),isles=useRef<T.Mesh>(null),flare=useRef<T.Mesh>(null);
  const dust=useRef<T.InstancedMesh>(null),rim=useRef<T.MeshBasicMaterial>(null);
@@ -86,6 +103,7 @@ function Gate({game:g,calm,low,index:i}:Props&{index:number}){
   if(n)motes.instanceMatrix.needsUpdate=motes.instanceColor!.needsUpdate=true;
  });
  return <group ref={ref} visible={false} position={[p.x,p.y,p.z]} rotation-y={yaw}>
+  <SkyFriend game={g} calm={calm} index={i}/>
   <mesh ref={isles} geometry={kit.isles}><meshStandardMaterial side={T.DoubleSide} vertexColors roughness={.85}/></mesh>
   <mesh geometry={kit.arch}><meshStandardMaterial vertexColors metalness={.21} roughness={.43}/></mesh>
   <mesh><torusGeometry args={[3.014,.055,6,56]}/><meshBasicMaterial ref={rim}/></mesh>

@@ -1,3 +1,5 @@
+import {validWonder,overlapsWonder} from './building';
+import {isWonder,needed} from './dreamCatalog';
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
 import {validFinish,paintCells,MusicTrail,musical,noteCode,type PaintMode} from './paint';
 import {RAINBOW,MARBLE,DOOR,BEAM} from './building';
@@ -59,7 +61,7 @@ function connected(area:Area,cells:BuildCell[]){
  return cells.filter(c=>seen.has(cellKey(c)));
 }
 function valid(area:Area,c:BuildCell){
- if(!c||c.nest!==undefined&&(c.nest!==true||c.kind!==BEAM)||![c.x,c.z,c.y,c.kind].every(Number.isInteger)||c.kind<0||c.kind>=pieces.length||c.finish!==undefined&&!validFinish(c.finish))return false;
+ if(!c||!validWonder(c)||c.nest!==undefined&&(c.nest!==true||c.kind!==BEAM)||![c.x,c.z,c.y,c.kind].every(Number.isInteger)||c.kind<0||c.kind>=pieces.length||c.finish!==undefined&&!validFinish(c.finish))return false;
  const [x,minZ,maxZ]=area==='desert'?[87,-318,28]:[200,-520,30];
  if(Math.abs(c.x)>x||c.z<minZ||c.z>maxZ||area==='cave'&&(c.x<11||c.x>23||c.z< -60||c.z> -46||Math.abs(c.x-17)<=2))return false;
  if(c.turn!==undefined&&(!canRotatePiece(c.kind)||!Number.isInteger(c.turn)||c.turn<0||c.turn>3))return false;
@@ -113,7 +115,7 @@ export class Field {
  private surface(p:Vec,column:BuildCell[]){
   const floor=baseY(this.area,column[0]);
   const first=column[0];
-  if(first.nest)return null;
+  if(first.nest||first.wonder)return null;
   if(first.kind===DOOR||first.y>floor+1)return undefined;
 
   // A continuous column topped with stairs is never an invisible wall.
@@ -267,7 +269,7 @@ export class WorldCraft {
  }
  canPlace(g:Game,c:BuildCell){
   const f=this.field(g);
-  if(g.mode!=='craft'||!valid(f.area,c)||!this.unlocked(g,c.kind)||!this.allowed(g,c)||f.at(c)||c.y===baseY(f.area,c)&&f.pit(c)||f.cells.length>=limit)return false;
+  if(g.mode!=='craft'||!valid(f.area,c)||f.column(c)?.some(b=>overlapsWonder(c,b))||!this.unlocked(g,c.kind)||!this.allowed(g,c)||f.at(c)||c.y===baseY(f.area,c)&&f.pit(c)||f.cells.length>=limit)return false;
   return c.y===baseY(f.area,c)||directions.some(([x,y,z])=>f.at({...c,x:c.x+x,y:c.y+y,z:c.z+z}));
  }
  edit(g:Game,c:BuildCell){
@@ -294,7 +296,7 @@ export class WorldCraft {
   if(g.mode!=='craft'||!cells.length||cells.length+f.cells.length>limit)return false;
   const columns=new Set<number>(),keys=new Set<string>();
   for(const c of cells){
-   if(!valid(f.area,c)||!this.unlocked(g,c.kind)||f.at(c)||c.y===baseY(f.area,c)&&f.pit(c)||keys.has(cellKey(c)))return false;
+   if(!valid(f.area,c)||f.column(c)?.some(b=>overlapsWonder(c,b))||!this.unlocked(g,c.kind)||f.at(c)||c.y===baseY(f.area,c)&&f.pit(c)||keys.has(cellKey(c)))return false;
    if(this.cut&&c.y-baseY(f.area,c)>=this.cut)return false;
    keys.add(cellKey(c));
    const key=gridKey(c.x,c.z);
@@ -317,6 +319,9 @@ export class WorldCraft {
   this.notice=this.validPreview?'Klepni na fajfku, nebo vyber jiné místo.':'Tady není dost místa. Zkus jiné políčko.';
  }
  selectPlan(g:Game,plan:Plan){
+  if(isWonder(plan)&&needed(plan)>g.book.count){
+   this.resetTool();this.notice='Vykopej další krystal.';return;
+  }
   if(plan==='nest'&&(!g.book.skyBadges||g.inCave)){
    this.resetTool();this.notice='Proleť třemi nebeskými branami venku.';return;
   }
@@ -351,6 +356,7 @@ export class WorldCraft {
  }
  commit(g:Game){
   const f=this.field(g),cells=this.preview;
+  if(cells.some(c=>c.wonder&&needed(c.wonder)>g.book.count))return false;
   if(cells.some(c=>c.nest)&&(!g.book.skyBadges||g.inCave))return false;
   if(!this.fits(g,cells)){
    this.notice=cells.length+f.cells.length>limit?'Košík je plný. Zkus krumpáč.':'Zkus volná políčka s oporou.';
@@ -361,11 +367,15 @@ export class WorldCraft {
   const c=cells[Math.floor(cells.length/2)];
   this.flash={...c,at:performance.now(),remove:false,size:cells.length};
   const kit=this.tool==='plan';
-  if(kit)this.focus=this.anchor;
+  if(kit)this.focus=cells.find(x=>x.wonder)??this.anchor;
   this.notice=kit?plans[this.plan].name+' čeká na tvoje ozdoby!':'Hotovo! Přidáno dílů: '+cells.length;
   const paint=this.paint;
   this.resetTool(kit?'block':this.tool);if(!kit)this.paint=paint;
   g.soundQueue.emit(kit?'gem':'construct',c.finish!==undefined?noteCode(c.finish):c.kind);
+  if(kit&&isWonder(this.plan)){
+   this.notice=plans[this.plan].name+' je na světě! Přijď blíž.';
+   g.soundQueue.emit('treasure');
+  }
   if(kit&&this.plan==='nest'){
    g.sky.newNest=false;this.notice='Auri má svůj pelíšek!';
    g.soundQueue.emit('treasure');

@@ -5,7 +5,7 @@ export function instanceLimit(){
  return {
   name:'vikousek-webgl-instance-limit',enforce:'pre',
   transform(code,id){
-   if(!/\/three\/build\/three\.webgpu\.js$/.test(id))return;
+   if(!/\/three\/build\/three\.webgpu\.js$/.test(id.split('?')[0]))return;
    const check='if ( count <= 1000 ) {';
    if(code.split(check).length!==2)throw new Error('Review Three InstanceNode uniform limits after upgrading Three.');
    // r180 caches a sampled binding across material replacements. Its

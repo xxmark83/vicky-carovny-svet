@@ -1,3 +1,5 @@
+import {wonders,wonderIds} from './dreamCatalog';
+import {BUILD_LOT} from './building';
 import type {Game} from './game';
 import {distance,type Vec} from './map';
 import {BRIDGE,valleyWaterSurface} from './valleyLayout';
@@ -29,14 +31,14 @@ export const finds=[
  ['Zlato','Věž bude kouzlit rychleji.','#ffcd38'],
  ['Rubín','Pomocník má silnější kouzlo.','#ff5165']
 ] as const;
-export type Figure={id:number;hue:number;material:number;rows:string[]};
+export type Figure={sculpt?:boolean;id:number;hue:number;material:number;rows:string[]};
 export function figure(id:number):Figure{return {id,hue:helpers[id].color,material:0,rows:helpers[id].rows.slice()};}
 export function ink(f:Figure,n:string){
  return n==='H'?'#ff3466':n==='0'?'#1e163b':n==='2'?'#fff5cd':n==='3'?['#ffb432','#77ebff','#9bec77'][f.material]:pigments[f.hue].hex;
 }
 export function validFigure(f:Figure){
  const ok=(n:number,last:number)=>Number.isInteger(n)&&n>=0&&n<=last;
- return f&&ok(f.id,4)&&ok(f.hue,7)&&ok(f.material,2)&&Array.isArray(f.rows)&&f.rows.length===9&&
+ return f&&(f.sculpt===undefined||typeof f.sculpt==='boolean')&&ok(f.id,4)&&ok(f.hue,7)&&ok(f.material,2)&&Array.isArray(f.rows)&&f.rows.length===9&&
   f.rows.every((s,i)=>typeof s==='string'&&/^[.0123H]{9}$/.test(s)&&s.indexOf('H')===helpers[f.id].rows[i].indexOf('H')&&s.lastIndexOf('H')===s.indexOf('H'))&&f.rows.join('').replaceAll('.','').length>=8;
 }
 type Store={getItem:(key:string)=>string|null;setItem:(key:string,value:string)=>boolean};
@@ -80,12 +82,12 @@ export class MagicBook{
   const f=finds[this.count-1];
   const b=home?g.build:g.craft;
   if(b.flash)b.flash.prize=true;
-  b.notice=f[0]+'! '+(this.room?'Otevři poklad v Kouzlech.':f[1]);g.soundQueue.emit('treasure');
+  b.notice=f[0]+'! '+(this.room?'Otevři poklad v Kouzlech.':'Nová stavba • '+wonders[wonderIds[this.count+5]].name);g.soundQueue.emit('treasure');
  }
  open(chest:1|2){
   if(this.count<chest*2||(this.loot&chest))return false;
   this.loot|=chest;
-  if(chest===2){const baby=figure(0);baby.hue=7;baby.material=1;if(!this.figures[0])this.figures[0]=baby;this.active=0;}
+  if(chest===2){const baby=figure(0);baby.sculpt=true;baby.hue=7;baby.material=1;if(!this.figures[0])this.figures[0]=baby;this.active=0;}
   this.save();return true;
  }
 }
@@ -101,7 +103,7 @@ const inArea=(g:Game,p:Vec)=>p.x>=g.bounds.minX&&p.x<=g.bounds.maxX&&p.z>=g.boun
 export class MagicRun {
  structures:Construct[]=[];chosen:Spell='wall';
  growthCheck=0;growthTime=0;serial=0;combo=0;lastHit=-9;slow=0;blast:Vec&{at:number}={x:0,z:0,at:-10};
- nextAid=0;nextShield=0;nextGrass=0;birthday=-10;springUntil=0;
+ nextAid=0;nextShield=0;nextGrass=0;birthday=-10;hatch=-20;nextWonder=0;springUntil=0;
  shieldUntil=0;wind=0;stormNext=0;stormWarning=0;crystal=false;crystalClaimed=false;
  beam:{from:Vec;to:Vec;at:number;height:number}|null=null;
  sniff:Vec|null=null;
@@ -194,6 +196,34 @@ export class MagicRun {
   if(story)g.hitEnemy(story,1,'magic');else if(animal)release(g,animal,1);
   g.soundQueue.emit('construct',212);
  }
+ private visitWonder(g:Game){
+  // Throttle proximity scans. The world's columns are already indexed.
+  this.nextWonder=g.elapsed+.3;
+  const p=g.player,field=g.craft.field(g);
+  let nearest=2.8,found:import('./dreamCatalog').Wonder|undefined;
+  const check=(c:import('./building').BuildCell,x:number,z:number)=>{
+   if(!c.wonder)return;
+   const d=Math.hypot(p.x-x,p.z-z);
+   if(d<nearest&&Math.abs(g.floor(p)+p.y-c.y-1)<3){nearest=d;found=c.wonder;}
+  };
+  for(let x=Math.round(p.x)-3;x<=Math.round(p.x)+3;x++)for(let z=Math.round(p.z)-3;z<=Math.round(p.z)+3;z++){
+   const column=field.column({x,z});
+   if(column)for(const c of column)check(c,x,z);
+  }
+  if(!g.desert&&!g.inCave&&p.x< -15&&p.z>=-6&&p.z<20)
+   for(const c of g.build.cells)if(c.wonder)check(c,BUILD_LOT.x+.5+c.x,BUILD_LOT.z+.5+c.z);
+  if(!found)return;
+  this.nextWonder=g.elapsed+12;
+  const gift=found==='well'||found==='candy'||found==='dolphin'||found==='housecap';
+  if(gift&&g.health<5){g.health=Math.min(5,g.health+1);g.emitSound('heal');g.say('Srdíčko pro tebe!');}
+  else if(found==='forge'||found==='loco'||found==='treehut'){
+   g.invulnerable=Math.max(g.invulnerable,3);g.say('Na chvíli tě chrání zlatý štít!','shield');
+  }else if(found==='scope'||found==='orrery'||found==='storybook'){
+   this.nextAid=Math.min(this.nextAid,g.elapsed);g.say('Hvězdy ti posílají kouzlo!','chime');
+   this.pulse(g,p,8,2);
+  }else g.soundQueue.emit('chime');
+  g.burst(p,gift?'#ff8daa':'#ffdc62',g.calm?4:18);
+ }
  tick(g:Game,dt:number){
   const t=g.elapsed,p=g.player,area=region(g);
   if(t-this.lastHit>1.8)this.combo=0;
@@ -203,6 +233,7 @@ export class MagicRun {
    if(g.book.active===0&&t>=this.nextAid&&g.flying&&g.flightY>=g.flightPlane-1&&g.crowd.some(c=>c.air&&c.hp>0&&distance(c,p)<16)){shootBall(g);this.nextAid=t+2.6;}
    return;
   }
+  if(t>=this.nextWonder&&(g.craft.field(g).cells.length||g.build.cells.length))this.visitWonder(g);
   for(const a of this.structures){
    if(a.next>t)continue;
    if(a.kind==='spring'&&p.y===0&&distance(a,p)<1.1&&g.walking){

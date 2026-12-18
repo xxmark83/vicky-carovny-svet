@@ -1,3 +1,4 @@
+import {isWonder,type Wonder} from './dreamCatalog';
 import {validFinish,paintCells,MusicTrail,type PaintMode} from './paint';
 import {changeDepth,digLevels,digMessage,footDrop,indexPits,pitKey,pitLimit,validPits,type Pit,type Snapshot,type WorkshopFlash} from './earth';
 import {CREATIVE_MEADOW,distance} from './map';
@@ -36,12 +37,16 @@ export const FRIEND_GIFTS=[{kind:6,friends:1},{kind:7,friends:2},{kind:8,friends
 export const STAR_KIND=5,SUN_KIND=11,STAIR_KIND=12,ROOF_KIND=13,LANTERN_KIND=14;
 export const canRotatePiece=(kind:number)=>kind===DOOR||kind===BED||kind===STAIR_KIND||kind===ROOF_KIND||kind===FENCE||kind===WINDOW||kind===PLANTER;
 export const giftAt=(friends:number)=>FRIEND_GIFTS.find(g=>g.friends===friends)?.kind??-1;
-export type BuildCell={nest?:true;x:number;y:number;z:number;kind:number;turn?:number;finish?:number};
+export type BuildCell={wonder?:Wonder;facing?:number;nest?:true;x:number;y:number;z:number;kind:number;turn?:number;finish?:number};
 export type BuildSave={version:1;cells:BuildCell[];pits?:Pit[];rainbow?:boolean};
 export const cellKey=(p:Pick<BuildCell,'x'|'y'|'z'>)=>`${p.x}:${p.y}:${p.z}`;
 export const inBuildLot=(p:Vec,pad=0)=>p.x>=BUILD_LOT.x-pad&&p.x<BUILD_LOT.x+BUILD_LOT.size+pad&&p.z>=BUILD_LOT.z-pad&&p.z<BUILD_LOT.z+BUILD_LOT.size+pad;
 export const meadowSanctuary=(p:Vec)=>distance(p,CREATIVE_MEADOW)<19;
-const validCell=(p:BuildCell)=>p&&(p.nest===undefined||p.nest===true&&p.kind===BEAM)&&[p.x,p.y,p.z,p.kind].every(Number.isInteger)&&p.x>=0&&p.x<BUILD_LOT.size&&p.z>=0&&p.z<BUILD_LOT.size&&p.y>=0&&p.y<BUILD_LOT.height&&p.kind>=0&&p.kind<BUILD_KINDS.length&&(p.finish===undefined||validFinish(p.finish))&&(p.turn===undefined||canRotatePiece(p.kind)&&Number.isInteger(p.turn)&&p.turn>=0&&p.turn<4);
+export const validWonder=(p:BuildCell)=>p.wonder===undefined?p.facing===undefined:
+ isWonder(p.wonder)&&p.kind===MARBLE&&p.nest===undefined&&Number.isInteger(p.facing)&&p.facing!>=0&&p.facing!<4;
+export const overlapsWonder=(a:BuildCell,b:BuildCell)=>a.x===b.x&&a.z===b.z&&(
+ !!a.wonder&&b.y>a.y&&b.y<=a.y+3||!!b.wonder&&a.y>b.y&&a.y<=b.y+3);
+const validCell=(p:BuildCell)=>p&&validWonder(p)&&(p.nest===undefined||p.nest===true&&p.kind===BEAM)&&[p.x,p.y,p.z,p.kind].every(Number.isInteger)&&p.x>=0&&p.x<BUILD_LOT.size&&p.z>=0&&p.z<BUILD_LOT.size&&p.y>=0&&p.y<BUILD_LOT.height&&p.kind>=0&&p.kind<BUILD_KINDS.length&&(p.finish===undefined||validFinish(p.finish))&&(p.turn===undefined||canRotatePiece(p.kind)&&Number.isInteger(p.turn)&&p.turn>=0&&p.turn<4);
 const neighbors=(p:BuildCell)=>[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(([x,y,z])=>({...p,x:p.x+x,y:p.y+y,z:p.z+z}));
 // Every structure must connect back to the ground; unsupported cubes return to the basket.
 export function supportedCells(cells:BuildCell[]){const map=new Map(cells.map(c=>[cellKey(c),c])),seen=new Set<string>(),queue=cells.filter(c=>c.y===0);for(const c of queue)seen.add(cellKey(c));for(let i=0;i<queue.length;i++)for(const n of neighbors(queue[i])){const k=cellKey(n);if(!seen.has(k)&&map.has(k)){seen.add(k);queue.push(map.get(k)!);}}return cells.filter(c=>seen.has(cellKey(c)));}
@@ -85,12 +90,12 @@ export class CreativeBuild {
  canStamp(cells:BuildCell[]){
   if(!cells.length||this.cells.length+cells.length>BUILD_LOT.limit)return false;
   const occupied=new Set(this.cells.map(cellKey));
-  return cells.every(c=>this.unlocked(c.kind)&&validCell(c)&&!(c.y===0&&this.pit(c))&&!occupied.has(cellKey(c)))
+  return cells.every(c=>this.unlocked(c.kind)&&validCell(c)&&!this.cells.some(b=>overlapsWonder(c,b))&&!(c.y===0&&this.pit(c))&&!occupied.has(cellKey(c)))
    &&cells.some(c=>c.y===0||neighbors(c).some(n=>occupied.has(cellKey(n))));
  }
  stamp(cells:BuildCell[]){
   const next=[...this.cells,...cells];
-  if(!cells.length||cells.some(c=>!this.unlocked(c.kind))||!validateBuild({version:1,cells:next,pits:this.pits})){
+  if(!this.canStamp(cells)||!validateBuild({version:1,cells:next,pits:this.pits})){
    this.notice='Zkus volný kousek louky.';return false;
   }
   this.remember();this.cells=next;this.revision++;this.preview=[];
@@ -121,7 +126,7 @@ export class CreativeBuild {
  resetView(){this.pan={x:0,z:0};this.yaw=0;this.zoom=1;this.hover=null;}
  save():BuildSave{return {version:1,cells:this.cells.map(c=>({...c})),pits:this.pits.map(p=>({...p})),rainbow:this.rainbow};}
  at(p:Pick<BuildCell,'x'|'y'|'z'>){return this.cells.find(c=>c.x===p.x&&c.y===p.y&&c.z===p.z);}
- canPlace(p:BuildCell){return validCell(p)&&!(p.y===0&&this.pit(p))&&this.unlocked(p.kind)&&this.cells.length<BUILD_LOT.limit&&!this.at(p)&&(p.y===0||neighbors(p).some(n=>this.at(n)));}
+ canPlace(p:BuildCell){return validCell(p)&&!this.cells.some(b=>overlapsWonder(p,b))&&!(p.y===0&&this.pit(p))&&this.unlocked(p.kind)&&this.cells.length<BUILD_LOT.limit&&!this.at(p)&&(p.y===0||neighbors(p).some(n=>this.at(n)));}
  private remember(){this.future=[];this.history.push(this.snapshot());if(this.history.length>50)this.history.shift();}
  place(p:BuildCell){if(!this.canPlace(p)){this.notice=validCell(p)&&!this.unlocked(p.kind)?this.lockedNotice(p.kind):this.cells.length>=BUILD_LOT.limit?'Košík je plný. Zkus krumpáč nebo krok zpátky.':p.y>=BUILD_LOT.height?'Věž už dosáhla na obláčky. Stav vedle.':p.x<0||p.z<0||p.x>=18||p.z>=18?'Stavíme jen na zelené louce.':this.at(p)?'Tady už kostka stojí. Klepni na její vršek.':'Kostka potřebuje volné místo a oporu.';return false;}this.remember();this.cells=[...this.cells,{...p}];this.revision++;this.flash={...p,at:performance.now(),remove:false};this.notice='Šikovné ruce, Vikoušku!';return true;}
  remove(p:BuildCell){if(!this.at(p))return false;this.remember();const left=this.cells.filter(c=>cellKey(c)!==cellKey(p));this.cells=supportedCells(left);this.revision++;this.flash={...p,at:performance.now(),remove:true};this.notice=this.cells.length<left.length?'Kostky bez opory se vrátily do košíku.':'Kostka je zpátky v košíku.';return true;}

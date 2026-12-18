@@ -92,7 +92,9 @@
 .gem-cave .baby{position:absolute;left:58.3%;bottom:27%;width:18%;filter:drop-shadow(0 0 6px #ffcb7077)}
 .gem-cave .opened{transform:translateY(-13px)}
 .gem-cave:not(.still) .opened{transition:transform .36s ease-out}
-.gem-cave:not(.still) .hatch{transform-box:fill-box;transform-origin:center bottom;animation:egg-rock 2s infinite}
+.gem-cave .egg-rest{position:absolute;width:18%;left:58.3%;bottom:22%;opacity:.55}
+.gem-cave .egg-rest.ready{opacity:1}
+.gem-cave:not(.still) .egg-rest.ready{animation:egg-rock 2s infinite;transform-origin:center bottom}
 .gem-cave:not(.still) .baby{animation:hatch-pop .45s ease-out}
 @keyframes egg-rock{0%,30%,100%{rotate:0deg}10%{rotate:10deg}20%{rotate:-10deg}}
 @keyframes hatch-pop{from{transform:translateY(25%) scale(.44)}65%{transform:translateY(-8%) scale(1.09)}to{transform:none}}

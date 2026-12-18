@@ -1,3 +1,5 @@
+import {DreamIcon} from './DreamIcon';
+import {isWonder} from './dreamCatalog';
 import {PaintBox,PlayKeys} from './PaintBox';
 import {ToyPick,DepthMeter} from './BuildIcons';
 import {fillHelp,pickHelp} from './earth';
@@ -10,7 +12,7 @@ import {plans,type Plan} from './plans';
 import type {Game} from './game';
 import './craft.css';
 
-export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()=>void}){
+export function CraftHUD({game,done,refresh,openShelf}:{game:Game;openShelf:()=>void;done:()=>void;refresh:()=>void}){
  const [open,setOpen]=useState(false);
  const c=game.craft,f=c.field(game),area=areaOf(game),max=heightLimit(area);
  const crystal=crystalOf(area),planning=c.tool==='plan';
@@ -44,7 +46,7 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
   {open&&<div className="kit-shade" onClick={()=>setOpen(false)}>
    <div role="dialog" aria-label="Moje dílna" className="kit-book" onClick={e=>e.stopPropagation()}>
     <div className="kit-heading"><span>Moje dílna</span><button aria-label="Zavřít dílnu" onClick={()=>setOpen(false)}><X/></button></div>
-    <div className="kit-plans">{(Object.keys(plans) as Plan[]).filter(p=>p==='nest'?!!game.book.skyBadges&&!game.inCave:!game.inCave||p==='garden'||p==='shelter'||p==='piano').map(p=>
+    <div className="kit-plans">{(Object.keys(plans) as Plan[]).filter(id=>!isWonder(id)).filter(p=>p==='nest'?!!game.book.skyBadges&&!game.inCave:!game.inCave||p==='garden'||p==='shelter'||p==='piano').map(p=>
      <button key={p} aria-label={plans[p].name} onClick={change(()=>choosePlan(p))}><span>{plans[p].icon}</span>{plans[p].name}</button>)}</div>
     <div className="kit-strokes">{(['block','line','floor','wall'] as const).map((tool,i)=>
      <button key={tool} aria-pressed={c.tool===tool&&!c.erase&&!c.fill} onClick={change(()=>{const keep=c.paint==='place';c.resetTool(tool);if(keep)c.paint='place';c.notice=tool==='wall'?'Táhni prstem a postav zeď vysokou tři kostky.':i?'Táhni prstem po políčkách.':'Klepni na políčko.';setOpen(false);})}>{[<Box/>,<MoveHorizontal/>,<Grid3X3/>,<BrickWall/>][i]}{['Kostka','Řada','Plocha','Zeď'][i]}</button>)}</div>
@@ -67,6 +69,7 @@ export function CraftHUD({game,done,refresh}:{game:Game;done:()=>void;refresh:()
      <button className="kit-mine" disabled={!c.validPreview} onClick={change(()=>c.commit(game))}><Check/><small>Postavit</small></button>
     </div>:<>
     <div className="kit-pieces" aria-label="Stavební díly">
+     <button className="wonder-shortcut" aria-label="Kouzelné stavby" onClick={openShelf}><DreamIcon name="carousel"/><small>Stavby</small></button>
      {game.book.skyBadges>0&&!game.inCave&&<button className="nest-plan" aria-label="Auriho hnízdo" onClick={change(()=>choosePlan('nest'))}><span aria-hidden="true">🪺</span><small>Hnízdo</small></button>}
      <PaintBox game={game} refresh={refresh}/>
      {swatches.slice(0,3).map(swatch)}

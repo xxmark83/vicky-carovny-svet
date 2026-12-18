@@ -1,3 +1,5 @@
+import {useParty} from './partyModels';
+import {treasures} from './dreamCatalog';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -31,6 +33,7 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
  const hand=useRef<HTMLElement|null>(null),reward=useRef<T.Group>(null);
  const prizeBlocks=useMemo(()=>rainbow.map((c,i):Block=>({p:[0,.48-i*.16,0],s:[1.1,.162,1.1],c})),[]);
  const b=game.build,c=game.craft,field=c.field(game),state=meadow?b:c;
+ const toolModel=useParty('pick'),relic=useParty(state.flash?.prize&&game.book.count?treasures[game.book.count-1]:null);
  const x0=meadow?BUILD_LOT.x+.5:0,z0=meadow?BUILD_LOT.z+.5:0;
  const first=useMemo(()=>{
   if(meadow)return {x:9,z:8};
@@ -139,13 +142,13 @@ export function WorkshopMagic({game,calm,meadow=false,sites}:{game:Game;calm:boo
  });
  return <>
   <group ref={reward} visible={false}>
-   <Cubes blocks={prizeBlocks} castShadow={false}/>
-   <mesh position={[0,.59,0]} rotation-x={-Math.PI/2}><circleGeometry args={[.28,4]}/><meshBasicMaterial color="#fff4ab" toneMapped={false}/></mesh>
+   {relic?<primitive object={relic.scene} dispose={null} scale={1.42} position-y={-.64}/>:<><Cubes blocks={prizeBlocks} castShadow={false}/>
+   <mesh position={[0,.59,0]} rotation-x={-Math.PI/2}><circleGeometry args={[.28,4]}/><meshBasicMaterial color="#fff4ab" toneMapped={false}/></mesh></>}
   </group>
   <mesh ref={hover} visible={false} rotation={[-Math.PI/2,0,Math.PI/4]} renderOrder={4}>
    <ringGeometry args={[.604,.689,4]}/><meshBasicMaterial transparent opacity={.95} depthWrite={false} toneMapped={false}/>
   </mesh>
-  <group ref={pick} visible={false}><group position={[.57,.14,0]} rotation-z={.12}><Cubes blocks={axe} castShadow={false}/></group></group>
+  <group ref={pick} visible={false}><group position={[.57,.14,0]} rotation-z={.12}>{toolModel?<primitive object={toolModel.scene} scale={1.48} position-y={-.19} dispose={null}/>:<Cubes blocks={axe} castShadow={false}/>}</group></group>
   <mesh ref={pulse} visible={false} rotation-x={-Math.PI/2}><ringGeometry args={[.9,1,36]}/><meshBasicMaterial transparent depthWrite={false} toneMapped={false}/></mesh>
   <instancedMesh ref={parts} args={[boxGeometry,undefined,48]} frustumCulled={false} visible={false}><meshBasicMaterial toneMapped={false}/></instancedMesh>
  </>;

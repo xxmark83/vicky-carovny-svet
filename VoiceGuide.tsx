@@ -10,7 +10,7 @@ export function VoiceGuide({game,enabled,introSound=false,volume=.5,onSpeaking}:
  notify.current=onSpeaking;
  const riddle=game.lilies.spoken||game.fair.spoken,prior=useRef('');
  const dubbed=dialogue(game)?.clip.file;
- const introTitle=game.mode==='intro'?introCaption(game.introTime,game.level).title:'';
+ const introTitle=game.mode==='intro'?introCaption(game.introTime,game.level,game.detailedCast).title:'';
  useEffect(()=>{if(!('speechSynthesis' in window))return;const update=()=>setVoices(window.speechSynthesis.getVoices());update();window.speechSynthesis.addEventListener('voiceschanged',update);return()=>window.speechSynthesis.removeEventListener('voiceschanged',update);},[]);
  useEffect(()=>{
   if(!('speechSynthesis' in window))return;

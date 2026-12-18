@@ -1,3 +1,8 @@
+import {useImperativeHandle,type Ref} from 'react';
+import {Boxes,Castle,LockKeyhole} from 'lucide-react';
+import {dreamFriends,treasures,needed,wonderIds,wonders,type Wonder} from './dreamCatalog';
+import {DreamIcon} from './DreamIcon';
+import {prepareMeadowPlan} from './plans';
 import {useRef,useState} from 'react';
 import {Check,ChevronLeft,ChevronRight,Heart,RotateCcw,Sparkles,X,House,Pickaxe,HeartPulse} from 'lucide-react';
 import type {Game} from './game';
@@ -5,6 +10,7 @@ import {helpers,figure,ink,finds,spells,validFigure,type Figure,type Spell} from
 import {pigments} from './paint';
 import {design,homeSite,plans,type Plan} from './plans';
 import './magic.css';
+import './dreams.css';
 
 type Props={game:Game;refresh:()=>void};
 const sprites={
@@ -51,29 +57,33 @@ function Chamber({game:g}:{game:Game}){
     <g className={loot&1?'opened':''}><path d="M-24 -22V-31H-18V-35H18V-31H24V-22Z" stroke="#ffca55" strokeWidth="4" fill="#8d3825"/></g>
     {loot&1?<path d="M-21 -23L-14 -30L-8 -27L0 -34L11 -29L19 -31L22 -23Z" fill="#fff794"/>:<path fill="#fff398" d="M-5 -25H5V-13H-5Z"/>}
    </g>
-   {!(loot&2)&&<g className={count>=4?'hatch':''} opacity={count<4?.45:1} transform="translate(203 57)">
-    <path fill="#fff5bf" d="M-13 0V-6H-18V-25H-13V-35H-7V-41H7V-35H13V-25H18V-6H13V0Z"/>
-    <path fill="#ff75ae" d="M-12 -21H-4V-13H-12ZM-5 -35H2V-28H-5ZM5 -13H12V-6H5Z"/>
-   </g>}
    {[68,132,165,233].map((x,i)=><path key={x} transform={'translate('+x+' '+(i%2?39:19)+')'} fill="#fff1a5" d="M-5 0L-1 -1L0 -7L1 -1L5 0L1 1L0 6L-1 1Z"/>)}
   </svg>
-  {!!(loot&2)&&<div className="baby"><Pixel rows={dragon.rows} color={c=>ink(dragon,c)}/></div>}
+  {!(loot&2)&&<div className={count>=4?'egg-rest ready':'egg-rest'}><DreamIcon name="egg"/></div>}
+  {!!(loot&2)&&<div className="baby">{dragon.sculpt&&g.detailedCast?<DreamIcon name="spark"/>:<Pixel rows={dragon.rows} color={c=>ink(dragon,c)}/>}</div>}
  </div>;
 }
-const tabs=['Pomocník','Kouzla','Poklady','Domov'];
-const icons=[HeartPulse,Sparkles,Pickaxe,House];
+const tabs=['Pomocník','Kouzla','Poklady','Domov','Stavby'];
+const icons=[HeartPulse,Sparkles,Pickaxe,House,Castle];
 const homePlans:Plan[]=['lodge','pen','orchard','pond','fountain','cup'];
-export function MagicPanel({game:g,refresh}:Props){
+export function MagicPanel({game:g,refresh,shelf,detailed}:Props&{shelf:Ref<()=>void>;detailed:boolean}){
  const dlg=useRef<HTMLDialogElement>(null),book=g.book,home=g.mode==='building';
  const [page,set]=useState(0),[toy,edit]=useState<Figure>(()=>book.current||figure(0));
  const [tip,hint]=useState(''),[paint,dye]=useState('1');
  const close=()=>dlg.current?.close();
- const load=(id:number)=>{edit(book.figures[id]??figure(id));dye('1');hint('');};
+ const load=(id:number)=>{const saved=book.figures[id];edit(saved?{...saved,sculpt:detailed&&saved.sculpt===true}:{...figure(id),sculpt:detailed});dye('1');hint('');};
  const btn=(i:number)=>{hint('');set(i);};
+ useImperativeHandle(shelf,()=>()=>{btn(4);dlg.current?.showModal();});
+ function chooseWonder(id:Wonder){
+  const n=needed(id);
+  if(n>book.count){hint('Potřebuješ ještě '+(n-book.count)+' '+(n-book.count===1?'krystal':n-book.count<5?'krystaly':'krystalů')+'. Kopni třikrát na novém políčku.');return;}
+  if(home)prepareMeadowPlan(g.build,id);else g.craft.selectPlan(g,id);
+  close();refresh();
+ }
  const done=()=>{close();if(home)g.leaveBuild();else g.craft.finish(g);refresh();};
  function awaken(){
   if(!book.awaken(toy)){hint('Přidej ještě pár kostek.');return;}
-  g.magic.birthday=g.elapsed;g.magic.nextAid=g.elapsed+.8;
+  g.magic.birthday=g.elapsed+g.portalTime;g.magic.hatch=-20;g.magic.nextAid=g.elapsed+.8;
   done();g.burst(g.player,pigments[toy.hue].hex,36);g.emitSound('construct',201);
   g.say(helpers[toy.id].title+' je na světě! '+helpers[toy.id].desc);
  }
@@ -102,15 +112,18 @@ export function MagicPanel({game:g,refresh}:Props){
      const Icon=icons[i];return i===3&&(g.desert||g.inCave)?null:<button key={i} aria-pressed={page===i} onClick={()=>btn(i)}><Icon/>{name}{i===2&&book.room?' •':''}</button>;
     })}</div>
     {page===0&&<div className="toy-editor">
-     <div className="toy-board" aria-label="Poskládej pomocníka">{toy.rows.map((row,y)=>[...row].map((c,x)=><button key={y*9+x} className={c==='H'?'heart-cell':c==='.'?'blank':''}
-       aria-label={c==='H'?'Vložit srdce':'Kostka '+(y*9+x+1)} style={c!=='.'?{backgroundColor:ink(toy,c)}:{}} onClick={()=>pixel(y,x)}>{c==='H'&&<Heart fill="white"/>}</button>))}</div>
+     {toy.sculpt?<div className="toy-stage"><DreamIcon name={dreamFriends[toy.id]}/></div>:<div className="toy-board" aria-label="Poskládej pomocníka">{toy.rows.map((row,y)=>[...row].map((c,x)=><button key={y*9+x} className={c==='H'?'heart-cell':c==='.'?'blank':''}
+       aria-label={c==='H'?'Vložit srdce':'Kostka '+(y*9+x+1)} style={c!=='.'?{backgroundColor:ink(toy,c)}:{}} onClick={()=>pixel(y,x)}>{c==='H'&&<Heart fill="white"/>}</button>))}</div>}
      <div className="toy-settings">
       <div className="toy-choice"><button aria-label="Předchozí pomocník" onClick={()=>load((toy.id+4)%5)}><ChevronLeft/></button>
        <b>{helpers[toy.id].title}<small>{toy.id+1} / 5</small></b><button aria-label="Další pomocník" onClick={()=>load((toy.id+1)%5)}><ChevronRight/></button></div>
       <p>{helpers[toy.id].desc}</p>
+      {toy.sculpt?<div className="toy-ribbon">{dreamFriends.map((name,i)=>
+       <button key={name} onClick={()=>load(i)} aria-pressed={i===toy.id} aria-label={helpers[i].title}><DreamIcon name={name}/></button>)}</div>:<>
       <div className="inks">{pigments.map((p,i)=><button key={i} aria-label={p.name} aria-pressed={toy.hue===i} onClick={()=>{edit({...toy,hue:i});dye('1');g.soundQueue.emit('construct',100+i);}} style={{background:p.hex}}>{toy.hue===i&&<Check/>}</button>)}</div>
       <div className="inlays">{['Zlato','Led','Mech'].map((m,i)=><button key={m} aria-pressed={toy.material===i} onClick={()=>{edit({...toy,material:i});dye('3');}}>{m}</button>)}<button aria-label="Původní tvar" onClick={()=>edit(figure(toy.id))}><RotateCcw/></button></div>
-      <p>{tip||'Ťuknutím přidej nebo odeber kostku.'}</p>
+      <p>{tip||'Ťuknutím přidej nebo odeber kostku.'}</p></>}
+      {detailed&&<button className="change-shape" onClick={()=>{edit({...toy,sculpt:!toy.sculpt});hint('');}}>{toy.sculpt?<><Boxes/> Upravit z kostek</>:<><Sparkles/> Pohádková podoba</>}</button>}
       <button className="make-live" disabled={!validFigure(toy)} onClick={awaken}><Heart fill="#ff4573"/> Vložit srdce a oživit</button>
       {book.current&&<button className="let-rest" onClick={()=>{book.active=-1;book.save();close();refresh();}}>Nechat pomocníka odpočívat</button>}
      </div>
@@ -125,14 +138,30 @@ export function MagicPanel({game:g,refresh}:Props){
      {book.count>=2&&<Chamber game={g}/>}<p>{tip||(book.count===6?'Všechny krystaly už září!':'Kopni třikrát na stejném místě. Pak zkus nové políčko.')}</p>
      {book.room&&<button className="make-live" aria-label={book.loot&1?'Vylíhnout dráčka':'Otevřít truhlu'} onClick={()=>{
       const n=book.loot&1?2:1;
-      if(book.open(n)){g.soundQueue.emit('treasure');hint(n===1?'Máš zlato! Zkus z něj postavit hrad.':'Z vajíčka se vyklubal dráček!');g.magic.birthday=g.elapsed;refresh();}
-     }}>{book.loot&1?'🥚 Vylíhnout dráčka':'🎁 Otevřít truhlu'}</button>}
-     <div className="gems-grid">{finds.map(([name,desc,col],i)=><button key={name} aria-label={name} onClick={()=>hint(book.count>i?desc:'Prozkoumej další políčko.')}><i style={{background:book.count>i?col:'#61557f'}}/>{name}</button>)}</div>
+      if(!book.open(n))return;
+      g.soundQueue.emit('treasure');
+      if(n===2){
+       done();g.magic.hatch=g.elapsed+g.portalTime;g.magic.birthday=g.magic.hatch+1.08;g.magic.nextAid=g.elapsed+2.6;
+       g.say('Z vajíčka se líhne dráček!');
+      }else hint('Máš zlato! Zkus z něj postavit hrad.');
+      refresh();
+     }}>{book.loot&1?<><DreamIcon name="egg"/> Vylíhnout dráčka</>:'🎁 Otevřít truhlu'}</button>}
+     <div className="gems-grid">{finds.map(([name,desc],i)=><button key={name} aria-label={name} onClick={()=>hint(book.count>i?desc:'Prozkoumej další políčko.')}>{book.count>i?<DreamIcon name={treasures[i]}/>:<i style={{background:'#61557f'}}/>}{name}</button>)}</div>
      <small>{book.loot&1?'✓ Truhla':'Truhla za 2 nálezy'} · {book.loot&2?'✓ Dračí vejce':'Vejce za 4 nálezy'}</small>
     </div></>}
     {page===3&&<><div className="magic-grid home-grid">{homePlans.map(id=><button key={id} aria-label={plans[id].name} onClick={()=>plan(id)}><span>{plans[id].icon}</span><b>{plans[id].name}</b></button>)}</div>
      <button className="make-live" onClick={()=>{if(!home&&!g.enterBuild())return;close();g.leaveBuild();g.visitHome();refresh();}}>Projít se po louce <House/></button>
      <p>Tvůj domov v lese · {g.friends.size} druhů zvířátek</p></>}
+    {page===4&&<>
+     <p className="wonder-clue" role="status">{tip||(book.count===6?'Všechny stavby jsou tvoje! Vyber si jednu.':'Vyber si stavbu. Tři kopnutí na novém políčku odemknou další.')}</p>
+     <div className="wonder-shelf">{wonderIds.map(id=>{
+      const n=needed(id),locked=n>book.count;
+      return <button key={id} aria-label={wonders[id].name} data-locked={locked} aria-description={locked?'Klepni pro nápovědu k odemčení.':undefined} onClick={()=>chooseWonder(id)}>
+       <DreamIcon name={id}/><strong>{wonders[id].name}</strong>
+       {locked&&<small><LockKeyhole size={13}/>{book.count}/{n}</small>}
+      </button>;
+     })}</div>
+    </>}
     {book.error&&<p role="alert">Změny zůstanou jen v tomto okně.</p>}
    </div>
   </dialog>

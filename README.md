@@ -1,6 +1,8 @@
-# Vikoušek a kouzelný svět · BETA 7.1 · MAGIC KINGDOM (7.1.0)
+# Vikoušek a kouzelný svět · BETA 8.0 · DRAČÍ DÍLNA (8.0.0)
 
-**Magic Kingdom** přidává 16 modelů, zvířecí pomocníky, létajícího draka a nové výhledy v obou světech. [Co vyzkoušet a jak změny ověřit](MAGIC_KINGDOM.md).
+**Dračí dílna** přináší 12 kouzelných staveb, dračí vejce a 50 nových 3D modelů. Postav si studnu, vykopej krystaly a vyber si, kdo tě bude doprovázet do lesa i do pouště. [Průvodce stavbami, pomocníky a testováním](DRACI_DILNA.md).
+
+**Magic Kingdom** přidala 16 modelů, zvířecí pomocníky, létajícího draka a nové výhledy v obou světech. [Co vyzkoušet a jak změny ověřit](MAGIC_KINGDOM.md).
 
 Předchozí verze **Magic Ultra** přinesla jemnější světlo, nové povrchy staveb, upravené hory a vodu i úspornější vykreslování při letu. [Změny, výsledky měření a postup testování](MAGIC_ULTRA.md).
 

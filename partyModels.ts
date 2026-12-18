@@ -1,3 +1,5 @@
+import {dreamPoses} from './dreams';
+import {isGuard,isDreamProp,type DreamRole} from './dreamCatalog';
 import {kingdomShapes,kingdomRoles,type KingdomRole} from './kingdomMotion';
 import {starDragonRig} from './dragonMotion';
 import {flightRig} from './skyArt';
@@ -11,7 +13,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
-export type Role=KingdomRole|'vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
+export type Role=DreamRole|KingdomRole|'vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
 // Masks are authored in the rest coordinates of the versioned assets. Store
@@ -34,7 +36,7 @@ function jaw(cx:number,cy:number,front:number,w:number,amount:number):Shape{
  };
 }
 const shapes:Partial<Record<Role,Shape[]>>={
- ...kingdomShapes,
+ ...kingdomShapes,...dreamPoses,
  mira:starDragonRig(),owl:flightRig(true),sunbird:flightRig(false),
  fenek:[
   // Left and right pinnae hinge independently above the skull.
@@ -144,7 +146,7 @@ export function instance(asset:GLTF,role:Role){
   const action=mixer.clipAction(clip).play();
   action.weight=0;actions[clip.name]=action;
  }
- const separate=role==='sprig'||role==='panda'||role==='sword'||role==='shrine'||role==='chest'||role==='dragon';
+ const separate=isGuard(role)||role==='sprig'||role==='panda'||role==='sword'||role==='shrine'||role==='chest'||role==='dragon';
  if(separate)surface.material=(surface.material as MeshStandardMaterial).clone();
  const face=role==='wolf'||role==='vicky'||role==='fenek'||role==='mira'||role==='auri'||role==='marek'
   ?partyFace(surface.material as MeshStandardMaterial,role==='wolf',role==='fenek',role==='mira',role==='auri',role==='marek'):null;
@@ -170,12 +172,13 @@ function release(asset:GLTF){
 }
 export function useParty(role:Role|null){
  const enabled=useContext(PartyEnabled);
+ const visible=!!role&&(enabled||role==='castle'||role==='nest'||isDreamProp(role)||
+  kingdomRoles.includes(role as KingdomRole)&&!['hare','hedgehog','tortoise','dragon'].includes(role));
  const [actor,set]=useState<PartyModel|null>(null);
  useEffect(()=>{
   set(null);
   // The character switch doesn't turn off buildings or interactable props.
-  if(!role||!enabled&&role!=='castle'&&role!=='nest'&&
-   (!kingdomRoles.includes(role as KingdomRole)||role==='hare'||role==='hedgehog'||role==='tortoise'||role==='dragon'))return;
+  if(!visible||!role)return;
   let entry=pool.get(role);
   if(!entry){
    const ready=new GLTFLoader().loadAsync('/cast/'+role+'-v1.glb').then(asset=>prepareParty(asset,role));
@@ -200,6 +203,6 @@ export function useParty(role:Role|null){
     },2200);
    }
   };
- },[role,enabled]);
- return (enabled||role==='castle'||role==='nest')&&role===actor?.role?actor:null;
+ },[role,visible]);
+ return visible&&role===actor?.role?actor:null;
 }

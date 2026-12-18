@@ -9,7 +9,7 @@ const dir=process.argv[2],portable=process.argv[3]==='portable';
 await mkdir(dir,{recursive:true});
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
  '.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.svg':'image/svg+xml',
- '.png':'image/png','.woff2':'font/woff2','.mp3':'audio/mpeg','.glb':'model/gltf-binary'};
+ '.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.glb':'model/gltf-binary'};
 let broken=!portable;
 const requests=[];
 const server=createServer(async(req,res)=>{
@@ -44,13 +44,14 @@ try{
  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
- assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 7.1');
- assert.match(await run('document.title'),/BETA 7\.1 · MAGIC KINGDOM/);
- assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 7\.1 · MAGIC KINGDOM/);
+ assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 8.0');
+ assert.match(await run('document.title'),/BETA 8\.0 · DRAČÍ DÍLNA/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 8\.0 · DRAČÍ DÍLNA/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');
-  await click('.more-open');
+  await click('.home-foot button:last-child');
+  await wait("!!document.querySelector('.more-menu[open] .offline-open')");
   await click('.offline-open');
   await shot('menu');
   await click('.offline-save');

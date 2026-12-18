@@ -1,3 +1,5 @@
+import {useParty} from './partyModels';
+import {dreamFriends} from './dreamCatalog';
 import {useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
@@ -16,6 +18,10 @@ type Props={game:Game;calm:boolean};
 // One instanced draw for every moving voxel in the puppet. Its front and
 // back are authored by the child. Articulated wings, eyes and feet add depth.
 function Puppet({game:g,calm,f}:{f:Figure}&Props){
+ const detailed=useParty(f.sculpt?dreamFriends[f.id]:null);
+ const egg=useParty(!calm&&f.id===0&&g.elapsed+g.portalTime-g.magic.hatch<1.6?'egg':null);
+ const shell=useRef<T.Group>(null);
+ const root=useRef<T.Group>(null),skin=useRef<T.Group>(null);
  const mesh=useRef<T.InstancedMesh>(null);
  const body=useMemo(()=>{
   const list:{x:number;y:number;z:number;w:number;h:number;d:number;color:string;motion:string}[]=[];
@@ -47,9 +53,10 @@ function Puppet({game:g,calm,f}:{f:Figure}&Props){
  },[f]);
  const state=useMemo(()=>({o:new T.Object3D(),c:new T.Color(),ever:false,face:0}),[]);
  useFrame(({camera},dt)=>{
-  const m=mesh.current!,p=g.player,t=g.elapsed+g.portalTime;
+  const m=root.current!,pixels=mesh.current!,p=g.player,t=g.elapsed+g.portalTime;
   m.visible=['playing','won','paused','lost'].includes(g.mode);
   if(!m.visible){state.ever=false;return;}
+  if(g.mode==='paused'&&state.ever&&(!detailed||skin.current?.visible))return;
   const {o,c}=state,age=t-g.magic.birthday,arrive=calm?1:Math.min(1,Math.max(0,age/1.26));
   const fly=f.id===0||g.flying||g.landing,go=g.magic.sniff&&f.id===3&&!g.inCave&&!fly?g.magic.sniff:null;
   const yaw=go?Math.atan2(go.x-p.x,go.z-p.z):g.cameraYaw;
@@ -61,8 +68,30 @@ function Puppet({game:g,calm,f}:{f:Figure}&Props){
   const look=go?yaw:Math.atan2(camera.position.x-m.position.x,camera.position.z-m.position.z);
   state.face+=Math.atan2(Math.sin(look-state.face),Math.cos(look-state.face))*k;
   m.rotation.y=state.face;
+  const hatch=t-g.magic.hatch;
+  if(shell.current){
+   shell.current.visible=hatch>=0&&hatch<1.35;
+   shell.current.position.y=-1.24+T.MathUtils.smoothstep(hatch,.7,1.3)*.65;
+   shell.current.rotation.z=.16*Math.sin(16*hatch);
+   shell.current.scale.setScalar(1.45*(1-T.MathUtils.smoothstep(hatch,1,1.35)));
+  }
   const size=(f.id===1?.176:.136)*(arrive<1?1+.29*Math.sin(Math.PI*arrive):1);
-  m.scale.setScalar(size);
+  const blend=detailed?(calm?1:T.MathUtils.smoothstep(arrive,.63,1)):0;
+  if(skin.current&&detailed){
+   const model=skin.current;
+   model.visible=blend>0;
+   const beat=calm?0:Math.sin(t*(g.walking?8:3.2));
+   const grow=blend*(f.id===1?1.38:f.id===3?.92:1.13);
+   model.scale.set(grow,grow*(1+.019*beat),grow);
+   model.rotation.set(calm?0:.05*Math.sin(t*2.15),calm?0:(1-blend)*Math.PI*2,.035*beat);
+   if(detailed.shape.length){
+    detailed.shape[0]=calm?0:Math.sin(t*(f.id===0?8.6:5));
+    detailed.shape[1]=calm?0:.8*Math.sin(t*2.15);
+   }
+  }
+  pixels.visible=blend<1;
+  if(!pixels.visible)return;
+  pixels.scale.setScalar(size*(1-blend));
   const flap=calm?0:Math.sin(t*8)*.62;
   body.forEach((b,i)=>{
    const a=calm?1:Math.max(0,Math.min(1,arrive*1.5-i/body.length*.46)),v=(1-a)**2;
@@ -74,13 +103,16 @@ function Puppet({game:g,calm,f}:{f:Figure}&Props){
    if(b.motion==='heart')sy=1+.15*Math.sin(t*5);
    o.position.set(x+v*Math.sin(i*17)*11,y+v*(6+i%9),z+v*Math.cos(i*13)*8);
    o.rotation.set(0,v*3,angle+v*5);o.scale.set(b.w*a,b.h*a*sy,b.d*a);
-   o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(b.color));
+   o.updateMatrix();pixels.setMatrixAt(i,o.matrix);pixels.setColorAt(i,c.set(b.color));
   });
-  m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
+  pixels.instanceMatrix.needsUpdate=true;if(pixels.instanceColor)pixels.instanceColor.needsUpdate=true;
  });
- return <instancedMesh ref={mesh} args={[boxGeometry,undefined,body.length]} visible={false} frustumCulled={false} castShadow>
+ return <group ref={root} visible={false}>
+  {egg&&<group ref={shell} visible={false} dispose={null}><primitive object={egg.scene}/></group>}
+  {detailed&&<group ref={skin} visible={false} dispose={null}><primitive object={detailed.scene}/></group>}
+  <instancedMesh ref={mesh} args={[boxGeometry,undefined,body.length]} visible={false} frustumCulled={false} castShadow>
   <meshStandardMaterial roughness={f.material===1?.19:.68} metalness={f.material===0?.19:.02} emissive="#402143" emissiveIntensity={.28}/>
- </instancedMesh>;
+ </instancedMesh></group>;
 }
 
 function construct(g:Game,a:Construct){
@@ -196,7 +228,7 @@ function Wonders({game:g,calm}:Props){
     for(let i=0;i<6;i++){const at=along(p,a,2.9+i*.69);dot(at.x,g.standing(at)+.36,at.z,.12,cream,t+i,1.4);}
    }
   }
-  if(t-magi.birthday<1.6||g.mode==='won'){
+  if(t>=magi.birthday&&t-magi.birthday<1.6||g.mode==='won'){
    for(let i=0;i<32;i++){
     const a=i*.19635+t,r=g.mode==='won'?3.2:1.35;
     dot(p.x+Math.cos(a)*r,g.standing(p)+.28+((i*.31+t*1.65)%3),p.z+Math.sin(a)*r,.091,tones[i%8],a);
@@ -258,7 +290,7 @@ function HomeLife({game:g,calm}:Props){
  });
  return <>{objects.doors.slice(0,48).map(a=><CabinDoor game={g} key={a.x+':'+a.y+':'+a.z} {...a} turn={a.turn??0}/>)}<instancedMesh ref={mesh} args={[boxGeometry,undefined,384]} frustumCulled={false} visible={false}><meshStandardMaterial roughness={.7}/></instancedMesh></>;
 }
-const guestDragon=figure(0);
+const guestDragon={...figure(0),sculpt:true};
 export function MagicWorld({game,calm}:Props){
  const f=game.book.current??(game.magic.wind>0||game.mode==='won'?guestDragon:undefined);
  return <>{f&&<Puppet game={game} f={f} calm={calm}/>}

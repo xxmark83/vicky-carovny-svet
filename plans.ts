@@ -1,9 +1,11 @@
+import {isWonder,wonders,type Wonder} from './dreamCatalog';
 import {finishId} from './paint';
 import {MARBLE,DOOR,BED,TABLE,BASIN,SAPLING,CROWN,GLASS,canRotatePiece,cellKey,ROOF_KIND,LANTERN_KIND,WINDOW,FENCE,BEAM,PLANTER,type BuildCell,type CreativeBuild,BUILD_LOT} from './building';
 
 export type Tool='block'|'line'|'floor'|'wall'|'plan';
-export type Plan='nest'|'cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion'|'piano'|'heart'|'lodge'|'pond'|'pen'|'fountain'|'orchard'|'cup';
+export type Plan=Wonder|'nest'|'cottage'|'tower'|'garden'|'shelter'|'gate'|'pavilion'|'piano'|'heart'|'lodge'|'pond'|'pen'|'fountain'|'orchard'|'cup';
 export const plans:Record<Plan,{name:string;icon:string}>={
+ ...wonders,
  nest:{name:'Auriho hnízdo',icon:'🪺'},
  cottage:{name:'Chaloupka',icon:'🏡'},tower:{name:'Rozhledna',icon:'🏰'},
  garden:{name:'Zahrádka',icon:'🌷'},shelter:{name:'Vlčí pelíšek',icon:'🐾'},
@@ -23,7 +25,17 @@ export function design(id:Plan,origin:BuildCell,turn:number){
   if(canRotatePiece(kind))c.turn=(r+turn)%4;
   cells.set(cellKey(c),c);
  };
- if(id==='nest'){
+ if(isWonder(id)){
+  // All nine cells stay editable. Only the central marble carries the sculpture.
+  const garden=id==='treehut'||id==='housecap'||id==='well';
+  const brass=id==='forge'||id==='loco'||id==='scope';
+  for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){
+   const corner=x*z!==0,centre=!x&&!z;
+   add(x,0,z,centre?MARBLE:corner?garden?PLANTER:brass?BEAM:3:garden?0:brass?2:MARBLE,
+    0,corner&&!garden&&!brass?finishId(0,id==='dolphin'||id==='skiff'?4:7):undefined);
+  }
+  Object.assign(cells.get(cellKey(origin))!,{wonder:id,facing:turn});
+ }else if(id==='nest'){
   // The central beam carries the nest. Its identity travels with the block
   // through painting, undo, redo, pickaxe removal and existing save files.
   add(0,0,0,BEAM);
@@ -157,7 +169,7 @@ export function homeSite(b:CreativeBuild,id:Plan){
 export function prepareMeadowPlan(b:CreativeBuild,id:Plan){
  b.paint=null;b.inspiration=false;b.hover=null;b.erase=false;b.fill=false;
  b.turn=0;b.plan=id;b.brush='block';b.origin=null;
- b.planCenter=(id==='nest'?homeSite(b,id):undefined)??{x:9,y:0,z:9,kind:0};
+ b.planCenter=(id==='nest'||isWonder(id)?homeSite(b,id):undefined)??{x:9,y:0,z:9,kind:0};
  b.preview=design(id,b.planCenter,0);b.resetView();
  b.notice=id==='nest'&&b.canStamp(b.preview)?'Klepni na Postavit, nebo vyber jiné místo.':'Klepni na místo pro stavbu.';
 }

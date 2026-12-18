@@ -1,3 +1,5 @@
+import {useParty} from './partyModels';
+import {deposits} from './dreamCatalog';
 import {useEffect,useLayoutEffect,useMemo,useRef} from 'react';
 import {useFrame,type ThreeEvent} from '@react-three/fiber';
 import * as T from 'three';
@@ -78,6 +80,7 @@ function Batch({kind,cells,area,brush,light,grid=false,empty=false}:{kind:number
   onPointerLeave={brush?e=>brush.move(e):undefined}/>;
 }
 function Deposit({area,game,calm}:{area:Area;game:Game;calm:boolean}){
+ const ore=useParty(deposits[area]);
  const ref=useRef<T.Group>(null),p=crystalPoint(area),color=pieces[crystalOf(area)].color;
  const y=ground(area,{...p,y:0,kind:0}).y;
  useFrame(({clock})=>{
@@ -87,7 +90,7 @@ function Deposit({area,game,calm}:{area:Area;game:Game;calm:boolean}){
  return <group position={[p.x,y,p.z]} onPointerDown={clickable?e=>e.stopPropagation():undefined}
   onPointerUp={clickable?e=>{e.stopPropagation();if(e.delta<9)game.craft.mine(game);}:undefined}>
   <mesh position-y={.08} scale={[.82,.18,.66]}><dodecahedronGeometry args={[.8,0]}/><meshStandardMaterial color="#485260"/></mesh>
-  <group ref={ref}>{[-1,0,1].map(s=><mesh key={s} rotation-z={-s*.52} position={[s*.32,-Math.abs(s)*.18,.06]} scale={s===0?[.33,.75,.32]:[.22,.44,.22]}>
+  <group ref={ref}>{ore?<primitive object={ore.scene} dispose={null} scale={1.44} position-y={-.55}/>: [-1,0,1].map(s=><mesh key={s} rotation-z={-s*.52} position={[s*.32,-Math.abs(s)*.18,.06]} scale={s===0?[.33,.75,.32]:[.22,.44,.22]}>
    <octahedronGeometry/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.56} roughness={.15} flatShading/>
   </mesh>)}<mesh position={[.06,.87,.02]} scale={[.085,.16,.085]}><octahedronGeometry/><meshBasicMaterial color="#fff4b0"/></mesh></group>
   {clickable&&<mesh rotation-x={-Math.PI/2} position-y={.12}><ringGeometry args={[.65,.71,30]}/><meshBasicMaterial color="#ffdf72" side={T.DoubleSide}/></mesh>}
