@@ -93,3 +93,38 @@ test('skyline rows cross only one LOD boundary at a time and survive landing and
  for(const m of [near,far,sky])m.dispose();
  shape.dispose();farTree.dispose();
 });
+
+import {trackRendererLifetime} from './rendererLifetime.ts';
+test('renderer shutdown removes only its own hooks from reused assets, including a replaced geometry',()=>{
+ const asset=()=>{
+  const existing=()=>{};
+  const dispose=[existing];
+  return {existing,_listeners:{dispose},removeEventListener(_type:string,cb:()=>void){
+   const i=dispose.indexOf(cb);if(i!==-1)dispose.splice(i,1);
+  }};
+ };
+ const geometry=asset(),material=asset(),texture=asset(),target=asset();
+ const register=(a:ReturnType<typeof asset>)=>{
+  const fn=()=>{};a._listeners.dispose.push(fn);return fn;
+ };
+ const context=()=>({
+  dispose(){},
+  _geometries:{initGeometry(){register(geometry);}},
+  _textures:{updateTexture(){register(texture);},updateRenderTarget(){register(target);}},
+  _objects:{createRenderObject(){return {geometry,material,onGeometryDispose:register(geometry),onMaterialDispose:register(material)};}}
+ });
+ const open=()=>{
+  const r=context();trackRendererLifetime(r);
+  const item=r._objects.createRenderObject();
+  (r._geometries.initGeometry as (i:typeof item)=>void)(item);
+  (r._textures.updateTexture as (t:typeof texture)=>void)(texture);
+  (r._textures.updateRenderTarget as (t:typeof target)=>void)(target);
+  item.geometry=asset();
+  return r;
+ };
+ const a=open(),b=open();
+ a.dispose();
+ assert.deepEqual([geometry,material,texture,target].map(v=>v._listeners.dispose.length),[3,2,2,2]);
+ b.dispose();
+ for(const v of [geometry,material,texture,target])assert.deepEqual(v._listeners.dispose,[v.existing]);
+});

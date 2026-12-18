@@ -67,6 +67,7 @@ import {PopulationView,voxelGeometry} from './PopulationView';
 import {weatherForWorld,sandForWorld,desertSky} from './weather';
 import {DesertWeather} from './DesertWeather';
 import {ownDevice} from './deviceLifetime';
+import {trackRendererLifetime} from './rendererLifetime';
 import {JewelTrail} from './JewelTrail';
 import {SkyWeather} from './SkyWeather';
 import {Ambience,Critters} from './Ambience';
@@ -352,6 +353,7 @@ export default function Scene({game,input,profile,driver,engine='optimized',redu
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.12;
   await renderer.init();
+  trackRendererLifetime(renderer);
   const native='isWebGPUBackend' in renderer.backend;
   renderer.domElement.dataset.renderer=native?'WebGPU':'WebGL2';
   if(!native&&'trackTimestamp' in renderer.backend)renderer.backend.trackTimestamp=false;

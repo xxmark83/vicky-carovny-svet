@@ -53,6 +53,10 @@ try{
  const ready="window.qa&&!!document.querySelector('canvas')?.dataset.firstFrameMs";
  await wait(ready);
  const actions=['entrance','desert','bridge','desert','flight','desert','waterfall','desert'];
+ // Optional retention test. Keep forced collection out of all timed runs.
+ const retention=process.env.CHECK_RETENTION==='1';
+ if(retention)assert.ok(Number(seconds)===0&&Number(rounds)>=8,'Use 0 seconds and at least eight loads for retention tests');
+ const repeats=[];
  const start=Date.now();
  for(let i=0;i<Number(rounds);i++){
   const name=actions[i%actions.length];
@@ -68,6 +72,14 @@ try{
   assert.equal(stats.level,name==='desert'?'desert':'forest');assert.equal(stats.lost,0);
   assert.equal(stats.renderer,backend==='webgpu'?'WebGPU':'WebGL2');
   if(backend==='webgpu'){assert.equal(stats.active.length,1);assert.ok(stats.active[0].buffers>0);}
+  if(retention){
+   await cdp('HeapProfiler.collectGarbage');
+   const {usedSize,backingStorageSize}=await cdp('Runtime.getHeapUsage');
+   assert.ok(Number.isFinite(backingStorageSize));
+   console.log('retained',i,name,JSON.stringify({usedSize,backingStorageSize}));
+   // Every second stop is the same desert entry, after the forest unmount.
+   if(name==='desert')repeats.push({usedSize,backingStorageSize});
+  }
   const duration=Math.max(0,Number(seconds)*1000*(i+1)/Number(rounds)-(Date.now()-start));
   if(duration>100){
    const result=await run(`new Promise(resolve=>{
@@ -89,6 +101,12 @@ try{
    console.log('play',name,JSON.stringify(result));assert.ok(result.frames>0);assert.equal(result.mode,'playing');assert.equal(result.backend,stats.renderer);
   }
   assert.equal(errors.length,0,errors.join(' ').slice(0,500));
+ }
+ if(retention){
+  const first=repeats[1],last=repeats.at(-1);
+  const allowance=32*1024*1024;
+  assert.ok(last.backingStorageSize-first.backingStorageSize<allowance,'Retained typed arrays grew across world changes');
+  assert.ok(last.usedSize-first.usedSize<allowance,'Retained JS heap grew across world changes');
  }
  console.log('PASS',JSON.stringify({seconds:(Date.now()-start)/1000,errors:errors.length}));
 }finally{await close();}

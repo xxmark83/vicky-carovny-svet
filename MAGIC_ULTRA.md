@@ -45,11 +45,27 @@ Dvě hodnoty na verzi jsou součty dostupných časových značek průchodů GPU
 
 ## Ověření a omezení
 
-- 310 automatických testů prošlo, stejně jako kontrola typů, modelů, produkční sestavení, 71 souborů offline balíčku a 41 vložených herních prostředků. Oba světy se spustily i bez serveru.
-- Při šesti načteních finálního laboratorního sestavení vždy zůstalo jediné aktivní zařízení WebGPU, pět předchozích se řádně ukončilo. Nečekané ztráty zařízení ani chyby prohlížeče se neobjevily. Samostatný dlouhý běh testuje dřívější sestavení téhož rendereru, před závěrečnou úpravou vegetace, pouště a staveb.
+- 311 automatických testů prošlo, stejně jako kontrola typů, modelů, produkční sestavení, 71 souborů offline balíčku a 41 vložených herních prostředků. Oba světy se spustily i bez serveru.
+- Při šesti načteních finálního laboratorního sestavení vždy zůstalo jediné aktivní zařízení WebGPU, pět předchozích se řádně ukončilo. Nečekané ztráty zařízení ani chyby prohlížeče se neobjevily. Dvacetiminutový test proběhl na dřívějším sestavení rendereru před závěrečnými úpravami vegetace, pouště, staveb a uvolňování paměti. Trval 1 200 s, dokončil osm načtení a nezachytil chybu prohlížeče ani nečekanou ztrátu zařízení.
 - Stavění bylo ověřeno na WebGPU i WebGL2, včetně umístění chaloupky v obou světech. Dotykové ovládání a rozložení obrazovky byly zkoušeny v Chromu. Fyzický iPhone a iPad zůstávají k ověření, včetně zahřívání a výdrže baterie.
 - V režimu WebGL2 při přeletu lesa docházelo v některých bězích k zásekům už v původní hře (p95 58 ms). V novém sestavení měly dva delší běhy p95 50 a 9 ms. Příčina kolísání není potvrzena. Na WebGPU byl p95 v obou verzích 9,9 ms.
 - Zůstává Three.js r180. Nejsou začleněny experimentální změny z [#35943](https://github.com/mrdoob/three.js/pull/35943) ani [#35941](https://github.com/mrdoob/three.js/pull/35941). Plošná světla s odšumováním, plná virtualizace geometrie a nový textový renderer nebyly pro tuto verzi použity. Ovládací prvky jsou v HTML. Žádné nové povinné rozšíření GPU.
+
+## Opakované načítání a paměť
+
+Při doplňkovém testu se ukázalo, že r180 po ukončení rendereru ponechává u sdílených geometrií a textur obsluhy událostí odkazující na minulou scénu. Oprava odstraňuje jen obsluhy příslušného rendereru. Nevynucuje zánik textur jiných scén. Je omezená na r180 a po změně řady Three.js je nutné test zopakovat.
+
+Porovnání před opravou a po ní vychází z oddělených běhů bety 7.0. Chrome po každém přepnutí v testovací kartě provedl úklid paměti. V každém druhém kroku se načetlo stejné místo v poušti. Hodnoty v MB pocházejí z CDP Runtime.getHeapUsage. Sloupec backingStorageSize zahrnuje externí úložiště včetně ArrayBufferů a nevyjadřuje celkovou spotřebu hry.
+
+| Načtení | JS před opravou | JS po opravě | backingStorageSize před | backingStorageSize po |
+|---|---|---|---|---|
+| 2 | 51,5 | 41,1 | 171,4 | 60,6 |
+| 4 | 70,4 | 44,4 | 301,7 | 59,1 |
+| 8 | 102,5 | 44,6 | 566,7 | 59,1 |
+| 12 | 135,0 | 47,2 | 828,7 | 59,1 |
+| 16 | 167,1 | 46,4 | 1093,7 | 59,1 |
+
+Výkonnostní tabulky výše vznikly před touto opravou. Následně jsme na finálním sestavení zopakovali všech sedm tras se stejnou kamerou a samostatný test 16 načtení. Dvacetiminutový běh na finálním sestavení ani měření fyzického iPhonu neproběhly.
 
 ## Opakování
 
@@ -65,6 +81,7 @@ export CDP_PORT=9361 WIDTH=896 HEIGHT=504 SAMPLES=120 WARM=22
 SHOTS=gate,pool,falls,walk,flight node qa/frame-audit.mjs 4318 ../qa-forest forest high webgpu
 SHOTS=gate,flight node qa/frame-audit.mjs 4318 ../qa-desert desert high webgpu
 node qa/ultra-soak.mjs 4318 1200 8 webgpu
+CHECK_RETENTION=1 node qa/ultra-soak.mjs 4318 0 16 webgpu
 ```
 
 Pro rychlou kontrolu přepnutí šesti scén použijte `node qa/ultra-soak.mjs 4318 0 6 webgpu`. Parametr 0 vynechá delší intervaly hraní. Při porovnání obou verzí měřte stejnou trasu s totožným nastavením a kontrolujte matice kamery. Srovnání nepoužívá synchronní čtení snímků z GPU.
