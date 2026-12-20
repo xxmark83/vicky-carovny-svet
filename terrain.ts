@@ -4,7 +4,9 @@ import type {Vec} from './map';
 import {BRIDGE,CASTLE,valleyElevation,valleyWaterSurface,onValleyFootbridge,valleyBankHeight} from './valleyLayout';
 export const TERRAIN_CELL=2;
 const smooth=(v:number)=>{const t=Math.max(0,Math.min(1,v));return t*t*(3-2*t);};
-const cache=new Map<string,number>();
+// groundHeight looks up four neighbours for every sample. Rows keep the
+// signed coordinates exact, including the separate legacy save surface.
+const heightRows=[new Map<number,Map<number,number>>(),new Map<number,Map<number,number>>()];
 // 3.11.0: knolls and hollows a few metres across break up the open forest floor. They change height only; where one
 // may walk is decided elsewhere and stays the same. They fade to nothing at the trail, goals, meadows, village and cave.
 export const RELIEF_HEIGHT=3;
@@ -18,7 +20,10 @@ export function forestRelief(p:Vec):number{const {x,z}=p,route=pathDistance(p);l
  return w*(2.3*Math.sin(x/9.5+1.3*Math.sin(z/14))*Math.cos(z/11.5+.7*Math.sin(x/16))+.7*Math.sin((x-z)/5.3)*Math.sin((x+z)/6.7));}
 // The route rises through authored terraces; local hills fade near objectives and walking lanes.
 export function terrainBlockHeight(ix:number,iz:number,relief=true):number{
- const key=`${ix}:${iz}:${relief?1:0}`,hit=cache.get(key);if(hit!==undefined)return hit;
+ const rows=heightRows[relief?1:0];
+ let row=rows.get(iz);
+ if(!row){row=new Map();rows.set(iz,row);}
+ const hit=row.get(ix);if(hit!==undefined)return hit;
  const x=ix*TERRAIN_CELL,z=iz*TERRAIN_CELL,p={x,z};
  const base=valleyElevation(z),route=pathDistance(p);
  let hills=5+4*Math.sin(z/37)*Math.cos(x/31)+3*Math.sin((x+z)/23);
@@ -38,7 +43,7 @@ export function terrainBlockHeight(ix:number,iz:number,relief=true):number{
  const water=valleyWaterSurface(p);if(water!==undefined)h=water-.8;
  const royal=1-smooth((distance(p,CASTLE)-30)/18);h=h*(1-royal)+95*royal;
  const footbridge=onValleyFootbridge(p);if(footbridge)h=footbridge.y;
- h=Math.max(0,h);cache.set(key,h);return h;
+ h=Math.max(0,h);row.set(ix,h);return h;
 }
 export function groundHeight(p:Vec):number{
  const x=p.x/TERRAIN_CELL,z=p.z/TERRAIN_CELL,ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;

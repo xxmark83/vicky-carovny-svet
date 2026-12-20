@@ -1,3 +1,4 @@
+import {trackMatrices} from './uniformWrites';
 import {Color,Frustum,Matrix4,Object3D,Sphere} from 'three';
 import type {BufferGeometry,Camera,InstancedBufferAttribute,InstancedMesh} from 'three';
 
@@ -49,6 +50,7 @@ export function detailBatch<P>(cells:DetailCell<P>[],geometry:BufferGeometry,
  let previous:InstancedMesh|undefined,reach=-1,system=-1;
  function update(camera:Camera,distance:number,mesh:InstancedMesh){
   clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  if(mesh!==previous)trackMatrices(mesh.instanceMatrix);
   let dirty=mesh!==previous,prefix=0;
   if(!dirty&&reach===distance&&system===camera.coordinateSystem&&clip.equals(last))return;
   last.copy(clip);reach=distance;previous=mesh;system=camera.coordinateSystem;

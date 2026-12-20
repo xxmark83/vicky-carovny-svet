@@ -47,9 +47,14 @@ export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
   clearance=Infinity;
   last.copy(vp);wasFlying=flight;
   frustum.setFromProjectionMatrix(vp,camera.coordinateSystem);
+  const maxRange=flight?705:253,close=low?24:33;
   for(const row of rows){
-   const d=row.bounds.center.distanceTo(camera.position);
-   const visible=frustum.intersectsSphere(row.bounds);
+   const d2=row.bounds.center.distanceToSquared(camera.position);
+   // Out-of-range rows cannot enter any tier. Still retire previously
+   // visible rows, and preserve the original sqrt at the exact boundary.
+   if(!row.lod&&d2>(maxRange+1)**2)continue;
+   const d=Math.sqrt(d2);
+   const visible=(!flight&&d<=close)||d<=maxRange&&frustum.intersectsSphere(row.bounds);
    // Beyond the local shadow footprint a tree behind the camera was
    // paying for the full crown in colour, reflection and shadow passes.
    let next=!flight&&!visible&&d>(low?24:33)?0:forestTier(d,low,row.lod===3?2:row.lod,visible,flight);

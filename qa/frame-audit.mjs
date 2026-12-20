@@ -68,6 +68,7 @@ try{
   if(task.mode==='playing'){
    const passes=shot.audit.passes;
    assert.equal(passes.filter(p=>p.kind==='main').length,1);
+   assert.ok(passes.filter(p=>p.kind==='shadow').length<=1,'Repeated sun shadow pass');
    assert.ok(passes.every(p=>p.repeated===0),'Repeated object in the same pass');
    assert.ok(shot.frames.every(f=>f.draws>0),'Missing rendered frame');
   }else if(!process.env.REFERENCE){

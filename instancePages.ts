@@ -1,3 +1,4 @@
+import {trackMatrices} from './uniformWrites';
 import {InstancedBufferAttribute} from 'three';
 import type {InstancedMesh} from 'three';
 import {refreshCasterBounds} from './instanceWork';
@@ -42,6 +43,7 @@ export function instancePages(size:number){
    if(!n)continue;
    let ids=contents.get(mesh);
    if(!ids){
+    trackMatrices(mesh.instanceMatrix);
     ids=new Int32Array(capacity).fill(-1);
     contents.set(mesh,ids);
     mesh.instanceColor??=new InstancedBufferAttribute(new Float32Array(capacity*3),3);

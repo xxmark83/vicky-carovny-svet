@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {uniformWrites} from './uniformWrites.ts';
+import {trackMatrices,uniformWrites} from './uniformWrites.ts';
 import {getEngine,canAdapt} from './engineMode.ts';
+
+import {InstancedBufferAttribute} from 'three';
+import {collisionCells} from './collisionCells.ts';
+import {OBSTACLES,obstacleBlocked} from './game.ts';
+import {DESERT_OBSTACLES,desertBlocked} from './desert.ts';
+import {valleyCliffBlocked,castleBlocked} from './valleyLayout.ts';
+import {cottageBlocked} from './forestPlaces.ts';
 
 test('adaptive resolution requires explicit selection',()=>{
  for(const mode of [null,'','auto','benchmark','optimized','original','invalid'])
@@ -245,6 +252,49 @@ test('valley air follows a continuous day and night cycle with a warm twilight b
    const prev=tint.toArray();
    const rgb=valleyAir(tint,i/1000,cloud).toArray();
    assert.ok(rgb.every((v,n)=>v>=0&&v<=1&&(!i||Math.abs(v-prev[n])<.004)));
+  }
+ }
+});
+
+test('matrix upload revision is independent for shadow, main, and recreated GPU buffers',()=>{
+ const source=new Float32Array(16*40);
+ const matrix=new InstancedBufferAttribute(source,16);
+ trackMatrices(matrix);
+ const make=()=>({usage:72,size:source.byteLength,words:new Uint32Array(source.length)});
+ const shadow=make(),main=make();
+ let target=main,calls=0;
+ const upload=uniformWrites(()=>target,()=>{calls++;target.words.set(new Uint32Array(source.buffer));},
+  (out,offset,words,start,count)=>{calls++;out.words.set(words.subarray(start,start+count),offset/4);},72);
+ const binding={isUniformBuffer:true,buffer:source};
+ for(const dest of [main,shadow,main,shadow]){target=dest;upload(binding);}
+ assert.equal(calls,2);
+ matrix.setXYZ(5,2,4,8);matrix.needsUpdate=true;
+ for(const dest of [main,main,shadow,make()]){
+  target=dest;upload(binding);assert.deepEqual(dest.words,new Uint32Array(source.buffer));
+ }
+ assert.equal(calls,5);
+ matrix.needsUpdate=true;upload(binding);assert.equal(calls,5);
+});
+
+test('static collision lookup preserves signed grid edges, padding and both world layouts',()=>{
+ for(const [items,step,desert] of [[OBSTACLES,8,false],[DESERT_OBSTACLES,16,true]] as const){
+  const nearby=collisionCells(items,step);
+  for(let i=0;i<items.length;i+=7){
+   const o=items[i];
+   for(const padding of [0,.38,1.25]){
+    const radius=(desert&&o.variant===9?15:o.radius)+padding;
+    for(const x of [Math.floor(o.x/step)*step,o.x-radius,o.x+radius-1e-8]){
+     const p={x,z:o.z};
+     const expected=items.filter(t=>Math.abs(Math.floor(t.x/step)-Math.floor(x/step))<=1&&
+      Math.abs(Math.floor(t.z/step)-Math.floor(p.z/step))<=1);
+     assert.deepEqual(nearby(p),expected);
+     const hit=expected.some(t=>desert&&t.variant===9?
+      Math.abs(x-t.x)<15+padding&&Math.abs(p.z-t.z)<15+padding:
+      Math.hypot(x-t.x,p.z-t.z)<t.radius+padding);
+     assert.equal(desert?desertBlocked(p,padding):obstacleBlocked(p,padding),
+      hit||(!desert&&(valleyCliffBlocked(p)||castleBlocked(p,padding)||cottageBlocked(p,padding))));
+    }
+   }
   }
  }
 });

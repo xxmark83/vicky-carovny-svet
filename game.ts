@@ -1,3 +1,4 @@
+import {collisionCells} from './collisionCells';
 import {CreatorRun} from './creatorRun';
 import {part} from './creatorCatalog';
 import {Journey} from './journey';
@@ -94,7 +95,7 @@ function obstacleIndex(obstacles:Obstacle[]){
  return {cells,radius,slide};
 }
 const forestGrid=obstacleIndex(OBSTACLES),desertGrid=obstacleIndex(DESERT_OBSTACLES);
-const obstacleCells=forestGrid.cells;
+const obstacleCells=collisionCells(OBSTACLES,8);
 const noTrees:Obstacle[]=[];
 export function slideTrees(desert:boolean,p:Vec){
  return (desert?desertGrid:forestGrid).slide.get(Math.floor(p.x/8)+':'+Math.floor(p.z/8))??noTrees;
@@ -129,7 +130,14 @@ export function cameraFraction(game:Game,vx:number,vz:number,back:number,shoulde
  }
  return fraction;
 }
-export function obstacleBlocked(p:Vec,padding=.38){if(valleyCliffBlocked(p)||castleBlocked(p,padding)||cottageBlocked(p,padding))return true;const x=Math.floor(p.x/8),z=Math.floor(p.z/8);for(let ix=x-1;ix<=x+1;ix++)for(let iz=z-1;iz<=z+1;iz++)for(const o of obstacleCells.get(`${ix}:${iz}`)||[])if(distance(p,o)<o.radius+padding)return true;return false;}
+export function obstacleBlocked(p:Vec,padding=.38){
+ if(valleyCliffBlocked(p)||castleBlocked(p,padding)||cottageBlocked(p,padding))return true;
+ for(const o of obstacleCells(p)){
+  const r=o.radius+padding;
+  if(Math.abs(p.x-o.x)<r&&Math.abs(p.z-o.z)<r&&distance(p,o)<r)return true;
+ }
+ return false;
+}
 export type Projectile=Vec&{y:number;vx:number;vz:number;life:number;kind:'bolt'|'wave';radius:number;previousRadius:number;hit:boolean};
 export type Saved = {version:1;freePlay?:true;butterflies?:number;dragon?:number;chimes?:number;lilies?:number[];feather?:number;stalls?:number[];notes?:number[];lantern?:LanternStage;level?:LevelId;landscape?:number;player:Vec;gems:number[];dead:number[];shrines:number[];heals:number[];elapsed:number;checkpoint:Vec;flight?:{y:number;yaw:number;pitch:number};adventure?:{cave:boolean;secret:boolean;rings:number[];scenes:number[];encounters:number[]};guardian?:{hp:number;phase:1|2;roots:number[]};roamDead?:number[];moments?:{passage:boolean;auri:boolean;boards?:number}};
 const desertLayout={path:DESERT_PATH,gems:DESERT_GEMS,shrines:DESERT_SHRINES,chest:DESERT_CHEST,homes:DESERT_HOMES,heals:DESERT_HEALS,roots:DESERT_ROOTS,rings:DESERT_RINGS,scenes:DESERT_SCENES,stories:DESERT_STORIES,zones:DESERT_ZONES,obstacles:DESERT_OBSTACLES};

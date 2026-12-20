@@ -1,3 +1,4 @@
+import {collisionCells} from './collisionCells';
 import {distance,random,segmentDistance} from './map';
 import type {Vec} from './map';
 import type {Block} from './world';
@@ -29,8 +30,14 @@ const rng=random(22026);for(let i=0;i<450;i++){const p={x:-82+rng()*164,z:20-rng
 // Keep the authored intro reunion clear from random foreground cacti.
 for(let i=DESERT_OBSTACLES.length-1;i>=0;i--)if(distance(DESERT_OBSTACLES[i],{x:0,z:-280})<12)DESERT_OBSTACLES.splice(i,1);
 DESERT_OBSTACLES.push({x:52,z:-117,radius:14,height:20,kind:'rock',variant:9});
-const cells=new Map<string,DesertObstacle[]>();for(const o of DESERT_OBSTACLES){const k=`${Math.floor(o.x/16)}:${Math.floor(o.z/16)}`;if(!cells.has(k))cells.set(k,[]);cells.get(k)!.push(o);}
-export function desertBlocked(p:Vec,padding=.38){const x=Math.floor(p.x/16),z=Math.floor(p.z/16);for(let ix=x-1;ix<=x+1;ix++)for(let iz=z-1;iz<=z+1;iz++)for(const o of cells.get(`${ix}:${iz}`)||[])if(o.variant===9?Math.abs(p.x-o.x)<15+padding&&Math.abs(p.z-o.z)<15+padding:distance(p,o)<o.radius+padding)return true;return false;}
+const cells=collisionCells(DESERT_OBSTACLES,16);
+export function desertBlocked(p:Vec,padding=.38){
+ for(const o of cells(p)){
+  const r=(o.variant===9?15:o.radius)+padding;
+  if(Math.abs(p.x-o.x)<r&&Math.abs(p.z-o.z)<r&&(o.variant===9||distance(p,o)<r))return true;
+ }
+ return false;
+}
 export const DESERT_CAST=[{name:'Velbloud',icon:'🐪',action:'Hrby nahoru! Velbloud se kolébá přes duny.'},{name:'Pouštní liška',icon:'🦊',action:'Velká ouška, malé tlapky. Hop přes písek!'},{name:'Kouzelný skarabeus',icon:'🪲',action:'Lesklý brouček tančí se sluncem.'},{name:'Prasátko cestovatel',icon:'🐷',action:'Rypáček už našel oázu!'},{name:'Ovečka na výletě',icon:'🐑',action:'Vlněný obláček mezi palmami.'},{name:'Pouštní zajíček',icon:'🐰',action:'Hop, hop! Přeskoč stín palmy.'},{name:'Kočka z chrámu',icon:'🐱',action:'Hlídá tajemství slunečních kostek.'},{name:'Písečný skřítek',icon:'☀️',action:'Fú! Zkus odfouknout jeho kletbu.'},{name:'Strážce ruin',icon:'🦴',action:'Klap, klap! Vykračuje mezi sloupy.'},{name:'Sluneční strážce',icon:'👑',action:'Zlatý meč mu vrátí dobré srdce.'}];
 export function desertCreature(kind:number,base:Block[]):Block[]{if(kind>2)return base.map(b=>({...b,c:b.c==='#7aaa4b'?'#dba458':b.c}));const b:Block[]=[],add=(p:Block['p'],s:Block['s'],c:string)=>b.push({p,s,c});if(kind===0){add([0,.9,0],[.65,.65,1.4],'#d9ab66');for(const z of [-.35,.3]){add([0,1.35,z],[.48,.45,.5],'#bf8c49');add([0,1.55,z],[.3,.2,.3],'#ebc886');}add([0,1.55,.7],[.32,1.25,.3],'#dfb578');add([0,2.15,.96],[.46,.42,.65],'#eac88b');add([0,2.05,1.26],[.42,.25,.28],'#f4d6a0');for(const side of [-1,1]){add([side*.21,2.4,.84],[.13,.3,.14],'#bd8b50');add([side*.24,2.2,1.12],[.06,.1,.09],'#26373b');for(const z of [-.5,.5]){add([side*.23,.4,z],[.17,.8,.2],'#d5a66b');add([side*.23,.09,z+.08],[.24,.18,.35],'#80654a');}}add([0,1,-.85],[.13,.45,.14],'#a47747');}
 else if(kind===1){add([0,.6,0],[.45,.4,.9],'#e9bd81');add([0,.95,.4],[.5,.45,.45],'#efc78f');add([0,.84,.7],[.32,.22,.32],'#fff1d2');add([0,.87,.87],[.13,.1,.08],'#4a3d41');for(const side of [-1,1]){add([side*.2,1.42,.36],[.19,.75,.18],'#e8b775');add([side*.2,1.45,.46],[.09,.45,.04],'#efb3ac');add([side*.16,1.01,.64],[.08,.11,.05],'#343740');for(const z of [-.28,.27])add([side*.18,.23,z],[.12,.47,.15],'#f9deaf');}for(let i=0;i<5;i++)add([0,.65+i*.035,-.5-i*.15],[.3-i*.025,.27,.22],i>2?'#fff1d5':'#d5a069');}
