@@ -58,6 +58,7 @@ export class Butterflies{
   g.wolfMood='happy';g.wolfMoodTime=2.4;
   g.react('joy',1.45);
   g.burst(garden.bud,g.desert?'#ffcd5b':'#9bfff2',18);
+  if(fresh&&!this.complete&&g.outdoors.explain(g,6)){g.emitSound('chorus');return true;}
   g.say(!fresh?garden.name+' znovu tančí!':this.complete?
    'Vlk: Obě zahrádky kvetou! Motýlek poletí se mnou.':
    garden.name+' · 1/2. Najdi ještě jednoho motýlka u cesty!', 'chorus');

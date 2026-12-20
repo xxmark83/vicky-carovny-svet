@@ -1,3 +1,4 @@
+import {discoveries} from './outdoors';
 import {collection,journeys,validJourney} from './expeditions';
 import {validGoal} from './buildPuzzles';
 import {topicValid} from './nature';
@@ -35,7 +36,7 @@ function validTrips(t:Trips){
   &&t.helped.every(id=>t.done.includes(id))&&t.hints.every(id=>!t.done.includes(id))
   &&t.applied.every(id=>t.done.includes(id)&&!t.helped.includes(id));
 }
-type RecordV1={trips:Trips;design:DesignTrack;version:1;auto:boolean;wear:boolean;count:Track;pattern:Track;nature:NatureTrack};
+type RecordV1={observed:number[];trips:Trips;design:DesignTrack;version:1;auto:boolean;wear:boolean;count:Track;pattern:Track;nature:NatureTrack};
 function validNature(n:NatureTrack){
  const validIds=(ids:number[])=>Array.isArray(ids)&&ids.every(id=>Number.isSafeInteger(id)&&topicValid(Math.floor(id/3)))&&new Set(ids).size===ids.length;
  return n&&within(n.tier,0,2)&&within(n.streak,-1,2)&&typeof n.offers==='boolean'&&
@@ -43,7 +44,7 @@ function validNature(n:NatureTrack){
   n.helped.every(id=>n.done.includes(id))&&n.hints.every(id=>!n.done.includes(id));
 }
 const emptyTrack=():Track=>({tier:0,streak:0,solved:0,independent:0,sequence:0,hint:false,missed:[]});
-function fresh():RecordV1{return {version:1,auto:true,wear:true,trips:freshTrips(),design:emptyDesign(),count:emptyTrack(),pattern:emptyTrack(),nature:emptyNature()};}
+function fresh():RecordV1{return {version:1,observed:[],auto:true,wear:true,trips:freshTrips(),design:emptyDesign(),count:emptyTrack(),pattern:emptyTrack(),nature:emptyNature()};}
 const within=(n:unknown,min:number,max:number)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
 function validTrack(t:Track){
  return t&&within(t.tier,0,2)&&within(t.streak,-1,2)&&within(t.solved,0,1e9)
@@ -63,6 +64,9 @@ function read(raw:string|null):RecordV1|'newer'|null{
    const q=makePuzzle(s,t.tier,t.sequence);
    if((t.missed.length&&!t.hint)||t.missed.includes(q.options.indexOf(q.answer)))return null;
   }
+  if(v.observed===undefined)v.observed=[];
+  if(!Array.isArray(v.observed)||v.observed.some((id:number)=>!discoveries.some(n=>n===id))||
+   new Set(v.observed).size!==v.observed.length)return null;
   if(v.nature===undefined)v.nature=emptyNature();
   if(!validNature(v.nature))return null;
   if(v.trips===undefined)v.trips=freshTrips();
@@ -145,6 +149,11 @@ export class Discovery {
    this.temporary=!this.store.setItem(discoveryKey,next);
    if(!this.temporary)this.lastGood=next;
   }catch{this.temporary=true;}
+ }
+ get observed():readonly number[]{return this.state.observed;}
+ observe(id:number){
+  if(!this.nature.offers||!discoveries.some(n=>n===id)||this.observed.includes(id))return;
+  this.state.observed.push(id);this.save();
  }
  get stars(){return this.state.count.solved+this.state.pattern.solved+this.state.nature.done.length+this.state.design.done.length+this.state.trips.done.length;}
  get trips(){return this.state.trips as Readonly<Trips>;}

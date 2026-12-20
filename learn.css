@@ -94,3 +94,5 @@
 @media(max-height:500px) and (orientation:landscape){
  .app.mode-building .builder-header .blueprint-btn{max-width:130px}
 }
+.app .bp-won.free-find{pointer-events:none;white-space:normal;width:max-content;max-width:min(330px,74vw);text-align:center;line-height:1.28;font-size:15px}
+@media (max-height:430px){.app .bp-won.free-find{max-width:min(315px,50vw);font-size:13px;padding:5px 10px}}

@@ -8,9 +8,9 @@ Víla, Míra, Auri a liška Mašlička • Coral
 Cink a Knotek • Ballad
 Sovička, Lípa a vydra Ploutvička • Sage
 
-Kouzelné poznávání • 132 dalších českých nahrávek vytvořených místně pomocí umělé inteligence Piper, hlas Jirka, cs_CZ-jirka-medium.
+Kouzelné poznávání • 150 dalších českých nahrávek vytvořených místně pomocí umělé inteligence Piper, hlas Jirka, cs_CZ-jirka-medium.
 https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/cs/cs_CZ/jirka/medium/MODEL_CARD
 
-Hra přehrává 741 předem vytvořených místních nahrávek. Není potřeba účet ani klíč.
+Hra přehrává 759 předem vytvořených místních nahrávek. Není potřeba účet ani klíč.
 Hra nepoužívá systémové předčítání ani online generování hlasů.
 Hlas vypneš v nastavení hry.

@@ -1,4 +1,16 @@
-# Vikoušek a kouzelný svět · BETA 11.0 · Kouzelné poznávání
+# Vikoušek a kouzelný svět · BETA 11.1 · Kouzelné poznávání
+
+## Objevy přímo při hraní · 11.1.0
+
+Stačí stisknout **Hrát**. Nový hráč má objevy zapnuté automaticky. Dřívější volba v **Nastavení → Pro rodiče → Nabízet objevy během hry** zůstává uložená. Vypnutí hlasu zachová text a animace.
+
+- V lese projdi jetelem vpravo u první cesty. U zajíčka klepni na **Dát zajíčkovi jetel** nebo stiskni E. Když odejdeš daleko, jetel se vrátí na původní místo.
+- U ostrůvku přibývají díly mostu podle skutečně položených kostek. Zahrádku můžeš zalít a pozorovat cestu vody. Doprovodíš-li motýla ke květu, uvidíš pyl a další malé květy.
+- Ve Zlaté poušti se projdi kolem velblouda u začátku cesty. Průvodce nechá doznít uvítání. Motýlí zahrádky jsou v obou světech.
+- Při volném stavění vznikají objevy přímo pokládáním nebo barvením kostek. Zkus čtverec, krychli, věž, schody, bránu, střídání barev nebo materiálů a řadu pěti kostek se zrcadlovým uspořádáním. Vlastní plán ani otevření výzvy nejsou potřeba.
+- V přehledu pro rodiče se tyto situace počítají zvlášť. Samotné zobrazení objevu nedokládá, že dítě látku ovládá. Hra za něj nepřidává hvězdy ani nemění obtížnost. Dřívější otázky a výpravy zůstávají dostupné.
+
+Nových 18 českých replik používá místní syntetický hlas Jirka a funguje i v přenosné verzi.
 
 ## Společné vydání 11.0.0
 

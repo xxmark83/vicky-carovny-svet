@@ -44,6 +44,7 @@ export function FamilyProgress({refresh}:{refresh:()=>void}){
      <span>Témata přírody <b>{found} / {topics.length}</b></span>
      <span>Stavební výzvy <b>{free} / {goals.length}</b></span>
     </div>
+    <p>Ve hře se objevilo <b>{d.observed.filter(id=>id<10).length} z 5</b> situací v přírodě a u mostu. Při volném stavění hra rozpoznala <b>{d.observed.filter(id=>id>=10).length} z 8</b> tvarů a vzorů. Tyto objevy se nepočítají jako vyřešené úlohy.</p>
     <p>Počet výprav se známým tématem zvládnutých napoprvé při dalším spuštění hry je <b>{d.trips.applied.length}</b>. Zkuste se dítěte zeptat, proč zvolilo danou odpověď.</p>
     <button aria-pressed={d.auto} onClick={()=>{d.configure('nature',n.tier,!d.auto);refresh();}}>Měnit obtížnost podle výsledků <b>{d.auto?'Ano':'Ne'}</b></button>
     <button aria-pressed={n.offers} onClick={()=>{d.setOffers(!n.offers);refresh();}}>Nabízet objevy během hry <b>{n.offers?'Ano':'Ne'}</b></button>

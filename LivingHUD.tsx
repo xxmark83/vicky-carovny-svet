@@ -1,6 +1,7 @@
 import {Castle, Rabbit, RotateCcw, X, Music2, Crown} from 'lucide-react';
 import type {Game} from './game';
-import {bridgeColors,span,honors} from './livingWorld';
+import {finishColor} from './paint';
+import {bridgeColors,span,honors,bridgeCell,filled} from './livingWorld';
 import './living.css';
 type Props={game:Game;refresh:()=>void};
 const swatches=['#ff527f','#ffca23','#1cdaca','#b875ff'];
@@ -16,7 +17,7 @@ export function LivingHUD({game:g,refresh}:Props){
   const reward=l.label(g);
   return reward?<div className="badge-flash" role="status"><Crown/>{reward} · {l.kingdom.rank}/7</div>:null;
  }
- const count=l.done(g);
+ const count=l.installed(g),missing=span-count;
  return <section className="rescue" aria-label="Záchrana zajíčků">
   <div className="rescue-title" role="status"><Rabbit size={28}/>{l.crossing?'Hop, hop, do bezpečí!':'Postav most'}
    {!l.crossing&&<strong>{count} / {span}</strong>}
@@ -24,6 +25,14 @@ export function LivingHUD({game:g,refresh}:Props){
   <button className="leave-shore" aria-label={l.crossing?'Přeskočit oslavu':'Vrátit se do lesa'}
    onClick={()=>{l.leave(g);refresh();}}><X size={25}/></button>
   {!l.crossing&&<div className="rescue-kit">
+   {g.nature.available&&<section className="bridge-steps" aria-label={'Chybí '+missing}>
+    {Array.from({length:span},(_,i)=>{
+     const finish=g.craft.fields.forest.at(bridgeCell(i))?.finish;
+     const color=filled(g,i)?finish===undefined?'#edca9a':finishColor(finish):'transparent';
+     return <i key={i} style={{backgroundColor:color}}/>;
+    })}
+    <b>Chybí {missing}</b>
+   </section>}
    <div role="status">{g.messageUntil>g.elapsed?g.message:'Vyber barvu kostky'}</div>
    <div className="rescue-blocks">{bridgeColors.map(({name},i)=>
     <button key={name} aria-label={'Položit kostku · '+name} aria-keyshortcuts={String(i+1)}

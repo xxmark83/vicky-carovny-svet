@@ -14,11 +14,11 @@ const html=String(await dist('vikousek-offline.html'));
 assert.doesNotMatch(html,/speechSynthesis|SpeechSynthesisUtterance|api\.openai\.com/);
 const voices=files.map(f=>f.path).filter(path=>path.startsWith('/voices/')&&path.endsWith('.mp3'));
 assert.equal(voices.filter(path=>!path.startsWith('/voices/uceni-')).length,609);
-const expected=['p',...['q','f','b','c','m'].flatMap((prefix,i)=>Array.from({length:[51,51,6,3,20][i]},(_,j)=>prefix+j))];
+const expected=['p',...['q','f','b','c','m','w'].flatMap((prefix,i)=>Array.from({length:[51,51,6,3,20,18][i]},(_,j)=>prefix+j))];
 assert.deepEqual(voices.filter(path=>path.startsWith('/voices/uceni-')).sort(),expected.map(id=>'/voices/uceni-'+id+'.mp3').sort());
 assert.doesNotMatch(html,/<script[^>]+\bsrc=|<link[^>]+href="(?!data:)/i);
 for(const content of [String(await dist('index.html')),worker,html]){
- assert.ok(content.includes('BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ'),'Missing offline release label');
+ assert.ok(content.includes('BETA 11.1 · KOUZELNÉ POZNÁVÁNÍ'),'Missing offline release label');
  assert.ok(!content.includes('Final Edition 2.0'),'Found previous offline release label');
 }
 for(const page of [String(await dist('index.html')),html]){

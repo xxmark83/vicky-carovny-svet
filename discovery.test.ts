@@ -360,3 +360,103 @@ test('Only unassisted transfers from a previous play session are reported',()=>{
  assert.deepEqual(resumed.trips.done,[0,1,2,3]);assert.deepEqual(resumed.trips.hints,[]);
  assert.deepEqual(new Discovery(store).trips.applied,[2]);
 });
+
+import {bunny,camel,clover,stone} from './outdoors.ts';
+import {guideCue} from './creatorVoice.ts';
+import {spontaneousDesign} from './buildPuzzles.ts';
+import {bank,bridgeCell} from './livingWorld.ts';
+import {fieldLines} from './fieldLines.ts';
+
+test('Clover is collected on foot and given to the hare without opening a lesson',()=>{
+ const g=outside(),{d}=fixture();g.outdoors.onDiscovery=n=>d.observe(n);
+ const visit=(p:{x:number;z:number})=>{Object.assign(g.player,p);g.elapsed+=.3;g.outdoors.tick(g);};
+ visit(stone);assert.equal(g.message,fieldLines[3]);assert.equal(g.outdoors.carrying,false);
+ visit(clover);assert.equal(g.outdoors.carrying,true);assert.equal(g.message,fieldLines[1]);
+ assert.equal(g.outdoors.feed(g),false);
+ visit(bunny);assert.equal(g.nearbyAction,'Dát zajíčkovi jetel');
+ const saved=g.save();g.interact();
+ assert.equal(guideCue(g)?.entry[0],'uceni-w2');assert.equal(g.outdoors.carrying,false);
+ assert.deepEqual(d.observed,[2]);assert.equal(d.stars,0);assert.deepEqual(saved,g.save());
+ assert.equal(g.mode,'playing');visit(clover);assert.equal(g.outdoors.carrying,false);
+ g.mode='paused';assert.equal(guideCue(g),null);
+});
+test('Desert encounter waits for the opening line, plays once and is interrupted by story',()=>{
+ const g=outside('desert');Object.assign(g.player,camel);
+ g.say('Auri: Ještě chvilku.');g.outdoors.tick(g);assert.notEqual(g.message,fieldLines[4]);
+ g.elapsed=5;g.outdoors.tick(g);assert.equal(guideCue(g)?.entry[0],'uceni-w4');
+ g.say('Za pokladem!');assert.equal(g.outdoors.narrator(g),undefined);
+ g.elapsed+=20;g.outdoors.tick(g);assert.equal(g.message,'Za pokladem!');
+});
+test('Automatic finds respect flight, threats and the family opt-out in both worlds',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=outside(level);Object.assign(g.player,level==='forest'?clover:camel);
+  g.flying=true;g.outdoors.tick(g);g.flying=false;
+  g.elapsed++;Object.assign(g.enemies[0],g.player,{hp:2});g.outdoors.tick(g);g.enemies[0].hp=0;
+  g.elapsed++;g.nature.available=false;g.outdoors.tick(g);
+  assert.equal(g.outdoors.carrying,false);assert.equal(g.outdoors.camelAt,-Infinity);
+  assert.equal(g.outdoors.narrator(g),undefined);assert.equal(g.outdoors.built(g,10),false);
+  assert.equal(g.outdoors.explain(g,5),false);
+ }
+});
+test('Counting follows actual bridge placements, does not take extra input or change colours',()=>{
+ const g=outside();Object.assign(g.player,bank);g.interact();
+ assert.equal(guideCue(g)?.entry[0],'uceni-w7');
+ g.living.place(g,3);g.living.place(g,1);assert.equal(guideCue(g)?.entry[0],'uceni-w8');
+ for(const i of [2,0,3])g.living.place(g,i);
+ assert.ok(g.living.crossing);assert.equal(guideCue(g)?.entry[0],'uceni-w9');
+ g.living.leave(g);assert.equal(g.outdoors.narrator(g),undefined);
+});
+test('Flower and watering encounters narrate once and leave the original actions replayable',()=>{
+ const g=outside();Object.assign(g.player,FOREST_GARDENS[0]);g.interact();
+ assert.equal(guideCue(g)?.entry[0],'uceni-w5');assert.ok(g.gardenBloom);
+ g.elapsed+=21;g.interact();assert.notEqual(guideCue(g)?.entry[0],'uceni-w5');
+ for(const world of ['forest','desert'] as const){
+  const h=outside(world);Object.assign(h.player,gardens(h)[0].bud);h.interact();
+  assert.equal(guideCue(h)?.entry[0],'uceni-w6');assert.equal(h.butterflies.count,1);
+  h.elapsed+=9;h.interact();assert.equal(h.butterflies.count,1);assert.equal(h.outdoors.narrator(h),undefined);
+ }
+});
+test('Free builds detect colours, mirrored rows, material patterns and rotated shapes on the edited cells only',()=>{
+ for(const u of [0,1]){
+  const row=(colors:number[])=>colors.map((finish,i)=>({x:-10+i*u,y:3,z:-7+i*(1-u),finish,kind:1}));
+  const a=row([0,2,8,18]);
+  assert.equal(spontaneousDesign(a.slice(0,3),a),10);
+  assert.equal(spontaneousDesign(row([0,2,8,1]),a),10);
+  assert.equal(spontaneousDesign(a,a.map(p=>({...p,finish:p.finish+8}))),undefined);
+  assert.equal(spontaneousDesign(a,row([0,2,8,18,0])),11);
+  assert.equal(spontaneousDesign([],row([1,1,1,1,1])),undefined);
+  assert.equal(spontaneousDesign(a,[...a,{x:92,y:30,z:8,kind:1,finish:1}]),undefined);
+  const raw=a.map((p,i)=>({...p,finish:undefined,kind:i%2}));
+  assert.equal(spontaneousDesign(raw.slice(0,3),raw),17);
+  for(const [id,clip] of [[5,13],[4,16],[3,14],[2,12],[0,15]]){
+   const blocks=goals[id].shape.map(([x,y,z])=>({x:3+x*u-z*(1-u),y:y-2,z:5+z*u+x*(1-u),kind:2}));
+   assert.equal(spontaneousDesign(blocks.slice(0,-1),blocks),clip);
+   assert.equal(spontaneousDesign([],blocks.map(p=>({...p,kind:29}))),undefined);
+  }
+ }
+});
+test('Legacy profiles retain their progress and passive finds are distinct from solved challenges',()=>{
+ const {data,store,d}=fixture();solve(d);
+ const legacy=JSON.parse(data.get(discoveryKey)!);delete legacy.observed;data.set(discoveryKey,JSON.stringify(legacy));
+ const journal=new Discovery(store);assert.equal(journal.nature.offers,true);
+ for(const id of [2,2,4,0,8,13,150])journal.observe(id);
+ const copy=new Discovery(store);assert.equal(copy.stars,1);assert.deepEqual(copy.observed,[2,4,13]);
+ assert.deepEqual(copy.design.done,[]);assert.equal(copy.design.active,null);
+ copy.setOffers(false);copy.observe(9);assert.deepEqual(copy.observed,[2,4,13]);
+});
+test('A bridge with a gap counts pre-built pieces and does not keep announcing stale totals',()=>{
+ const g=outside();Object.assign(g.player,bank);
+ g.craft.fields.forest.replace([{...bridgeCell(4),kind:1,finish:25}]);
+ g.interact();assert.equal(g.living.installed(g),1);assert.equal(g.living.done(g),0);
+ assert.equal(g.outdoors.narrator(g),undefined);
+ g.living.place(g,0);assert.equal(guideCue(g)?.entry[0],'uceni-w8');
+ g.living.place(g,1);assert.equal(g.outdoors.narrator(g),undefined);
+ g.living.place(g,2);g.living.place(g,3);assert.ok(g.living.crossing);
+ assert.equal(g.craft.fields.forest.at(bridgeCell(4))?.finish,25);
+});
+test('Leaving the first clearing returns unused clover and never requires a side quest',()=>{
+ const g=outside();Object.assign(g.player,clover);g.outdoors.tick(g);
+ assert.ok(g.outdoors.carrying);g.elapsed++;g.player.z=-50;g.outdoors.tick(g);
+ assert.equal(g.outdoors.carrying,false);assert.equal(g.outdoors.offer(g),'');
+ g.elapsed++;Object.assign(g.player,clover);g.outdoors.tick(g);assert.ok(g.outdoors.carrying);
+});

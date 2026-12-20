@@ -38,6 +38,10 @@ export function guideCue(g:Game){
  const workshop=g.mode==='craft'||g.mode==='building';
  if(!intro&&!workshop&&!riddle&&g.mode!=='playing'&&g.mode!=='won'&&g.mode!=='lost')return null;
  const scene=g.mode==='playing'?(visitLine(g)||g.song.line()||(g.lantern.shot?g.message:'')):'';
+ if(!intro&&!riddle&&!scene){
+  const discovery=g.outdoors?.narrator(g);
+  if(discovery)return discovery;
+ }
  const custom=g.studio.voiceId===g.voiceHintId&&g.mode===g.studio.lineMode&&g.studio.line&&g.studio.lineId;
  const title=intro?introCaption(g.introTime,g.level,g.detailedCast).title:'';
  const text=riddle||title||scene||(custom?g.studio.line:workshop?'':g.voiceHint);

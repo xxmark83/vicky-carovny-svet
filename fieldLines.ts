@@ -1,0 +1,21 @@
+// Audio ids are stable. New recordings are appended, never reordered.
+export const fieldLines=[
+ 'Zajíček má hlad. Najdi jetel se třemi lístky!',
+ 'Jetel! Přines ho zajíčkovi.',
+ 'Mňam! Zajíček si pochutnává na jeteli a trávě.',
+ 'Kamínek necháme tady. Zajíček má rád jetel.',
+ 'V hrbu má velbloud tuk. Je to zásoba energie na cestu.',
+ 'Podívej, voda teče ke kořenům. Tudy rostlina přijímá vodu.',
+ 'Motýl přenesl pyl. Po opylení mohou v květu vzniknout semínka.',
+ 'Na most potřebujeme pět kostek. Vyber barvu!',
+ 'Dvě už máme. Do pěti zbývají tři.',
+ 'Pět kostek! Zajíčci můžou přeběhnout.',
+ 'Dvě barvy se pravidelně střídají. To je vzor!',
+ 'Obě strany jsou jako v zrcadle. To je souměrnost!',
+ 'Čtyři kostky tvoří čtverec.',
+ 'Osm malých kostek tvoří jednu větší krychli!',
+ 'Tři schody! Každý je o kostku vyšší.',
+ 'Tři kostky nad sebou. To je věž!',
+ 'Dva sloupky a nahoře překlad. Brána je hotová!',
+ 'Dva druhy kostek se pravidelně střídají. To je vzor!',
+] as const;

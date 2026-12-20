@@ -113,6 +113,7 @@ export class LivingWorld {
   if(!g.desert&&!this.rescued&&distance(g.player,bank)<8.7)return bank;
   if(!this.cacheOpen(g)&&distance(g.player,this.cache(g))<8.5)return this.cache(g);
  }
+ installed(g:Game){let n=0;for(let i=0;i<span;i++)if(filled(g,i))n++;return n;}
  done(g:Game){let i=0;while(i<span&&filled(g,i))i++;return i;}
  act(g:Game){
   const offer=this.offer(g);
@@ -137,6 +138,7 @@ export class LivingWorld {
   this.rain=Math.max(this.rain,.47);
   g.messageUntil=0;g.emitSound('splash');
   if(this.done(g)===span)this.beginCross(g);
+  else g.outdoors.bridge(g,this.installed(g));
   return true;
  }
  place(g:Game,color:number){
@@ -150,9 +152,10 @@ export class LivingWorld {
    g.messageUntil=0;
   }
   if(this.done(g)===span)this.beginCross(g);
+  else g.outdoors.bridge(g,this.installed(g));
  }
  private beginCross(g:Game){
-  this.phase='cross';this.age=0;g.emitSound('chime');
+  this.phase='cross';this.age=0;g.emitSound('chime');g.outdoors.bridge(g,span);
   g.react('joy',2);g.wolfMood='happy';g.wolfMoodTime=3;
  }
  leave(g:Game){

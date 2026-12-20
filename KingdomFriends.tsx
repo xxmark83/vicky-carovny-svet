@@ -1,3 +1,4 @@
+import {bunny} from './outdoors';
 import {useFrame} from '@react-three/fiber';
 import {useMemo,useRef} from 'react';
 import * as T from 'three';
@@ -9,7 +10,7 @@ import {greeting,nearestSpark,type Friend} from './kingdomMotion';
 type Props={game:Game;low:boolean;calm:boolean};
 type Site=[number,number,number];
 const forest:Record<'hare'|'hedgehog',Site[]>={
- hare:[[2.14,3.8,1.21],[27.5,-13.6,1.23],[-71.6,-122,1.13],[63.2,-218,1.17],[-31,-403,1.23]],
+ hare:[[bunny.x,bunny.z,1.21],[27.5,-13.6,1.23],[-71.6,-122,1.13],[63.2,-218,1.17],[-31,-403,1.23]],
  hedgehog:[[-2.15,-7,1.02],[16,-20,.98],[102.8,-100,.98],[57.5,-258,1.13],[-73.6,-370,1.08]]
 };
 const dunes:Site[]=[[2.05,7.3,1.47],[-23,-56,1.62],[27,-166,1.54],[-21.5,-235,1.51],[4,-285,1.43]];
@@ -64,6 +65,11 @@ function MeadowGuest({game,kind,sites,low,calm}:Props&{kind:Friend;sites:Site[]}
   g.position.y=floor+size*feet[kind]+u.lift;
   g.rotation.set(0,state.turn,u.tilt,'YXZ');
   g.scale.setScalar(size);
+  const snack=t-game.outdoors.fedAt;
+  if(sites===harePatches[0]&&snack>=0&&snack<2.8&&!calm){
+   if(snack<1.6)g.rotation.x=.18+.16*Math.sin(snack*12);
+   else g.position.y+=.32*Math.abs(Math.sin((snack-1.6)*Math.PI/.6));
+  }
   const age=t-state.clock;
   if(state.seen!==index||age<0||age>3.1||calm)return;
   // A brief, non-blocking sparkle points to an uncollected gem. There

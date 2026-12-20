@@ -36,7 +36,7 @@ function craft(desert:boolean){
 }
 
 export function ButterflyGardens({game:g,calm,low}:{game:Game;calm:boolean;low:boolean}){
- const root=useRef<T.Group>(null),base=useRef<T.Mesh>(null),petals=useRef<T.InstancedMesh>(null);
+ const root=useRef<T.Group>(null),base=useRef<T.InstancedMesh>(null),petals=useRef<T.InstancedMesh>(null);
  const wings=useRef<T.InstancedMesh>(null),lights=useRef<T.InstancedMesh>(null);
  const kit=useMemo(()=>craft(g.desert),[g.desert]);
  useEffect(()=>()=>{kit.base.dispose();kit.petal.dispose();kit.wing.dispose();},[kit]);
@@ -67,16 +67,25 @@ export function ButterflyGardens({game:g,calm,low}:{game:Game;calm:boolean;low:b
    const {start,bud}=sites[i],y=g.standing(bud),ground=g.standing(start);
    const open=!!(q.found&(1<<i)),dancing=open&&q.opened===i&&age<bloomTime;
    const mix=!open?0:dancing?T.MathUtils.smoothstep(age,0,.86):1;
-   base.current!.position.set(bud.x,y,bud.z);
+   const blooms=open?4:1;
+   base.current!.count=blooms;petals.current!.count=14*blooms;
+   for(let flower=0;flower<blooms;flower++){
+    const angle=flower*tau/3+.22;
+    const x=bud.x+(flower?1.94*Math.cos(angle):0),z=bud.z+(flower?1.94*Math.sin(angle):0);
+    const floor=flower?g.standing({x,z}):y;
+    const size=flower?.48*(dancing?T.MathUtils.smoothstep(age-.45*flower,.58,1.41):1):1;
+    o.position.set(x,floor,z);o.rotation.set(0,0,0);o.scale.setScalar(size);o.updateMatrix();
+    base.current!.setMatrixAt(flower,o.matrix);
    for(let j=0;j<14;j++){
     const a=j*tau/7+(j<7?0:.45);
-    o.position.set(bud.x,y+.89+(j<7?0:.05),bud.z);
+    o.position.set(x,floor+size*(.89+(j<7?0:.05)),z);
     const lift=j<7?.06:.51;
     o.rotation.set(0,a,1.35+(lift-1.35)*mix+(calm?0:.045*Math.sin(t*2+a)),'YXZ');
-    o.scale.setScalar(j<7?1.18:.82);
-    o.updateMatrix();petals.current!.setMatrixAt(j,o.matrix);
+    o.scale.setScalar(size*(j<7?1.18:.82));
+    o.updateMatrix();petals.current!.setMatrixAt(flower*14+j,o.matrix);
    }
-   petals.current!.instanceMatrix.needsUpdate=true;
+   }
+   base.current!.instanceMatrix.needsUpdate=true;petals.current!.instanceMatrix.needsUpdate=true;
    const guiding=q.guiding===i;
    if(!open){
     const u=guiding?T.MathUtils.smoothstep(t-q.started,0,3.8):0;
@@ -84,8 +93,12 @@ export function ButterflyGardens({game:g,calm,low}:{game:Game;calm:boolean;low:b
     const h=T.MathUtils.lerp(ground,y,u)+1.92+.48*u;
     const flight=calm?0:Math.sin(t*2.7)*.21;
     butterfly(x+flight,h+flight,z,.68,t);
-    for(let k=0;k<(guiding?16:6);k++){
-     const a=t*1.65+k*2.4,f=guiding?(k/16+t*.31)%1:0;
+    for(let k=0;k<4;k++){
+     const a=k*tau/4+t;
+     sparkle(x+flight+.115*Math.sin(a),h+flight-.06,z+.115*Math.cos(a),.067);
+    }
+    for(let k=0;k<(guiding?12:6);k++){
+     const a=t*1.65+k*2.4,f=guiding?(k/12+t*.31)%1:0;
      const xx=T.MathUtils.lerp(start.x,bud.x,f),zz=T.MathUtils.lerp(start.z,bud.z,f);
      sparkle(xx+.4*Math.sin(a),T.MathUtils.lerp(ground,y,f)+.65+.54*Math.cos(a),zz+.4*Math.cos(a),.046);
     }
@@ -96,6 +109,10 @@ export function ButterflyGardens({game:g,calm,low}:{game:Game;calm:boolean;low:b
      const flight=dancing?Math.sin(Math.PI*age/bloomTime):0;
      const r=(.74+(calm?0:flight*1.7))*mix;
      butterfly(bud.x+r*Math.sin(a),y+1+mix*(.87+.28*Math.sin(2*a)+flight*(calm?.35:1.38)),bud.z+r*Math.cos(a),.34*mix,t+j*.57);
+    }
+    if(dancing&&age<1)for(let k=0;k<4;k++){
+     const a=k*tau/4+t;
+     sparkle(bud.x+.14*Math.sin(a),y+2.35-1.34*age,bud.z+.14*Math.cos(a),.079);
     }
     for(let j=0;j<12;j++){
      const f=(t*.49+j*.369)%1,a=j*4+t;
@@ -111,8 +128,8 @@ export function ButterflyGardens({game:g,calm,low}:{game:Game;calm:boolean;low:b
   if(l)lights.current!.instanceMatrix.needsUpdate=true;
  });
  return <group ref={root} visible={false}>
-  <mesh ref={base} geometry={kit.base} receiveShadow><meshStandardMaterial side={T.DoubleSide} vertexColors roughness={.84}/></mesh>
-  <instancedMesh ref={petals} args={[kit.petal,undefined,14]} frustumCulled={false}>
+  <instancedMesh ref={base} args={[kit.base,undefined,4]} frustumCulled={false} receiveShadow><meshStandardMaterial side={T.DoubleSide} vertexColors roughness={.84}/></instancedMesh>
+  <instancedMesh ref={petals} args={[kit.petal,undefined,56]} frustumCulled={false}>
    <meshStandardMaterial vertexColors side={T.DoubleSide} roughness={.6} emissive={g.desert?'#682816':'#114463'}/>
   </instancedMesh>
   <instancedMesh ref={wings} args={[kit.wing,undefined,20]} frustumCulled={false}>

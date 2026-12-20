@@ -1,7 +1,8 @@
 import {useContext,useLayoutEffect,useRef,useState,useEffect} from 'react';
 import {createPortal} from 'react-dom';
 import {Check,Shapes,X} from 'lucide-react';
-import {goals,completedDesign} from './buildPuzzles';
+import {fieldLines} from './fieldLines';
+import {goals,completedDesign,spontaneousDesign} from './buildPuzzles';
 import {Learning,Listen} from './Listen';
 import type {Game} from './game';
 import {charms} from './discovery';
@@ -61,7 +62,15 @@ export function BuildMission({game,refresh}:{game:Game;refresh:()=>void}){
  useLayoutEffect(()=>{
   const prev=baseline.current;
   baseline.current={field,cells,active};
-  if(active===null||prev.active!==active||prev.field!==field||!flash||flash.dig||prev.cells===cells)return;
+  if(prev.active!==active||prev.field!==field||!flash||flash.dig||prev.cells===cells)return;
+  if(active===null){
+   if(!game.nature.available||flash.remove||flash.size&&flash.size>1)return;
+   const id=spontaneousDesign(prev.cells,cells);
+   if(id===undefined||!game.outdoors.built(game,id))return;
+   celebrate(fieldLines[id]);flash.design=id===12?2:0;flash.at=performance.now();
+   game.react('joy',1.25);game.soundQueue.emit('chime');refresh();
+   return;
+  }
   if(!completedDesign(active,prev.cells,cells))return;
   const old=journal.charm;
   const first=journal.finishDesign(active);
@@ -74,14 +83,14 @@ export function BuildMission({game,refresh}:{game:Game;refresh:()=>void}){
  },[field,cells,active,flash,journal,game,refresh]);
  useEffect(()=>{
   if(!won)return;
-  const timer=setTimeout(()=>celebrate(''),3300);
+  const timer=setTimeout(()=>celebrate(''),won.includes('✓')?3300:5200);
   return ()=>clearTimeout(timer);
  },[won]);
  return <>
   <button className="blueprint-btn" onClick={()=>setOpen(true)} aria-label="Stavitelské výzvy">
    {active===null?<Shapes/>:<Model id={active}/>}<b>{active===null?'Výzvy':goals[active].title}</b>
   </button>
-  {won&&<output className="bp-won">{won}</output>}
+  {won&&<output className={won.includes('✓')?'bp-won':'bp-won free-find'}>{won}</output>}
   {open&&<Blueprints close={()=>{setOpen(false);refresh();}}/>}
  </>;
 }
