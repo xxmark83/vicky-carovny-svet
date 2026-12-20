@@ -1,3 +1,4 @@
+import {validGoal} from './buildPuzzles';
 import {topicValid} from './nature';
 import type {LevelId} from './levelConfig';
 
@@ -24,7 +25,9 @@ type Track={
 // for each question makes replays free without duplicating stars.
 type NatureTrack={tier:Tier;streak:number;done:number[];helped:number[];hints:number[];offers:boolean};
 const emptyNature=():NatureTrack=>({tier:0,streak:0,done:[],helped:[],hints:[],offers:true});
-type RecordV1={version:1;auto:boolean;wear:boolean;count:Track;pattern:Track;nature:NatureTrack};
+type DesignTrack={active:number|null;done:number[]};
+const emptyDesign=():DesignTrack=>({active:null,done:[]});
+type RecordV1={design:DesignTrack;version:1;auto:boolean;wear:boolean;count:Track;pattern:Track;nature:NatureTrack};
 function validNature(n:NatureTrack){
  const validIds=(ids:number[])=>Array.isArray(ids)&&ids.every(id=>Number.isSafeInteger(id)&&topicValid(Math.floor(id/3)))&&new Set(ids).size===ids.length;
  return n&&within(n.tier,0,2)&&within(n.streak,-1,2)&&typeof n.offers==='boolean'&&
@@ -32,7 +35,7 @@ function validNature(n:NatureTrack){
   n.helped.every(id=>n.done.includes(id))&&n.hints.every(id=>!n.done.includes(id));
 }
 const emptyTrack=():Track=>({tier:0,streak:0,solved:0,independent:0,sequence:0,hint:false,missed:[]});
-function fresh():RecordV1{return {version:1,auto:true,wear:true,count:emptyTrack(),pattern:emptyTrack(),nature:emptyNature()};}
+function fresh():RecordV1{return {version:1,auto:true,wear:true,design:emptyDesign(),count:emptyTrack(),pattern:emptyTrack(),nature:emptyNature()};}
 const within=(n:unknown,min:number,max:number)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
 function validTrack(t:Track){
  return t&&within(t.tier,0,2)&&within(t.streak,-1,2)&&within(t.solved,0,1e9)
@@ -54,6 +57,9 @@ function read(raw:string|null):RecordV1|'newer'|null{
   }
   if(v.nature===undefined)v.nature=emptyNature();
   if(!validNature(v.nature))return null;
+  if(v.design===undefined)v.design=emptyDesign();
+  const {active,done}=v.design;
+  if((active!==null&&!validGoal(active))||!Array.isArray(done)||!done.every(validGoal)||new Set(done).size!==done.length)return null;
   return v;
  }catch{return null;}
 }
@@ -129,7 +135,19 @@ export class Discovery {
    if(!this.temporary)this.lastGood=next;
   }catch{this.temporary=true;}
  }
- get stars(){return this.state.count.solved+this.state.pattern.solved+this.state.nature.done.length;}
+ get stars(){return this.state.count.solved+this.state.pattern.solved+this.state.nature.done.length+this.state.design.done.length;}
+ get design(){return this.state.design as Readonly<DesignTrack>;}
+ selectDesign(id:number|null){
+  if(id!==null&&!validGoal(id))return;
+  this.state.design.active=id;this.save();
+ }
+ finishDesign(id:number){
+  if(!validGoal(id)||this.design.active!==id)return false;
+  const first=!this.design.done.includes(id);
+  if(first)this.state.design.done.push(id);
+  this.selectDesign(null);
+  return first;
+ }
  get nature(){return this.state.nature as Readonly<NatureTrack>;}
  setOffers(offers:boolean){this.state.nature.offers=offers;this.save();}
  studied(topic:number){return this.nature.done.some(id=>Math.floor(id/3)===topic);}

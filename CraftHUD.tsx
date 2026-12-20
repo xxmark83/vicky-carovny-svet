@@ -1,3 +1,4 @@
+import {BuildMission} from './BuildMission';
 import {CreatorPanel} from './CreatorPanel';
 import {firstPart} from './creatorCatalog';
 import {DreamIcon} from './DreamIcon';
@@ -36,7 +37,7 @@ export function CraftHUD({game,done,refresh,openShelf}:{game:Game;openShelf:()=>
  return <section className={'field-kit '+area} aria-label="Kouzelné stavění">
   <header>
    <div><strong>{game.inCave?'Křišťálová jeskyně':game.info.title}</strong><small>{f.cells.length} / {limit}</small></div>
-   <button className="kit-done" onClick={done}><Check/> Hotovo</button>
+   <BuildMission game={game} refresh={refresh}/><button className="kit-done" onClick={done}><Check/> Hotovo</button>
   </header>
   <div className="kit-view">
    {c.focus&&!planning&&<button aria-label="Pohled na postavu" onClick={change(()=>{c.focus=null;c.zoom=1;c.cut=0;})}><Focus/></button>}

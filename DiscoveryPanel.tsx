@@ -1,3 +1,4 @@
+import {Listen} from './Listen';
 import {useEffect,useRef,useState} from 'react';
 import {Leaf} from 'lucide-react';
 import {NaturePanel} from './NaturePanel';
@@ -119,7 +120,9 @@ function PuzzlePanel({journal,world,leave,update,note,explore}:Props&{explore:()
     <button aria-label="Zavřít poznávání"  onClick={close}><X/></button>
    </header>
    <div className="dis-heading"><small>{forest?'Kouzelný les · Počítání':'Zlatá poušť · Vzory'}</small>
-    <h2 tabIndex={-1} ref={head}>{title}</h2></div>
+    <div className="read-title"><h2 tabIndex={-1} ref={head}>{title}</h2>
+     {!settings&&!won&&<Listen key={q.id} clip={forest?'c'+q.tier:'p'}/>}
+    </div></div>
    {settings?<section className="dis-setup">
     <strong>Obtížnost pro {forest?'počítání':'vzory'}</strong>
     <div className="dis-tiers">{levels.map((text,i)=><button key={text} aria-pressed={i===track.tier} onClick={()=>setTier(i as Tier)}>{text}</button>)}</div>

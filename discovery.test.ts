@@ -277,3 +277,52 @@ test('Friends trigger their own album id after the gift, and disabled or studied
   assert.equal(g.nature.visible(g),-1);
  }
 });
+
+import {goals,completedDesign} from './buildPuzzles.ts';
+test('All six designs work at different heights, rotations and offsets, only for local edits',()=>{
+ assert.equal(goals.length,6);
+ for(const [id,g] of goals.entries()){
+  for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   const points=g.shape.map(([x,y,z])=>({x:7+x*u-z*v,y:y-3,z:-33+x*v+z*u,kind:1}));
+   for(let i=0;i<points.length;i++){
+    const partial=points.filter((_,index)=>index!==i);
+    assert.ok(completedDesign(id,partial,points),g.title);
+    assert.ok(!completedDesign(id,[],partial),g.title);
+   }
+   assert.ok(!completedDesign(id,points,[...points,{x:9,y:2,z:5,kind:2}]));
+   assert.ok(!completedDesign(id,points,points.map(p=>({...p,kind:9}))));
+   for(const [x,y,z] of g.empty??[]){
+    const blocked=[...points,{x:7+x*u-z*v,y:y-3,z:-33+x*v+z*u,kind:1}];
+    assert.ok(!completedDesign(id,[],blocked));
+    assert.ok(completedDesign(id,blocked,points));
+   }
+  }
+ }
+});
+test('Building is voluntary, saved and replayable, each design awards one star ever',()=>{
+ const {store,d}=fixture();
+ d.selectDesign(0);d.selectDesign(null);assert.equal(d.finishDesign(0),false);
+ d.selectDesign(4);
+ const resume=new Discovery(store);
+ assert.equal(resume.design.active,4);assert.equal(resume.finishDesign(2),false);
+ assert.equal(resume.stars,0);assert.ok(resume.finishDesign(4));
+ resume.selectDesign(4);assert.ok(!resume.finishDesign(4));assert.equal(resume.design.active,null);
+ for(let i=0;i<goals.length;i++){resume.selectDesign(i);resume.finishDesign(i);}
+ assert.equal(resume.charm,2);assert.equal(new Discovery(store).stars,6);
+ assert.deepEqual(resume.design.done,[4,0,1,2,3,5]);
+ assert.equal(resume.nature.done.length,0);assert.equal(resume.track('count').solved,0);
+});
+test('Phase two migration retains assisted nature and numbers, rejects malformed design saves',()=>{
+ const {store,d,data}=fixture();
+ solve(d,'count',true);d.natureHint(2,0);d.finishNature(2,0);
+ const old=JSON.parse(data.get(discoveryKey)!);delete old.design;
+ data.set(discoveryKey,JSON.stringify(old));
+ const resume=new Discovery(store);
+ assert.equal(resume.stars,2);assert.deepEqual(resume.nature.helped,[6]);
+ assert.equal(resume.track('count').independent,0);assert.equal(resume.design.active,null);
+ resume.selectDesign(2);resume.finishDesign(2);assert.equal(resume.charm,1);
+ for(const design of [{active:7,done:[]},{active:null,done:[5,5]},{active:null,done:[-1]},{}]){
+  data.set(discoveryKey,JSON.stringify({...old,design}));
+  const r=new Discovery(store);assert.equal(r.stars,2);assert.equal(r.design.active,2);
+ }
+});

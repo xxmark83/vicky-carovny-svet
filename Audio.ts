@@ -1,3 +1,4 @@
+import {LessonVoice} from './lessonVoice';
 import {GuidePlayer,StoryPlayer} from './dialogue';
 import {foxPhrase,hearBell,phraseStep,ringAt} from './chimeScore';
 import {coalesceSounds} from './soundDesign';
@@ -42,6 +43,7 @@ export class Sounds {
  if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});}
  private tone(f:number,delay:number,duration:number,level:number,type:OscillatorType='sine',end?:number,music=false,output?:AudioNode){if(!this.ctx||!this.master)return;const c=this.ctx,t=c.currentTime+Math.max(0,delay),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,level),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(output??(music?this.band:this.effects)!);o.start(t);o.stop(t+duration+.03);o.onended=()=>{o.disconnect();g.disconnect();};}
  private percussion(delay:number,hat:boolean,accent=false){if(!this.ctx||!this.noise||!this.band)return;const c=this.ctx,t=c.currentTime+Math.max(0,delay),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;f.type='highpass';f.frequency.value=hat?6500:1400;g.gain.setValueAtTime(hat?.012:accent?.06:.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+(hat?.045:.12));s.connect(f);f.connect(g);g.connect(this.band);s.start(t);s.stop(t+.16);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
+ readonly lessons=new LessonVoice();
  voice=true;private dialogue=new StoryPlayer();private narration=new GuidePlayer();
  private focusUntil=0;private variation=0;private effectAt=new Map<SoundKind,number>();
  lilyNote(index:number){
@@ -57,9 +59,9 @@ export class Sounds {
   for(const event of coalesceSounds(events)){const previous=this.effectAt.get(event.kind)??-Infinity;if(now-previous<.065)continue;this.effectAt.set(event.kind,now);synthesizeEffect(this.ctx,this.effects,this.noise,event,this.variation++);}
  }
 
- tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.inDialog||['menu','intro','playing','won','building','craft','lost'].includes(g.mode));this.dialogue.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0);
- this.narration.update(g,this.ctx,this.master,this.voice&&active&&this.volume>0&&(g.mode!=='intro'||this.enabled));
- const talking=this.dialogue.talking||this.narration.talking;
+ tick(g:Game){if(!this.ctx||!this.master)return;const now=this.ctx.currentTime,active=!document.hidden&&(g.inDialog||['menu','intro','playing','won','building','craft','lost'].includes(g.mode));this.dialogue.update(g,this.ctx,this.master,this.voice&&!this.lessons.talking&&active&&this.volume>0);
+ this.narration.update(g,this.ctx,this.master,this.voice&&!this.lessons.talking&&active&&this.volume>0&&(g.mode!=='intro'||this.enabled));
+ const talking=this.dialogue.talking||this.narration.talking||this.lessons.talking;
  this.master.gain.setTargetAtTime(active?this.volume:0,now,.075);
  // Leave space for consonants, then ease the scene back up after a line.
  this.effects!.gain.setTargetAtTime(this.enabled?(talking?.55:1.04):0,now,talking?.035:.22);
@@ -145,5 +147,5 @@ export class Sounds {
   this.tone(88,0,.31,.011,'triangle',54);this.tone(98,.36,.33,.008,'triangle',60);
  }
  }
- dispose(){this.dialogue.dispose();this.narration.dispose();void this.ctx?.close();this.ctx=null;this.wasActive=false;}
+ dispose(){this.lessons.stop();this.dialogue.dispose();this.narration.dispose();void this.ctx?.close();this.ctx=null;this.wasActive=false;}
 }

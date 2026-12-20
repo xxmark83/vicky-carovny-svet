@@ -1,19 +1,39 @@
 # Vikoušek a kouzelný svět · BETA 11.0 · Kouzelné poznávání
 
-### Druhá fáze · Objevy v přírodě (11.0.0-beta.2)
+## Společné vydání 11.0.0
+
+Všech pět částí je volitelných. Výsledky nemění postup v dobrodružství ani přístup ke kostkám, nástrojům a materiálům.
+
+### Třetí fáze · Stavitelské výzvy
+
+Při stavění otevři **Výzvy**. Vyber věž, cestičku, zahrádku, schody, bránu nebo krychli. Na obrázku uvidíš potřebné kostky. Na rovném místě můžeš stavět v jakémkoli směru, barvě i materiálu. U brány nech volný průchod. Zvolený návrh se ukazuje na tlačítku a pamatuje si ho hra i po zavření. Kdykoli zvol **Stavět bez výzvy**. Na nic se nemusíš ptát a nic se ti nesmaže.
+
+V lese, jeskyni, poušti i na louce platí stejná pravidla. První splnění přidá hvězdu. Hra rozpoznává tvary jen při úpravě dotčených políček, mimo vykreslovací smyčku. Načtení, přebarvení, krok zpět ani pouhé otevření výzvy body nepřidají.
+
+### Čtvrtá fáze · Kniha přírody a předčítání
+
+**Další → Kouzelné poznávání → Příroda → Kniha přírody** otevírá všech 17 ilustrovaných témat bez odemykání. Listuj šipkami nebo vyber téma z obsahu. U každé ze 51 zajímavostí je reproduktor. Otázku si můžeš vyzkoušet a vrátit se na stejnou stránku.
+
+Reproduktor přečte i zadání počítání, vzorů, staveb a přírodovědných otázek s možnostmi. Další klepnutí čtení zastaví. Přehrávání respektuje nastavení **Hlas** a hlasitost. 112 nových nahrávek vzniklo místně pomocí Piper, český hlas Jirka. Přehrávání nevolá žádné hlasové API. Viz [autoři hlasů](public/voices/CREDITS.txt).
+
+### Pátá fáze · Pro rodiče
+
+V menu nebo pauze otevři **Nastavení → Pro rodiče**. Přehled rozlišuje samostatné řešení a řešení s pomocí, ukazuje prozkoumaná témata a jedinečné stavby. Každé oblasti lze nastavit obtížnost. Přepínač přizpůsobení je společný. Nabídky v přírodě lze vypnout bez omezení obsahu knihy. Údaje zůstávají v prohlížeči a všichni hráči na něm mají společný přehled.
+
+### Druhá fáze · Objevy v přírodě
 
 V lese pohlaď vlka. Po skončení jeho repliky můžeš klepnout na **Vlčí stopa** nebo stisknout **N**. Na výběr máš tři obrázky (klávesy **1**, **2**, **3**). Po vyřešení se dozvíš krátkou zajímavost. Klepnutím na **Hotovo** se vrátíš přímo do hry.
 
 - **Další → Kouzelné poznávání → Příroda** nebo stejná volba v pauze otevře témata daného světa. Les má pět, poušť čtyři. Vlk a motýl se objevují v obou světech. V albu **Kamarádi** si klepnutím na každého osvobozeného kamaráda otevřeš jeho otázku. Celkem je tu 17 témat po třech otázkách.
 - Nabídka sama zmizí po osmi sekundách hraní. V nastavení přírody ji můžeš úplně vypnout. Čas na odpověď není omezený. Za přeskočení nic neztratíš. Dobrodružství se zastaví až po otevření otázky.
 - Každá z 51 otázek dá jednu hvězdu při prvním vyřešení, i s nápovědou. Opakování stejné otázky už hvězdu nepřidá. Příroda má vlastní stupeň obtížnosti a s ostatními hrami sdílí přívěsky a přepínač automatického přizpůsobení. Původní záznamy z první fáze se načtou bez vynulování.
-- Otázky jsou v češtině s obrázky a tóny, zatím bez nového dabingu. Zdroje pro autory jsou v [poznámkách k přírodě](PRIRODA.md). Hra je při hraní nestahuje.
+- Otázky jsou v češtině s obrázky a volitelným předčítáním. Zdroje pro autory jsou v [poznámkách k přírodě](PRIRODA.md). Hra je při hraní nestahuje.
 
 ### První fáze
 
 V nabídce **Další → Kouzelné poznávání** nebo v pauze si můžeš zahrát krátkou dobrovolnou hru. V Kouzelném lese počítáš hvězdy, ve Zlaté poušti doplňuješ obrázky. Úlohu můžeš kdykoli přeskočit nebo zavřít. Příběh i stavění zůstávají volně přístupné.
 
-- Posuvníky vlevo nahoře otevřou nastavení. Pro každou hru zvlášť vyber obtížnost podle věku (6–7, 8 nebo 9–10 let). Ve výchozím stavu začínáš na prvním stupni. Automatické přizpůsobení lze vypnout pro obě hry.
+- Posuvníky vlevo nahoře otevřou nastavení. Pro každou hru zvlášť vyber obtížnost podle věku (6–7, 8 nebo 9–10 let). Ve výchozím stavu začínáš na prvním stupni. Automatické přizpůsobení lze vypnout pro všechny tři oblasti.
 - Tři samostatná řešení za sebou zvyšují obtížnost o stupeň. Dvě řešení s pomocí ji snižují. Nápověda se objeví také po chybném výběru. Přeskočená úloha se nepočítá.
 - Každá vyřešená úloha přidá jednu hvězdu i s nápovědou. Za 3, 6 a 12 hvězd získáš přívěsky pro vlka. Vlk nosí ten nejnovější, v nastavení ho můžeš schovat.
 - Pro všechny postavy v daném prohlížeči je společný jeden záznam. Klíče `vikousek-discovery-v1` a `vikousek-discovery-v1-backup` uchovávají výsledky, nastavení i rozdělané úlohy v zařízení, bez jména či data narození. Uložené stavby a příběh mají vlastní záznamy. Web a soubor stažený do počítače nesdílejí úložiště.

@@ -53,6 +53,10 @@ const plugin={
  },
  transform(code,id){
   const imports="import {localAsset} from '"+store+"';\n";
+  if(id.endsWith('/lessonVoice.ts')){
+   assert.ok(code.includes('fetch(path,'));
+   return imports+code.replace('fetch(path,','fetch(localAsset(path),');
+  }
   if(id.endsWith('/dialogue.ts')){
    assert.ok(code.includes('fetch(voiceURL(clip))'));
    return imports+code.replace('fetch(voiceURL(clip))','fetch(localAsset(voiceURL(clip)))');

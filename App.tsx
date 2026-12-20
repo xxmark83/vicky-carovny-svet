@@ -1,3 +1,5 @@
+import {FamilyProgress} from './FamilyProgress';
+import {Learning} from './Listen';
 import {Discovery} from './discovery';
 import {invitationName,topics} from './nature';
 import type {ComponentProps} from 'react';
@@ -206,7 +208,7 @@ export default function App(){
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
  useEffect(()=>{game.detailedCast=detailedCast;},[game,detailedCast]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ · FÁZE 2 · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ · ${game.info.title}`;},[game.level]);
  game.discoveryCharm=learning.charm;
  game.nature.available=learning.nature.offers;
  useEffect(()=>{game.nature.learned=id=>learning.studied(id);},[game,learning]);
@@ -247,7 +249,7 @@ export default function App(){
   }
  },[book,saves]);
  const saved=saves[game.level];let filmSeen=false;try{filmSeen=introSeen(localStorage.getItem(INTRO_SEEN_SAVE),game.level);}catch{}const chooseLevel=(level:LevelId)=>{setSaves(s=>({...s,[level]:readSave(level)}));setGame(new Game(undefined,level));input.current={...EMPTY};};
- const refresh=()=>render(v=>v+1);const toggleCraft=()=>{
+ const refresh=useCallback(()=>render(v=>v+1),[]);const toggleCraft=()=>{
   viewDrag.current=null;input.current={...EMPTY};
   if(game.mode==='craft')craft.finish(game);
   else if(!craft.begin(game)&&game.mode==='playing')game.say('Počkej na volnou chvilku na zemi.');
@@ -386,7 +388,7 @@ export default function App(){
  const invitation=offered>=0&&!learning.studied(offered)?offered:-1;
  useEffect(()=>{if(invitation>=0)game.nature.present(game,invitation);},[game,invitation]);
  const songOffer=playing&&!tracing&&!bossNear&&!meeting&&(!action||action==='Pohladit vlka')&&game.song.offer(game)>=0;
- return <main className={`app ${game.living.busy?'living-cut':''} ${rightStick?'right-stick':''} ${reduced?'calm':''} mode-${game.mode} level-${game.level}`}>
+ return <Learning.Provider value={{sounds:sounds.current,journal:learning,voice,volume}}><main className={`app ${game.living.busy?'living-cut':''} ${rightStick?'right-stick':''} ${reduced?'calm':''} mode-${game.mode} level-${game.level}`}>
  <div className="world" onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{if(!playing||game.living.busy||viewDrag.current)return;viewDrag.current={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mouse:e.pointerType==='mouse',started:performance.now(),fired:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=viewDrag.current;if(!p||p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.abs(dx)+Math.abs(dy)>3){p.dragged=true;if(p.fired){input.current.attack=false;input.current.attackCancel=true;}}if(p.dragged)game.cameraYaw-=dx*.009*game.cameraSensitivity;p.x=e.clientX;p.y=e.clientY;}} onPointerUp={e=>{const p=viewDrag.current;if(p?.id!==e.pointerId)return;if(p.fired)input.current.attack=false;else if(!p.dragged&&playing)input.current.attackTap=true;viewDrag.current=null;}} onPointerCancel={e=>{if(viewDrag.current?.id!==e.pointerId)return;if(viewDrag.current?.fired){input.current.attack=false;input.current.attackCancel=true;}viewDrag.current=null;}}><Boundary><Scene engine={engine} key={game.level} detailedCast={detailedCast} game={game} input={input} profile={profile} reduced={reduced} onReady={onReady} onRecover={onRecover} onError={onError} onSlow={onSlow}/></Boundary></div>
  {discovering&&<DiscoveryGate journal={learning} world={game.level} nature={nature} leave={leaveDiscovery}
   update={refresh} note={pitch=>sounds.current.lilyNote(pitch)}/>}
@@ -407,6 +409,7 @@ export default function App(){
  <button aria-pressed={music} onClick={()=>{try{sounds.current.unlock();setMusic(!music);}catch{setToast('Hudbu se nepodařilo zapnout.');}}}><Music2/> Hudba</button>
  <button aria-pressed={voice} onClick={()=>setVoice(!voice)}><PawPrint/> Hlas</button>
  </div>
+ <FamilyProgress refresh={refresh}/>
  <button className="fold-family" onClick={()=>moreSettings(true)}><SlidersHorizontal/> Podrobnosti <ChevronRight/></button>
  </>:<>
  <div className="family-extra">
@@ -475,7 +478,7 @@ export default function App(){
      {(!game.desert||filmSeen)&&<button disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
      {location.protocol!=='file:'&&!location.pathname.endsWith('/vikousek-offline.html')&&<OfflineGame/>}
      {saved&&<button disabled={!loaded} onClick={()=>{extras.current?.close();restart.current?.showModal();}}><RotateCcw/> Začít od začátku</button>}
-     <span className="eyebrow">BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ · 2</span>
+     <span className="eyebrow">BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ</span>
     </div>
    </dialog>
   </section>
@@ -546,5 +549,5 @@ export default function App(){
  {game.newFriend&&game.newFriend.until>game.elapsed&&game.mode==='playing'&&<div className="friend-toast" role="status" key={game.newFriend.id}><span aria-hidden="true">{FRIEND_CAST[game.newFriend.id].icon}</span><div><small>NOVÝ KAMARÁD</small><b>{FRIEND_CAST[game.newFriend.id].name}</b></div><i>{friends.size}/{FRIEND_CAST.length}</i>{game.newFriend.gift>=0&&<em><span className="cube-swatch" style={{background:BUILD_KINDS[game.newFriend.gift].color}}>{BUILD_KINDS[game.newFriend.gift].icon}</span>Nová kostka: {BUILD_KINDS[game.newFriend.gift].name}</em>}</div>}
  {error&&<div className="fatal"><h2>3D grafika byla přerušena</h2><p>Obnov stránku. Poslední uložený postup zůstane.</p><button className="primary" onClick={()=>location.reload()}>Obnovit</button></div>}
  {toast&&<div className="toast">{toast}</div>}
- {new URLSearchParams(location.search).get('qa')==='1'&&<output id="render-metrics" style={{position:'absolute',bottom:0,left:0,zIndex:100,fontSize:11,color:'white',background:'#152c25',pointerEvents:'none'}}>Měření…</output>}</main>;
+ {new URLSearchParams(location.search).get('qa')==='1'&&<output id="render-metrics" style={{position:'absolute',bottom:0,left:0,zIndex:100,fontSize:11,color:'white',background:'#152c25',pointerEvents:'none'}}>Měření…</output>}</main></Learning.Provider>;
 }
