@@ -1,4 +1,4 @@
-import {ToyRows,ToyLife} from './CreatorModels';
+import {ToyRows,ToyLife,ToyLamp} from './CreatorModels';
 import {part} from './creatorCatalog';
 import {faceStep} from './creatorGeometry';
 import {useParty} from './partyModels';
@@ -114,10 +114,16 @@ function Quarry({game,area}:{game:Game;area:Area}){
   {active&&<mesh rotation-x={-Math.PI/2} position-y={.09}><ringGeometry args={[.77,.85,28]}/><meshBasicMaterial color="#ffecab" side={T.DoubleSide}/></mesh>}
  </group>;
 }
-function LampLight({cells}:{cells:BuildCell[]}){
+export function FieldLights({game}:{game:Game}){
+ const cells=game.craft.field(game).cells;
+ const lamps=useMemo(()=>cells.filter(c=>c.kind===LANTERN_KIND),[cells]);
+ if(game.mode==='building')return null;
+ return <><ToyLamp game={game}/>{!!lamps.length&&<LampLight cells={lamps} menu={game.mode==='menu'}/>}</>;
+}
+function LampLight({cells,menu}:{cells:BuildCell[];menu:boolean}){
  const light=useRef<T.PointLight>(null);
  useFrame(({camera})=>{
-  const l=light.current!;let best=32*32;l.intensity=0;
+  const l=light.current!;let best=32*32;l.intensity=0;if(menu)return;
   for(const p of cells){
    const d=(p.x-camera.position.x)**2+(p.y-camera.position.y)**2+(p.z-camera.position.z)**2;
    if(d<best){best=d;l.position.set(p.x,p.y+.69,p.z);l.intensity=7;}
@@ -179,7 +185,6 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
   const solid=(p:Pick<BuildCell,'x'|'y'|'z'>)=>!!opaque(field.at(p));
   return {visible:[...byKind],glass,solid};
  },[field,field.cells,active,inside,across,along,viewAngle,area,cut,c.focus,c.anchor]);
- const lamps=useMemo(()=>field.cells.filter(c=>c.kind===LANTERN_KIND),[field.cells]);
  const sites=useMemo(()=>active?c.candidates(game):[],[active,game,c,field,field.mined,field.chips]);
  const grid=useMemo(()=>sites.filter(p=>!field.at(p)&&!field.pit(p)),[sites,field,field.cells,field.pits]);
  const holes=useMemo(()=>sites.filter(p=>field.pit(p)),[sites,field,field.pits]);
@@ -252,7 +257,6 @@ export function FieldView({game,calm}:{game:Game;calm:boolean}){
   {groups.visible.map(([key,cells])=>part(cells[0].kind)?<ToyRows key={key} cells={cells} game={game} down={brush?.down} move={brush?.move} up={brush?.up}/>:!active&&!inside&&cells.length>=24&&[1,2,7].includes(key)&&cells.every(b=>!b.turn)
    ?<Exterior key={key} cells={cells} area={area} light={light} solid={groups.solid}/>
    :<Batch key={key} light={light} cells={cells} kind={cells[0].kind} area={area} brush={brush}/>)}
-  {!!lamps.length&&<LampLight cells={lamps}/>}
   {!!groups.glass.length&&<WorkshopPreview cells={groups.glass} glass valid/>}
   {active&&!!c.preview.length&&<WorkshopPreview cells={c.preview} valid={c.validPreview}/>}
   {field.chips<mineSteps&&<Quarry game={game} area={area}/>}

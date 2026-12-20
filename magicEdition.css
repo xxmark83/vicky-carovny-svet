@@ -2,9 +2,6 @@
 .loading{--cover:url(/art/magic-wide.jpg);position:absolute;inset:0;isolation:isolate;z-index:10;overflow:hidden;background:#102e2a;display:grid;place-items:center;pointer-events:auto}
 .loading::before{content:"";position:absolute;inset:-10%;background:var(--cover) center/cover;filter:blur(19px) brightness(.66)}
 .cover-art{position:relative;width:min(100vw,185dvh);aspect-ratio:16/9;background:var(--cover) center/100% 100% no-repeat;box-shadow:0 0 42px #09272999}
-.awakening{position:absolute;left:25%;top:61%;transform:translate(-50%,-50%);white-space:nowrap;display:grid;justify-items:center;gap:6px;color:#fff8e0;text-shadow:0 2px 6px #062d27,0 1px 2px #09241e;font-weight:800;font-size:clamp(14px,1.55vw,24px)}
-.awakening b{color:#ffe59c;letter-spacing:.16em;font-size:.73em;text-transform:uppercase}
-.awakening:after{content:"";height:3px;border-radius:4px;width:92%;background:linear-gradient(90deg,transparent,#ffd661 35%,#fffde5,#ffd661 65%,transparent);background-size:190% 100%;animation:magicRiver 1.65s ease-in-out infinite alternate}
 .cover-art i{position:absolute;left:var(--x);top:var(--y);width:clamp(9px,1.5vw,25px);aspect-ratio:1;background:#fffbd5;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%);animation:diamondSpark 1.76s ease-in-out infinite alternate}
 .cover-art i:nth-child(1){--x:11%;--y:31%}.cover-art i:nth-child(2){--x:64%;--y:42%;animation-delay:-.93s}
 .cover-art i:nth-child(3){--x:53%;--y:24%;animation-delay:-.65s}.cover-art i:nth-child(4){--x:72%;--y:73%;animation-delay:-1.6s}
@@ -14,17 +11,15 @@
 @media (orientation:portrait){
  .loading{--cover:url(/art/magic-phone.jpg)}
  .cover-art{width:min(106vw,58dvh);aspect-ratio:9/16}
- .awakening{left:50%;top:min(89%,calc(50% + 74vw));font-size:clamp(16px,4vw,25px)}
 }
 .app .intro .start{position:relative;overflow:visible}
 .play-spark{pointer-events:none;position:absolute;right:13%;font-size:32px;text-shadow:0 0 10px #ffb918,0 0 23px #fff3a4;color:white;opacity:0;animation:playStar 1.55s cubic-bezier(.27,.62,.44,1) .14s both}
 .app .craft-open.nest-ready,.app .kit-pieces .nest-plan{background:linear-gradient(140deg,#fff1ad,#fbbf56);color:#542d16;border-color:#fff1a9;box-shadow:0 0 19px #ffc342ad,inset 0 -3px #e99229}
 .app .kit-pieces .nest-plan>span{font-size:25px;line-height:1}
-@keyframes magicRiver{from{background-position:0 50%}to{background-position:100% 50%}}
 @keyframes diamondSpark{0%,16%{opacity:0;transform:scale(.3)}77%{opacity:.94;transform:scale(1.08) rotate(25deg)}100%{opacity:.26;transform:scale(.7)}}
 @keyframes playStar{0%{opacity:0;transform:translate(16vw,-32vh) scale(.5)}33%{opacity:1;transform:translate(5vw,-20vh) scale(1.4) rotate(170deg)}71%{opacity:1;transform:translate(0,0) scale(.85) rotate(300deg)}84%{opacity:1;transform:scale(1.7)}100%{opacity:0;transform:scale(.3)}}
-.calm :is(.play-spark,.cover-art i,.awakening:after){animation:none}
-@media(prefers-reduced-motion:reduce){.play-spark,.cover-art i,.awakening:after{animation:none}}
+.calm :is(.play-spark,.cover-art i){animation:none}
+@media(prefers-reduced-motion:reduce){.play-spark,.cover-art i{animation:none}}
 /* Two thin streams catch the light while the first 3D frame is prepared. */
 .cover-art::before,.cover-art::after{content:"";position:absolute;pointer-events:none;left:43.7%;width:1%;top:29%;height:34%;background:repeating-linear-gradient(178deg,transparent 0 12px,#e6fcff9c 20px,transparent 39px);background-size:100% 80px;mask-image:linear-gradient(90deg,transparent,#000,transparent);animation:waterFlight .94s linear infinite}
 .cover-art::after{left:50.95%;top:29%;width:.62%;height:10%;animation-delay:-.4s}

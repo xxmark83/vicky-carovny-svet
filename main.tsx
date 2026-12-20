@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import {finishLoading} from './loading';
 import App from './App';
 // The recovery link loads the live build even under a legacy cache-first
 // worker. Refresh an existing offline install without enabling one by default.
@@ -12,5 +13,6 @@ if(location.pathname==='/hrat'&&navigator.onLine&&navigator.serviceWorker?.contr
 }
 const root=createRoot(document.getElementById('root')!);
 if(new URLSearchParams(location.search).get('engine')==='benchmark'){
+ finishLoading();
  void import('./Benchmark').then(({default:Benchmark})=>root.render(<Benchmark/>));
 }else root.render(<App/>);

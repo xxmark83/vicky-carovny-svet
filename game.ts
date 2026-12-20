@@ -61,10 +61,26 @@ export type Particle = Vec & { y:number; vx:number; vy:number; vz:number; life:n
 export type Obstacle = Vec & { radius:number; height:number; kind:'tree'|'rock'; variant:number };
 const rng=random(1978);
 export const OBSTACLES:Obstacle[]=[];
-function addTree(p:Vec,nearPath=false){if(segmentDistance(p,{x:10,z:-18},{x:25,z:-18})<3||Math.abs(legacyGroundHeight({x:p.x+1,z:p.z})-legacyGroundHeight({x:p.x-1,z:p.z}))>2||Math.abs(legacyGroundHeight({x:p.x,z:p.z+1})-legacyGroundHeight({x:p.x,z:p.z-1}))>2||p.z>-90&&Math.abs(p.x)<10||CASCADES.some(c=>distance(p,c)<34)||distance(p,CASTLE)<42||valleyCliffBlocked(p)||valleyWaterSurface(p)!==undefined||VALLEY_FOOTBRIDGES.some(b=>Math.abs(p.x-b.x)<18&&Math.abs(p.z-b.z)<6)||distance(p,CREATIVE_MEADOW)<CREATIVE_MEADOW.r+3||distance(p,{x:0,z:12})<9||distance(p,{x:0,z:-23})<9.5||distance(p,forestPoint({x:17,z:-44}))<10||(p.z<-8&&p.z>-52&&segmentDistance(p,{x:0,z:-10},forestPoint({x:17,z:-44}))<4.2)||pathDistance(p)<4.8||GEMS.some(g=>distance(p,g)<3.3)||ENEMY_HOMES.some(g=>distance(p,g)<3.1)||SHRINES.some(g=>distance(p,g)<5.8)||distance(p,CHEST)<10||(Math.abs(p.z-BRIDGE.z)<12)||OBSTACLES.some(o=>distance(p,o)<2.8))return;const kind=nearPath||rng()>.13?'tree':'rock';OBSTACLES.push({...p,kind,radius:kind==='tree'?.7:1.35,height:kind==='tree'?8+rng()*7:1+rng()*2,variant:Math.floor(rng()*5)});}
+// Each new tree can only touch its own cell or one of its eight neighbours.
+// Index the accepted points in seed order, before clearing the authored meadows.
+const spacing=2.8;
+const planted=new Map<string,Vec[]>();
+function tooCloseToPlant(p:Vec){
+ const x=Math.floor(p.x/spacing),z=Math.floor(p.z/spacing);
+ for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
+  const group=planted.get(i+':'+j);
+  if(group)for(const other of group)if(distance(p,other)<spacing)return true;
+ }
+ const key=x+':'+z;
+ const group=planted.get(key);
+ if(group)group.push(p);else planted.set(key,[p]);
+ return false;
+}
+function addTree(p:Vec,nearPath=false){if(segmentDistance(p,{x:10,z:-18},{x:25,z:-18})<3||Math.abs(legacyGroundHeight({x:p.x+1,z:p.z})-legacyGroundHeight({x:p.x-1,z:p.z}))>2||Math.abs(legacyGroundHeight({x:p.x,z:p.z+1})-legacyGroundHeight({x:p.x,z:p.z-1}))>2||p.z>-90&&Math.abs(p.x)<10||CASCADES.some(c=>distance(p,c)<34)||distance(p,CASTLE)<42||valleyCliffBlocked(p)||valleyWaterSurface(p)!==undefined||VALLEY_FOOTBRIDGES.some(b=>Math.abs(p.x-b.x)<18&&Math.abs(p.z-b.z)<6)||distance(p,CREATIVE_MEADOW)<CREATIVE_MEADOW.r+3||distance(p,{x:0,z:12})<9||distance(p,{x:0,z:-23})<9.5||distance(p,forestPoint({x:17,z:-44}))<10||(p.z<-8&&p.z>-52&&segmentDistance(p,{x:0,z:-10},forestPoint({x:17,z:-44}))<4.2)||pathDistance(p)<4.8||GEMS.some(g=>distance(p,g)<3.3)||ENEMY_HOMES.some(g=>distance(p,g)<3.1)||SHRINES.some(g=>distance(p,g)<5.8)||distance(p,CHEST)<10||(Math.abs(p.z-BRIDGE.z)<12)||tooCloseToPlant(p))return;const kind=nearPath||rng()>.13?'tree':'rock';OBSTACLES.push({...p,kind,radius:kind==='tree'?.7:1.35,height:kind==='tree'?8+rng()*7:1+rng()*2,variant:Math.floor(rng()*5)});}
 for(let i=0;i<6500;i++)addTree({x:WORLD_BOUNDS.minX+rng()*(WORLD_BOUNDS.maxX-WORLD_BOUNDS.minX),z:WORLD_BOUNDS.maxZ-rng()*(WORLD_BOUNDS.maxZ-WORLD_BOUNDS.minZ)});
 // Deliberate tree lines frame the playable trail, including the entrance.
 for(let i=1;i<PATH.length;i++){const a=PATH[i-1],b=PATH[i],len=distance(a,b),nx=(b.z-a.z)/len,nz=-(b.x-a.x)/len;for(let d=0;d<len;d+=5)for(const side of [-1,1])for(const offset of [6.8,12.8])addTree({x:a.x+(b.x-a.x)*d/len+nx*side*offset,z:a.z+(b.z-a.z)*d/len+nz*side*offset},true);}
+planted.clear();
 for(let i=OBSTACLES.length-1;i>=0;i--)if(distance(OBSTACLES[i],CHEST)<17||distance(OBSTACLES[i],{x:0,z:-321})<21)OBSTACLES.splice(i,1);
 // Open meadows and lateral passages make the bounded forest traversable away from the trail.
 for(let i=OBSTACLES.length-1;i>=0;i--){const p=OBSTACLES[i];if([...MEADOWS,...NEW_GLADES].some(m=>distance(p,m)<m.r)||[-32,-70,-110,-184,-215,-270].some(z=>Math.abs(p.z-z)<2.3))OBSTACLES.splice(i,1);}

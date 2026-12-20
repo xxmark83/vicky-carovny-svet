@@ -26,8 +26,9 @@ export function groundMeshData(){
  const chunks=new Map<string,GroundChunk>(),step=TERRAIN_CELL,b=WORLD_BOUNDS;
  const shade=groundShade(OBSTACLES,step),smooth=THREE.MathUtils.smoothstep;
  function vertex(x:number,z:number){
-  const p={x,z},y=terrainBlockHeight(x/step,z/step),ao=shade(x,z);
-  const trail=Math.min(pathDistance(p),villageTrailDistance(p));
+  const p={x,z},route=pathDistance(p),village=villageTrailDistance(p);
+  const y=terrainBlockHeight(x/step,z/step,true,route,village),ao=shade(x,z);
+  const trail=Math.min(route,village);
   const wash=Math.sin(.54*x+.39*z)*Math.cos(.86*z-.23*x);
   const edge=trail+.54*wash+.29*Math.sin(.63*x-.22*z);
   const grass=new THREE.Color().copy(bank).lerp(glade,smooth(edge,4,12)*ao);

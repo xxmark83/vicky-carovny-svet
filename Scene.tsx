@@ -1,3 +1,4 @@
+import {worldStage} from './loading';
 import {DreamVillage,HealingTreats} from './DreamVillage';
 import {LivingStage,DragonSeat} from './LivingStage';
 import {KingdomScenery} from './KingdomScenery';
@@ -26,7 +27,8 @@ import {songCamera} from './songCamera';
 import {SongLights} from './SongLights';
 import {VillageWorkshops} from './VillageWorkshops';
 import {GladeSpirit} from './GladeSpiritView';
-import {PartyEnabled,useParty} from './partyModels';
+import {Opening,PartyEnabled,useParty,prepareArrival} from './partyModels';
+import {loadForestAssets} from './AuthoredForest';
 import {searchTurn} from './perception';
 import {poseGuardian} from './partyMotion';
 import {ForestBreeze} from './ForestBreeze';
@@ -65,7 +67,7 @@ import {SoilContext,useTerrainHoles,Excavations} from './DigSurface';
 import {guardAt,isGuard,isWonder} from './dreamCatalog';
 import {poseDreamGuard} from './dreams';
 import {MagicWorld} from './MagicWorld';
-import {FieldView} from './FieldView';
+import {FieldView,FieldLights} from './FieldView';
 import {CreativeMeadow} from './CreativeMeadow';
 import {AdventurePolish} from './AdventurePolish';
 import {MomentScenery} from './MomentScenery';
@@ -384,12 +386,22 @@ const WeatherView=memo(SkyWeather);
 
 function GameScene({game,input,profile,reduced,driver}:{driver?:React.ReactElement;game:Game;input:React.RefObject<Input>;profile:Profile;reduced:boolean}){
  const low=!profiles[profile].detail,mask=useTerrainHoles(game);
- return <SoilContext.Provider value={mask}><Excavations game={game} low={low}/><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/>{driver??<Simulation game={game} input={input}/>}<LivingStage game={game} low={low}/><MagicWorld game={game} calm={reduced}/><WishLights game={game} low={low}/><FieldView game={game} calm={reduced}/>{game.mode!=='menu'&&<DreamVillage game={game} calm={reduced} low={low}/>}<CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><Beacons game={game} points={[[-8,11,-279],[8,11,-279],[0,14,-279]]}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><WeatherView game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><LandscapeView low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><VillageView game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game} calm={reduced}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><WeatherView game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><ArchView game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<KingdomScenery game={game} low={low} calm={reduced}/><KingdomFriends game={game} low={low} calm={reduced}/><SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/><SkyVoyage game={game} low={low} calm={reduced}/><JewelTrail game={game}/>{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}<HealingTreats game={game} calm={reduced}/><Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><DragonSeat game={game}><Vicky game={game} low={low} hero={game.mode==='menu'}/></DragonSeat></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><BellKeeper game={game} calm={reduced}/></MirrorSource>{!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&<><DragonGarden game={game} low={low} calm={reduced}/><ButterflyGardens game={game} low={low} calm={reduced}/></>}<Effects game={game}/><TrailCompass game={game} low={low} calm={reduced}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></SoilContext.Provider>;}
+ return <SoilContext.Provider value={mask}><Excavations game={game} low={low}/><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/>{driver??<Simulation game={game} input={input}/>}<LivingStage game={game} low={low}/><MagicWorld game={game} calm={reduced}/><WishLights game={game} low={low}/><FieldLights game={game}/><FieldView game={game} calm={reduced}/>{game.mode!=='menu'&&<DreamVillage game={game} calm={reduced} low={low}/>}<CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><Beacons game={game} points={[[-8,11,-279],[8,11,-279],[0,14,-279]]}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><WeatherView game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><LandscapeView low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><VillageView game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game} calm={reduced}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><WeatherView game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><ArchView game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<KingdomScenery game={game} low={low} calm={reduced}/><KingdomFriends game={game} low={low} calm={reduced}/><SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/><SkyVoyage game={game} low={low} calm={reduced}/><JewelTrail game={game}/>{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}<HealingTreats game={game} calm={reduced}/><Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><DragonSeat game={game}><Vicky game={game} low={low} hero={game.mode==='menu'}/></DragonSeat></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><BellKeeper game={game} calm={reduced}/></MirrorSource>{!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&<><DragonGarden game={game} low={low} calm={reduced}/><ButterflyGardens game={game} low={low} calm={reduced}/></>}<Effects game={game}/><TrailCompass game={game} low={low} calm={reduced}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></SoilContext.Provider>;}
 function RendererHealth({onError}:{onError:()=>void}){const {gl}=useThree();useEffect(()=>{const lost=(e:Event)=>{e.preventDefault();onError();};gl.domElement.addEventListener('webglcontextlost',lost);return ()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;}
 const PerformancePanel=lazy(()=>import('./PerformancePanel'));
 let webGPUDeviceFailed=false;
 
 export default function Scene({game,input,profile,driver,engine='optimized',reduced=calm,detailedCast=true,onReady,onRecover,onError,onSlow}:{driver?:React.ReactElement;game:Game;input:React.RefObject<Input>;profile:Profile;reduced?:boolean;detailedCast?:boolean;engine?:Engine;onReady:(backend:string)=>void;onRecover?:()=>void;onError:()=>void;onSlow:()=>void}){
+ // Start the foreground downloads during adapter setup. Distant props wait
+ // until the first frame and never hold the play button or inputs hostage.
+ const [opening,setOpening]=useState(true);
+ const ready=useCallback((backend:string)=>{setOpening(false);onReady(backend);},[onReady]);
+ useEffect(()=>{
+  if(!opening)return;
+  const done=detailedCast?prepareArrival(game.character):undefined;
+  if(!game.desert)void loadForestAssets().catch(()=>{});
+  return done;
+ },[opening,game.character,game.desert,detailedCast]);
  const [profiler,setProfiler]=useState(()=>new URLSearchParams(location.search).get('perf')==='1');
  const closePanel=useCallback(()=>setProfiler(false),[]);
  useEffect(()=>{
@@ -407,6 +419,7 @@ export default function Scene({game,input,profile,driver,engine='optimized',redu
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.12;
   await renderer.init();
+  if(renderer.domElement.isConnected)worldStage();
   trackRendererLifetime(renderer);
   const native='isWebGPUBackend' in renderer.backend;
   renderer.domElement.dataset.renderer=native?'WebGPU':'WebGL2';
@@ -437,7 +450,7 @@ export default function Scene({game,input,profile,driver,engine='optimized',redu
   {profiler&&<Suspense fallback={null}><PerformancePanel game={game} profile={profile} engine={engine} close={closePanel}/></Suspense>}
   {metricsEnabled&&<RenderMetrics game={game}/>}
   <AdaptiveQuality engine={engine} game={game} profile={profile} onSlow={onSlow}/>
-  <PartyEnabled.Provider value={detailedCast}><GameScene driver={driver} game={game} input={input} profile={profile} reduced={reduced}/></PartyEnabled.Provider>
-  <CinematicFinish engine={engine} detailedCast={detailedCast} game={game} profile={profile} strength={reduced?0:profiles[profile].bloom} onReady={onReady}/>
+  <Opening.Provider value={opening}><PartyEnabled.Provider value={detailedCast}><GameScene driver={driver} game={game} input={input} profile={profile} reduced={reduced}/></PartyEnabled.Provider></Opening.Provider>
+  <CinematicFinish engine={engine} detailedCast={detailedCast} game={game} profile={profile} strength={reduced?0:profiles[profile].bloom} onReady={ready}/>
  </Canvas>;
 }

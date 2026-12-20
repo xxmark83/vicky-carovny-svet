@@ -1,1 +1,33 @@
-<!doctype html><html lang="cs" translate="no"><head><meta charset="UTF-8"/><meta name="application-version" content="10.0.0"/><meta name="google" content="notranslate"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/><meta name="theme-color" content="#142d28"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="description" content="Vikoušek, slepice nebo Marek? Vyber si postavu, sbírej diamanty, létej a stavěj z kostek v lese, v jeskyni i v poušti."/><meta property="og:title" content="Vikoušek a kouzelný svět · BETA 10.0 · ŽIVÝ SVĚT"/><meta property="og:description" content="Pohádkové 3D dobrodružství pro děti: Kouzelný les a Zlatá poušť."/><meta property="og:type" content="website"/><meta property="og:image" content="https://vicky-carovny-svet.vercel.app/art/magic-wide.jpg"/><meta property="og:image:width" content="1440"/><meta property="og:image:height" content="810"/><meta name="twitter:card" content="summary_large_image"/><link rel="preload" as="image" media="(orientation:landscape)" href="/art/magic-wide.jpg"/><link rel="preload" as="image" media="(orientation:portrait)" href="/art/magic-phone.jpg"/><link rel="preload" as="image" type="image/webp" fetchpriority="low" href="./creator-album.webp"/><style>html,body{margin:0;height:100%;background:#102e2a}#root:empty{height:100%;background:url(/art/magic-wide.jpg) center/contain no-repeat}@media(orientation:portrait){#root:empty{background-image:url(/art/magic-phone.jpg)}}</style><link rel="icon" type="image/svg+xml" href="/icon.svg"/><link rel="manifest" crossorigin="use-credentials" href="/game.webmanifest"/><link rel="apple-touch-icon" href="/icons/gem-192.png"/><title>VIKOUŠEK A KOUZELNÝ SVĚT · BETA 10.0 · ŽIVÝ SVĚT · Kouzelný les</title></head><body><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>
+<!doctype html><html lang="cs" translate="no"><head><meta charset="UTF-8"/><meta name="application-version" content="10.0.1"/><meta name="google" content="notranslate"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/><meta name="theme-color" content="#142d28"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="description" content="Vikoušek, slepice nebo Marek? Vyber si postavu, sbírej diamanty, létej a stavěj z kostek v lese, v jeskyni i v poušti."/><meta property="og:title" content="Vikoušek a kouzelný svět · BETA 10.0 · ŽIVÝ SVĚT"/><meta property="og:description" content="Pohádkové 3D dobrodružství pro děti: Kouzelný les a Zlatá poušť."/><meta property="og:type" content="website"/><meta property="og:image" content="https://vicky-carovny-svet.vercel.app/art/magic-wide.jpg"/><meta property="og:image:width" content="1440"/><meta property="og:image:height" content="810"/><meta name="twitter:card" content="summary_large_image"/><link rel="preload" as="image" media="(orientation:landscape)" href="/art/magic-wide.jpg"/><link rel="preload" as="image" media="(orientation:portrait)" href="/art/magic-phone.jpg"/><style id="boot-style">
+html,body{margin:0;height:100%;background:#102e2a}
+#boot{position:fixed;inset:0;z-index:10000;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#286357,#0a2425);font:800 clamp(16px,min(2vw,3.8vh),22px)/1.2 system-ui,sans-serif;color:#fff9de}
+#boot .journey{position:absolute;box-sizing:border-box;left:25%;top:63%;transform:translate(-50%,-50%);width:min(17em,44vw);padding:.8em 1em .9em;text-align:center;border:1px solid #ffdc8a99;border-radius:1.25em;background:linear-gradient(165deg,#163d36f5,#082727f5);box-shadow:0 6px 21px #001c2270,inset 0 1px #fff3}
+#boot small{display:block;color:#ffdf8b;font-size:.62em;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:.43em}
+#boot .track{display:flex;gap:4px;margin-top:.7em}
+#boot .track i{height:.46em;flex:1;background:#031d20;border-radius:1em;box-shadow:inset 0 1px 3px #0007,0 1px #ffffff38;position:relative;overflow:hidden}
+#boot .track i:first-child,#boot[data-step="2"] .track i:nth-child(2),#boot[data-step="3"] .track i:nth-child(-n+3),#boot[data-step="4"] .track i{background:linear-gradient(#fff5b1,#ffc840 58%,#ec981e);box-shadow:0 0 8px #ffc34066}
+#boot .track i:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 15%,#fff9d399,transparent 85%);animation:glint 1.4s linear infinite both}
+#boot .track i:nth-child(2):after{animation-delay:.26s}
+#boot .track i:nth-child(3):after{animation-delay:.52s}
+#boot .track i:nth-child(4):after{animation-delay:.78s}
+@keyframes glint{0%{transform:translateX(-100%)}48%,100%{transform:translateX(100%)}}
+#boot .retry{position:absolute;bottom:max(1em,env(safe-area-inset-bottom));padding:.7em 1em;background:#ffe496;color:#13312d;text-decoration:none;border-radius:2em;font-size:.8em;animation:offerRetry 18s step-end both}
+@keyframes offerRetry{from{visibility:hidden}to{visibility:visible}}
+#boot.entering{background:#08252342}
+#boot.entering #stage,#boot.entering .cover-art,#boot.entering:before{display:none}
+#boot.entering .journey{left:50%;top:50%;width:min(16em,86vw)}
+@media(orientation:portrait){#boot .journey{left:50%;top:min(85%,calc(50% + 70vw));width:min(17em,86vw);font-size:clamp(16px,4.35vw,23px)}}
+@media(orientation:landscape) and (max-width:640px){#boot .journey{font-size:clamp(12px,2.7vw,16px);top:68%}}
+#boot.calm .track i:after{animation:none;display:none}
+@media(prefers-reduced-motion:reduce){#boot .track i:after{animation:none;display:none}}
+</style><link rel="icon" type="image/svg+xml" href="/icon.svg"/><link rel="manifest" crossorigin="use-credentials" href="/game.webmanifest"/><link rel="apple-touch-icon" href="/icons/gem-192.png"/><title>VIKOUŠEK A KOUZELNÝ SVĚT · BETA 10.0 · ŽIVÝ SVĚT · Kouzelný les</title></head><body>
+<div id="boot" class="loading" data-step="1">
+ <div class="cover-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="journey" role="status" aria-live="polite" aria-atomic="true">
+  <small>Načítání<span id="stage"> · 1 ze 4</span></small>
+  <span id="activity">Probouzím kouzla…</span>
+  <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+ </div>
+ <a class="retry" href="">Zkusit znovu</a>
+</div>
+<div id="root"></div><script type="module" src="/main.tsx"></script></body></html>

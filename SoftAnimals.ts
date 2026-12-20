@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+// Only clone CPU templates. Each animated mesh still owns its mutable attributes.
+const rounded=new THREE.SphereGeometry(1,12,8).toNonIndexed();
+const pointed=new THREE.ConeGeometry(1,2,8).toNonIndexed();
 // Seven shared sculpted meshes. Body-part centers retain the existing nearby joint animation.
 export function softAnimalGeometry(kind:number,happy=false){
  const parts:THREE.BufferGeometry[]=[];
  const add=(p:[number,number,number],s:[number,number,number],tone:string,round=true)=>{
-  const g=(round?new THREE.SphereGeometry(1,12,8):new THREE.ConeGeometry(1,2,8)).toNonIndexed();g.scale(...s);g.translate(...p);
+  const g=(round?rounded:pointed).clone();g.scale(...s);g.translate(...p);
   const n=g.getAttribute('position').count,c=new THREE.Color(tone),colors=new Float32Array(n*3),centers=new Float32Array(n*3);
-  for(let i=0;i<n;i++){colors.set([c.r,c.g,c.b],i*3);centers.set(p,i*3);}g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('cubeCenter',new THREE.BufferAttribute(centers,3));parts.push(g);
+  for(let i=0;i<n;i++){const j=i*3;colors[j]=c.r;colors[j+1]=c.g;colors[j+2]=c.b;centers[j]=p[0];centers[j+1]=p[1];centers[j+2]=p[2];}g.setAttribute('color',new THREE.BufferAttribute(colors,3));g.setAttribute('cubeCenter',new THREE.BufferAttribute(centers,3));parts.push(g);
  };
  const fur=kind===0?'#f1e8d7':kind===1?'#eee9df':kind===2?'#74cfe9':kind===3?'#f0b7bf':kind===4?'#fff2de':kind===5?'#e9d4bc':'#e2b88c';
  const dark=kind===0?'#66594c':kind===1?'#3e434b':kind===2?'#398bb7':kind===3?'#d18d9e':kind===4?'#b4a58f':kind===5?'#c3ab95':'#a67a57';

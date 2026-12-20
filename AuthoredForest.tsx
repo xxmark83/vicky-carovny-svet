@@ -23,7 +23,7 @@ import type {Game} from './game';
 
 type Asset={near:THREE.BufferGeometry;far:THREE.BufferGeometry;middle?:THREE.BufferGeometry};
 let assetRequest:Promise<Asset[]>|undefined;
-function loadAssets(){return assetRequest??=Promise.all(['oak','birch','cherry','moss-rock'].map(async name=>{
+export function loadForestAssets(){return assetRequest??=Promise.all(['oak','birch','cherry','moss-rock'].map(async name=>{
  const gltf=await new GLTFLoader().loadAsync(`/models/${name}.glb`),near=gltf.scene.getObjectByName('near') as THREE.Mesh,far=gltf.scene.getObjectByName('far') as THREE.Mesh;
  gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh){const m=o.material;for(const v of Array.isArray(m)?m:[m])v.dispose();}});
  const n=near.userData.solidIndexCount;
@@ -125,7 +125,7 @@ function RootBeds({low}:{low:boolean}){
 }
 export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm}:{game:Game;calm:boolean;material:MeshStandardNodeMaterial;low:boolean}){
  const [assets,setAssets]=useState<Asset[]>(),fallback=useMemo(fallbackAsset,[]),strata=useMemo(layeredRock,[]);
- useEffect(()=>{let mounted=true;loadAssets().then(a=>{if(mounted)setAssets(a);}).catch(()=>{/* Original local geometry remains playable if a model fails to load. */});return()=>{mounted=false;};},[]);
+ useEffect(()=>{let mounted=true;loadForestAssets().then(a=>{if(mounted)setAssets(a);}).catch(()=>{/* Original local geometry remains playable if a model fails to load. */});return()=>{mounted=false;};},[]);
  useEffect(()=>()=>{fallback.near.dispose();strata.near.dispose();},[fallback,strata]);
  const wind=useMemo(()=>uniform(0),[]),force=useMemo(()=>uniform(1),[]);
  useFrame(()=>{wind.value=calm?0:game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;force.value=calm?0:breezeAt(wind.value)+atmosphereForWorld(game).rain*.73;});

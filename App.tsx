@@ -1,3 +1,4 @@
+import {beginLoading,finishLoading} from './loading';
 import {Kingdom} from './livingWorld';
 import {LivingHUD,Roll,KingdomGuide} from './LivingHUD';
 import {resumeGreeting} from './creatorVoice';
@@ -36,7 +37,7 @@ import {CzechVoiceStatus} from './VoiceGuide';
 import {guardianCue} from './guardian';
 import {CHARGE_SECONDS} from './swordCombat';
 import {INTRO_SECONDS} from './map';
-import { Component, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ErrorInfo, PointerEvent, ReactNode } from 'react';
 import { Box, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, BookOpen, Clapperboard, Ellipsis, PawPrint, Compass, Diamond, Heart, Leaf, Music2, Map, Maximize, Pause, Play, RotateCcw, Shield, Sparkles, Sword, Volume2, VolumeX, X } from 'lucide-react';
 import Scene from './Scene';
@@ -51,7 +52,7 @@ import './magicEdition.css';
 function setting(key:string,fallback:number,min:number,max:number){const value=Number(localStorage.getItem(key)??fallback);return Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;}
 const EMPTY:Input={x:0,z:0,attack:false,jump:false,magic:false,interact:false};
 function readSave(level:LevelId='forest'):Saved|undefined{try{const s=JSON.parse(localStorage.getItem(storySaveKey(level))||'null');return validateSave(s)&&(s.level??'forest')===level?s:undefined;}catch{return undefined;}}
-class Boundary extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return {failed:true};}componentDidCatch(error:Error,info:ErrorInfo){console.error('3D scene error',error,info);}render(){return this.state.failed?<div className="webgl-error"><h2>Svět se nepodařilo načíst</h2><p>Zkus obnovit stránku v prohlížeči s podporou WebGPU nebo WebGL2.</p><button onClick={()=>location.reload()}>Obnovit stránku</button>{!new URLSearchParams(location.search).has('backend')&&<a href="?backend=webgl">Spustit v režimu WebGL2</a>}</div>:this.props.children;}}
+class Boundary extends Component<{children:ReactNode},{failed:boolean}>{state={failed:false};static getDerivedStateFromError(){return {failed:true};}componentDidCatch(error:Error,info:ErrorInfo){finishLoading();console.error('3D scene error',error,info);}render(){return this.state.failed?<div className="webgl-error"><h2>Svět se nepodařilo načíst</h2><p>Zkus obnovit stránku v prohlížeči s podporou WebGPU nebo WebGL2.</p><button onClick={()=>location.reload()}>Obnovit stránku</button>{!new URLSearchParams(location.search).has('backend')&&<a href="?backend=webgl">Spustit v režimu WebGL2</a>}</div>:this.props.children;}}
 // Fixed outlines keep the title and its Czech accents intact before fonts load.
 const StoryTitle=memo(function StoryTitle(){
  return <header className="intro-header">
@@ -154,17 +155,21 @@ export default function App(){
  useEffect(()=>{localStorage.setItem('vicky-stick',rightStick?'right':'left');},[rightStick]);
  const extras=useRef<HTMLDialogElement>(null),shelf=useRef<()=>void>(null);
  const [voice,setVoice]=useState(()=>localStorage.getItem('vicky-voice')!=='no');
- useEffect(()=>{localStorage.setItem('vicky-voice',voice?'yes':'no');},[voice]);const [saves,setSaves]=useState<Record<LevelId,Saved|undefined>>(()=>({forest:readSave('forest'),desert:readSave('desert')}));const [game,setGame]=useState(()=>new Game(undefined,localStorage.getItem('vikousek-last-world')==='desert'?'desert':'forest'));const input=useRef<Input>({...EMPTY});const [,render]=useState(0);const [readyLevel,setReadyLevel]=useState<LevelId>();const loaded=readyLevel===game.level;const [backend,setBackend]=useState('');const [error,setError]=useState(false);const [map,setMap]=useState(false);const [help,setHelp]=useState(false);const [sound,setSound]=useState(()=>localStorage.getItem('vicky-sound-v21')!=='no');const [music,setMusic]=useState(()=>localStorage.getItem('vicky-music-v21')!=='no');const [volume,setVolume]=useState(()=>setting('vicky-volume',DEFAULT_PREFERENCES.volume,0,1));const [sensitivity,setSensitivity]=useState(()=>setting('vicky-camera',1,.4,1.8));const [engine,setEngine]=useState(()=>getEngine(new URLSearchParams(location.search).get('engine')??localStorage.getItem('vicky-engine-v1')??(localStorage.getItem('vicky-quality-v21')?'optimized':'adaptive')));
+ useEffect(()=>{localStorage.setItem('vicky-voice',voice?'yes':'no');},[voice]);const [saves,setSaves]=useState<Record<LevelId,Saved|undefined>>(()=>({forest:readSave('forest'),desert:readSave('desert')}));const [game,setGame]=useState(()=>new Game(undefined,localStorage.getItem('vikousek-last-world')==='desert'?'desert':'forest'));const input=useRef<Input>({...EMPTY});const [,render]=useState(0);const [readyGame,setReadyGame]=useState<Game>();const loaded=readyGame===game;const [backend,setBackend]=useState('');const [error,setError]=useState(false);const [map,setMap]=useState(false);const [help,setHelp]=useState(false);const [sound,setSound]=useState(()=>localStorage.getItem('vicky-sound-v21')!=='no');const [music,setMusic]=useState(()=>localStorage.getItem('vicky-music-v21')!=='no');const [volume,setVolume]=useState(()=>setting('vicky-volume',DEFAULT_PREFERENCES.volume,0,1));const [sensitivity,setSensitivity]=useState(()=>setting('vicky-camera',1,.4,1.8));const [engine,setEngine]=useState(()=>getEngine(new URLSearchParams(location.search).get('engine')??localStorage.getItem('vicky-engine-v1')??(localStorage.getItem('vicky-quality-v21')?'optimized':'adaptive')));
  const [profile,setProfile]=useState(()=>savedProfile(localStorage.getItem('vicky-quality-v21'),matchMedia('(pointer:coarse)').matches));
  const [difficulty,setDifficulty]=useState<Difficulty>(()=>localStorage.getItem('vicky-difficulty')==='adventure'?'adventure':'story');
  const [detailedCast,setDetailedCast]=useState(()=>localStorage.getItem('vicky-cast')!=='classic');
  const [reduced,setReduced]=useState(()=>localStorage.getItem('vicky-calm')==='yes'||(localStorage.getItem('vicky-calm')===null&&matchMedia('(prefers-reduced-motion: reduce)').matches));
+ useLayoutEffect(()=>{
+  if(loaded||error)finishLoading();
+  else beginLoading(game.desert,readyGame?.level===game.level,reduced);
+ },[game,readyGame,loaded,error,reduced]);
  const sounds=useRef(new Sounds());
- useEffect(()=>{sounds.current.voice=voice;},[voice]);const [toast,setToast]=useState('');const [autoQuality,setAutoQuality]=useState(false);const onSlow=useCallback(()=>{setProfile(p=>profileKeys[Math.max(0,profileKeys.indexOf(p)-1)]);setAutoQuality(true);},[]);const viewDrag=useRef<{id:number;x:number;y:number;dragged:boolean;mouse:boolean;started:number;fired:boolean}|null>(null);const onReady=useCallback((renderer:string)=>{setReadyLevel(game.level);setBackend(renderer);},[game.level]);const onRecover=useCallback(()=>{
+ useEffect(()=>{sounds.current.voice=voice;},[voice]);const [toast,setToast]=useState('');const [autoQuality,setAutoQuality]=useState(false);const onSlow=useCallback(()=>{setProfile(p=>profileKeys[Math.max(0,profileKeys.indexOf(p)-1)]);setAutoQuality(true);},[]);const viewDrag=useRef<{id:number;x:number;y:number;dragged:boolean;mouse:boolean;started:number;fired:boolean}|null>(null);const onReady=useCallback((renderer:string)=>{setReadyGame(game);setBackend(renderer);},[game]);const onRecover=useCallback(()=>{
   input.current={...EMPTY};viewDrag.current=null;game.cancelSword();
   if(game.mode==='playing')game.mode='paused';
   if(engine==='adaptive'){setProfile('performance');setAutoQuality(true);}
-  setReadyLevel(undefined);render(v=>v+1);
+  setReadyGame(undefined);render(v=>v+1);
  },[game,engine]);
  const onError=useCallback(()=>{setError(true);game.mode='paused';},[game]);
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
@@ -377,10 +382,6 @@ export default function App(){
  {(game.mode==='craft'||game.mode==='building')&&<MagicPanel game={game} refresh={refresh} shelf={shelf} detailed={detailedCast}/>}
  {game.mode==='craft'&&<CraftHUD game={game} openShelf={()=>shelf.current?.()} done={toggleCraft} refresh={refresh}/> }
  {game.mode==='building'&&<BuilderHUD game={game} refresh={refresh} onClose={()=>{game.leaveBuild();input.current={...EMPTY};refresh();}}/>}
- {!loaded&&!error&&<div className="loading" role="status">
-   <div className="cover-art" aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i}/>)}</div>
-   <div className="awakening"><b>BETA 10.0 · ŽIVÝ SVĚT</b><span>Svět se probouzí…</span></div>
- </div>}
  {game.mode==='menu'&&<div className="intro">
   <section className="intro-content">
    <StoryTitle/>

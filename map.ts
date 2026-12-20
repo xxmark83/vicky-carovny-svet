@@ -13,7 +13,9 @@ export const CHEST: Vec = forestPoint({x:0,z:-303});
 export const HEALS: Vec[] = [{x:-10,z:-25},{x:-34,z:-65},{x:-20,z:-102},{x:22,z:-136},{x:22,z:-171},{x:-15,z:-198},{x:-32,z:-245},{x:8,z:-281}].map(forestPoint);
 export const distance = (a:Vec,b:Vec) => Math.hypot(a.x-b.x,a.z-b.z);
 export function segmentDistance(p:Vec,a:Vec,b:Vec) {const dx=b.x-a.x,dz=b.z-a.z; const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz);}
-export function pathDistance(p:Vec){return Math.min(...PATH.slice(1).map((b,i)=>segmentDistance(p,PATH[i],b)));}
+export function pathDistance(p:Vec){let best=Infinity;
+ for(let i=1;i<PATH.length;i++)best=Math.min(best,segmentDistance(p,PATH[i-1],PATH[i]));
+ return best;}
 export function random(seed:number){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 export const ENEMY_HOMES:Vec[]=[{x:8,z:-25},{x:-22,z:-43},{x:-45,z:-80},{x:-35,z:-90},{x:16,z:-119},{x:39,z:-164},{x:27,z:-178},{x:1,z:-191},{x:-42,z:-234},{x:-31,z:-244},{x:-12,z:-262},{x:9,z:-286},{x:0,z:-295}].map(forestPoint);
 

@@ -18,6 +18,12 @@ for(const content of [String(await dist('index.html')),worker,html]){
  assert.ok(content.includes('BETA 10.0 · ŽIVÝ SVĚT'),'Missing offline release label');
  assert.ok(!content.includes('Final Edition 2.0'),'Found previous offline release label');
 }
+for(const page of [String(await dist('index.html')),html]){
+ const start=page.indexOf('id="boot"');
+ assert.ok(start>0&&start<page.indexOf('id="root"'));
+ assert.ok(page.includes('id="activity"')&&page.includes('id="stage"'));
+ assert.doesNotMatch(page,/<link[^>]*rel="preload"[^>]*creator-album/);
+}
 const packed=JSON.parse(html.split('<script id="packed" type="application/json">')[1].split('</script>')[0]);
 for(const file of files){
  const bytes=await dist(file.path.slice(1));

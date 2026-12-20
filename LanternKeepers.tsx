@@ -1,3 +1,4 @@
+import {streamModel} from './modelStream';
 import {showsPin} from './lilies';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -47,11 +48,12 @@ function NeighborView({game,name,calm}:{game:Game;name:Neighbor;calm:boolean}){
   let present=true;
   const container=root.current!;
   // Keep the main scene interactive while the two GLBs stream in.
-  new GLTFLoader().load('/cast/'+name+'.glb',asset=>{
+  void streamModel(async()=>present?new GLTFLoader().loadAsync('/cast/'+name+'.glb'):null).then(asset=>{
+   if(!asset)return;
    if(!present){release(asset);return;}
    actor.current=prepare(asset);
    container.add(asset.scene);
-  },undefined,()=>console.warn('Could not load forest visitor',name));
+  }).catch(()=>console.warn('Could not load forest visitor',name));
   return ()=>{
    present=false;
    const a=actor.current;
@@ -159,8 +161,10 @@ function Firefly({game,calm,low}:{game:Game;calm:boolean;low:boolean}){
 }
 export function LanternKeepers(props:{game:Game;calm:boolean;low:boolean}){
  return <>
+  {props.game.mode!=='menu'&&<>
   <NeighborView name="lipa" game={props.game} calm={props.calm}/>
   <NeighborView name="knot" game={props.game} calm={props.calm}/>
+  </>}
   <Firefly {...props}/>
  </>;
 }

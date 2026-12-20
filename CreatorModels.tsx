@@ -77,17 +77,10 @@ export function ToyRows({cells,game,meadow=false,move,down,up}:{cells:BuildCell[
 export function ToyLife({game:g}:{game:Game}){
  const train=useParty(g.studio.ride?.type==='train'?'loco':null),bunny=useParty(g.studio.visitor?'hare':null);
  const swing=useRef<Group>(null),ropes=useRef<Group>(null);
- const car=useRef<Group>(null),rabbit=useRef<Group>(null),light=useRef<PointLight>(null);
+ const car=useRef<Group>(null),rabbit=useRef<Group>(null);
  const cells=g.craft.field(g).cells,meadow=g.build.cells;
- const lamps=useMemo(()=>[...cells.filter(c=>isLight(part(c.kind)?.shape)).map(c=>({c,x:c.x,z:c.z})),
-  ...(!g.desert&&!g.inCave?meadow.filter(c=>isLight(part(c.kind)?.shape)).map(c=>({c,x:BUILD_LOT.x+c.x+.5,z:BUILD_LOT.z+c.z+.5})):[])],[cells,meadow,g.desert,g.inCave]);
  useFrame(()=>{
-  const r=g.studio.ride,v=g.studio.visitor,l=light.current!;
-  let d=15;l.intensity=0;
-  for(const p of lamps)if(g.studio.lit.has(p.c)){
-   const dist=Math.hypot(g.player.x-p.x,g.player.z-p.z);
-   if(dist<d){d=dist;l.position.set(p.x,p.c.y+.87,p.z+.22);l.intensity=3.1;}
-  }
+  const r=g.studio.ride,v=g.studio.visitor;
   if(swing.current)swing.current.visible=r?.type==='swing';
   if(r?.type==='swing'&&swing.current&&ropes.current){
    swing.current!.position.set(r.site.x,r.site.y,r.site.z);
@@ -114,5 +107,23 @@ export function ToyLife({game:g}:{game:Game}){
    <mesh position-y={-1.44} castShadow><boxGeometry args={[1.06,.105,.51]}/><meshStandardMaterial color="#21c9ae"/></mesh>
   </group>
  </group>}
- <pointLight ref={light} color="#ffb951" intensity={0} distance={5} decay={1.6}/></>;
+ </>;
+}
+
+// Keep the light attached across menu and gameplay when the save has lamps.
+// Adding even an unlit light at play time recompiled the whole scene.
+export function ToyLamp({game:g}:{game:Game}){
+ const light=useRef<PointLight>(null);
+ const cells=g.craft.field(g).cells,meadow=g.build.cells;
+ const lamps=useMemo(()=>[...cells.filter(c=>isLight(part(c.kind)?.shape)).map(c=>({c,x:c.x,z:c.z})),
+  ...(!g.desert&&!g.inCave?meadow.filter(c=>isLight(part(c.kind)?.shape)).map(c=>({c,x:BUILD_LOT.x+c.x+.5,z:BUILD_LOT.z+c.z+.5})):[])],[cells,meadow,g.desert,g.inCave]);
+ useFrame(()=>{
+  const l=light.current;if(!l)return;
+  let d=15;l.intensity=0;
+  for(const p of lamps)if(g.studio.lit.has(p.c)){
+   const dist=Math.hypot(g.player.x-p.x,g.player.z-p.z);
+   if(dist<d){d=dist;l.position.set(p.x,p.c.y+.87,p.z+.22);l.intensity=3.1;}
+  }
+ });
+ return lamps.length?<pointLight ref={light} color="#ffb951" intensity={0} distance={5} decay={1.6}/>:null;
 }

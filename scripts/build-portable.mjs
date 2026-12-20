@@ -79,15 +79,16 @@ const css=output.find(f=>f.fileName.endsWith('.css')).source
  });
 assert.doesNotMatch(css,/@import|url\(["']?(?:https?:|\/)|<\/style/i);
 assert.match(js,/packed/);
-const head=readFileSync('index.html','utf8').split('</head>')[0]
- .replace(/<link\b[^>]*>|<style>.*?<\/style>/gs,'');
+const template=readFileSync('index.html','utf8');
+const head=template.split('</head>')[0].replace(/<link\b[^>]*>/g,'');
+const shell=template.split('<body>')[1].split('<script type="module"')[0];
 const licenses=['dm-sans','playfair-display'].map(family=>
  readFileSync('node_modules/@fontsource-variable/'+family+'/LICENSE','utf8')).join('\n');
 assert.doesNotMatch(licenses,/<\/script/i);
 const html=`${head}
 <link rel="icon" href="data:image/svg+xml;base64,${base64('icon.svg')}">
 <style>${css}</style></head>
-<body><div id="root"></div>
+<body>${shell}
 <script type="text/plain" id="font-licenses">${licenses}</script>
 <script id="packed" type="application/json">${JSON.stringify(packed).replaceAll('<','\\u003c')}</script>
 <script>${js.replace(/<\/script/gi,'<\\/script')}</script></body></html>`;

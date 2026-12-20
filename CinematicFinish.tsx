@@ -1,6 +1,7 @@
 import {glowPyramid} from './glowPyramid';
 import {installUniformWrites} from './uniformWrites';
 import type {Engine} from './engineMode';
+import {lightStage} from './loading';
 import {renderSceneOnce,pausedFrame} from './renderWork';
 import type {Profile} from './graphics';
 import {volumeLight} from './VolumeLight';
@@ -37,7 +38,7 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
  const enabled=strength>0;
  const native=renderer.domElement.dataset.renderer==='WebGPU';
  const steps=game.desert&&native?(profile==='ultra'?5:profile==='cinematic'?8:0):sampleCount(profile,native,!game.desert&&!game.inCave);
- const ready=useRef(false);
+ const ready=useRef<Game|null>(null);
  const reuseFrame=useMemo(pausedFrame,[]);
  const view=useMemo(()=>({game,profile,strength,detailedCast,engine}),[game,profile,strength,detailedCast,engine]);
  const warming=useRef<'cold'|'busy'|'ready'>('cold');
@@ -123,20 +124,23 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
  useFrame((_,dt)=>{
   if(document.hidden)return;
   const data=renderer.domElement.dataset;
-  if(warming.current==='cold'&&data.renderer==='WebGPU'){
-   warming.current='busy';
-   const start=performance.now();
-   camera.updateMatrixWorld();
-   scene.updateMatrixWorld();
-   const target=renderer.getRenderTarget();
-   const prewarm=chain?chain.scenePass.compileAsync(renderer):renderer.compileAsync(scene,camera);
-   void prewarm.catch(error=>{
-    renderer.setRenderTarget(target);
-    console.warn('Scene warmup failed',error);
-   }).finally(()=>{
-    data.compileMs=String(Math.round(performance.now()-start));
-    warming.current='ready';
-   });
+  if(warming.current==='cold'){
+   lightStage();
+   warming.current=data.renderer==='WebGPU'?'busy':'ready';
+   if(warming.current==='busy'){
+    const start=performance.now();
+    camera.updateMatrixWorld();
+    scene.updateMatrixWorld();
+    const target=renderer.getRenderTarget();
+    const prewarm=chain?chain.scenePass.compileAsync(renderer):renderer.compileAsync(scene,camera);
+    void prewarm.catch(error=>{
+     renderer.setRenderTarget(target);
+     console.warn('Scene warmup failed',error);
+    }).finally(()=>{
+     data.compileMs=String(Math.round(performance.now()-start));
+     warming.current='ready';
+    });
+   }
   }
   if(warming.current==='busy')return;
   // Continue polling inputs, including the gamepad resume button.
@@ -167,9 +171,10 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
    if(chain)chain.output.render();
    else renderer.render(scene,camera);
   });
-  if(!ready.current){
-   ready.current=true;
-   data.firstFrameMs=String(Math.round(performance.now()));
+  // A new game on the same canvas needs its own first visible frame too.
+  if(ready.current!==game){
+   if(!ready.current)data.firstFrameMs=String(Math.round(performance.now()));
+   ready.current=game;
    onReady(data.renderer??'');
   }
  },1);

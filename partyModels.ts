@@ -1,3 +1,5 @@
+import type {Game} from './game';
+import {streamModel} from './modelStream';
 import {rigGuard} from './guardRig';
 import {dreamPoses} from './dreams';
 import {isGuard,isDreamProp,type DreamRole} from './dreamCatalog';
@@ -14,6 +16,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {reflectionLayer} from './MirrorSource';
 
 export const PartyEnabled=createContext(true);
+export const Opening=createContext(false);
 export type Role=`toy${number}`|DreamRole|KingdomRole|'vicky'|'marek'|'castle'|'nest'|'wolf'|'auri'|'panda'|'sprig'|'fenek'|'owl'|'sunbird'|'mira';
 const ramp=MathUtils.smoothstep;
 type Shape=(x:number,y:number,z:number)=>[number,number,number];
@@ -173,39 +176,50 @@ function release(asset:GLTF){
   mat.map?.image?.close?.();mat.map?.dispose();mat.dispose();
  });
 }
+// Acquire the same promise for prefetch and rendering. The small grace period
+// covers both remounts on a level switch and the first async Canvas commit.
+function acquire(role:Role){
+ let entry=pool.get(role);
+ if(!entry){
+  const load=()=>new GLTFLoader().loadAsync('/cast/'+role+'-v1.glb').then(asset=>prepareParty(asset,role));
+  const ready=frontRow.has(role)?load():streamModel(load);
+  entry={count:0,ready};pool.set(role,entry);
+ }
+ if(entry.expiry!==undefined){clearTimeout(entry.expiry);entry.expiry=undefined;}
+ entry.count++;
+ const held=entry;
+ return {ready:held.ready,drop(){
+  if(--held.count!==0)return;
+  held.expiry=setTimeout(()=>{
+   if(held.count!==0||pool.get(role)!==held)return;
+   pool.delete(role);
+   held.ready.then(release).catch(()=>{});
+  },2200);
+ }};
+}
+
+const frontRow=new Set<Role>(['marek','vicky','wolf','sword','auri']);
+export function prepareArrival(hero:Game['character']){
+ const roles:Role[]=hero==='chicken'?['wolf','sword']: [hero,'wolf','sword'];
+ const held=roles.map(acquire);
+ for(const model of held)void model.ready.catch(()=>{});
+ return ()=>{for(const model of held)model.drop();};
+}
+
 export function useParty(role:Role|null){
- const enabled=useContext(PartyEnabled);
- const visible=!!role&&(enabled||role.startsWith('toy')||role==='castle'||role==='nest'||isDreamProp(role)||
+ const enabled=useContext(PartyEnabled),opening=useContext(Opening);
+ const visible=!!role&&(!opening||frontRow.has(role))&&(enabled||role.startsWith('toy')||role==='castle'||role==='nest'||isDreamProp(role)||
   kingdomRoles.includes(role as KingdomRole)&&!['hare','hedgehog','tortoise','dragon'].includes(role));
  const [actor,set]=useState<PartyModel|null>(null);
  useEffect(()=>{
   set(null);
-  // The character switch doesn't turn off buildings or interactable props.
   if(!visible||!role)return;
-  let entry=pool.get(role);
-  if(!entry){
-   const ready=new GLTFLoader().loadAsync('/cast/'+role+'-v1.glb').then(asset=>prepareParty(asset,role));
-   entry={count:0,ready};pool.set(role,entry);
-  }
-  if(entry.expiry!==undefined){clearTimeout(entry.expiry);entry.expiry=undefined;}
-  entry.count++;
+  const entry=acquire(role);
   let live=true,own:PartyModel|undefined;
   entry.ready.then(asset=>{
    if(live){own=instance(asset,role);set(own);}
   }).catch(()=>{ /* The local sculpt remains playable if a download fails. */ });
-  return ()=>{
-   live=false;own?.dispose();
-   if(--entry.count===0){
-    // Level changes replace the canvas. Allow the next owner to reuse
-    // decoded geometry and textures, then expire any unused asset.
-    const idle=entry;
-    idle.expiry=setTimeout(()=>{
-     if(idle.count!==0||pool.get(role)!==idle)return;
-     pool.delete(role);
-     idle.ready.then(release).catch(()=>{});
-    },2200);
-   }
-  };
+  return ()=>{live=false;own?.dispose();entry.drop();};
  },[role,visible]);
  return visible&&role===actor?.role?actor:null;
 }

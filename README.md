@@ -1,4 +1,4 @@
-# Vikoušek a kouzelný svět · BETA 10.0 · ŽIVÝ SVĚT (10.0.0)
+# Vikoušek a kouzelný svět · BETA 10.0 · ŽIVÝ SVĚT (10.0.1)
 
 **Živý svět** přináší do lesa záchranu tří zajíčků. Postav jim hudební most, pozvi je na svou louku a podívej se, jak za ní roste království. V obou světech zkus dračí vývrtku a vydej se za vlkem k pokladu. [Ovládání, sedm věží a měření výkonu](ZIVY_SVET.md)
 
@@ -674,3 +674,9 @@ Jen Zlatá poušť. Jen podívaná: každý kaktus, skála i palma stojí přesn
 - Úsporná grafika má jednodušší kaktusy a listy.
 
 `npm test` ověřuje 141 scénářů a sestavení prošlo; nové testy nepřibyly, protože jde jen o kreslení. V prohlížeči na počítači byly zkontrolovány: kaktusy a hory u vstupu, první oáza po obnovení s vodou a rákosím, skála zblízka a chrám s ohni za šera. Neověřeno: pyramida zblízka, zbylé dvě oázy, úsporná grafika, úvodní film pouště, fyzický iPhone/iPad a Safari.
+
+### Načítání ve verzi 10.0.1
+
+Čtyři kroky ukazují přípravu aplikace, světa a osvětlení. Tlačítko Hrát se zpřístupní po prvním vykreslení. Při pomalém připojení se podrobné modely načtou postupně. Herní postup a kvalita grafiky se nemění.
+
+Pro kontrolu sestav hru pomocí `npm run build` a spusť `npm run preview`. Použij nový testovací profil Chromu s místním CDP na portu 9342. Příkaz `node qa/startup.mjs 4173 10` měří start lesa při 10 Mb/s a zpoždění 60 ms. Čas po klepnutí zahrnuje dvě vykreslovací příležitosti po odkrytí hry. Nejde o měření fyzického displeje.
