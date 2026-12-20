@@ -1,3 +1,6 @@
+import {Discovery} from './discovery';
+import type {ComponentProps} from 'react';
+import {Telescope} from 'lucide-react';
 import {beginLoading,finishLoading} from './loading';
 import {Kingdom} from './livingWorld';
 import {LivingHUD,Roll,KingdomGuide} from './LivingHUD';
@@ -49,6 +52,27 @@ import './style.css';
 import './kid.css';
 import './family.css';
 import './magicEdition.css';
+// The optional activity is downloaded only on demand. A lost connection must
+// never trap a player in a loading overlay or close their current adventure.
+type Panel=typeof import('./DiscoveryPanel').default;
+function DiscoveryGate(props:ComponentProps<Panel>){
+ const [PanelView,setPanelView]=useState<Panel|null>(null);
+ const [failed,setFailed]=useState(false);
+ const pending=useRef<HTMLDialogElement>(null);
+ useLayoutEffect(()=>{
+  let active=true;
+  const dialog=pending.current!;
+  dialog.showModal();
+  import('./DiscoveryPanel').then(mod=>{if(active)setPanelView(()=>mod.default);})
+   .catch(()=>{if(active)setFailed(true);});
+  return ()=>{active=false;dialog.close();};
+ },[]);
+ if(PanelView)return <PanelView {...props}/>;
+ return <dialog className="family-box" ref={pending} aria-label="Kouzelné poznávání" onCancel={props.leave}>
+  <div><strong role="status">{failed?'Úlohy se nepodařilo načíst. Zkus to později.':'Chystám kouzla…'}</strong>
+   <button onClick={props.leave}><ChevronLeft/> Zpět do hry</button></div>
+ </dialog>;
+}
 function setting(key:string,fallback:number,min:number,max:number){const value=Number(localStorage.getItem(key)??fallback);return Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;}
 const EMPTY:Input={x:0,z:0,attack:false,jump:false,magic:false,interact:false};
 function readSave(level:LevelId='forest'):Saved|undefined{try{const s=JSON.parse(localStorage.getItem(storySaveKey(level))||'null');return validateSave(s)&&(s.level??'forest')===level?s:undefined;}catch{return undefined;}}
@@ -141,6 +165,9 @@ function Action({input,kind,children,label,hint,className='',disabled=false}:{in
 export default function App(){
  const [character,setCharacter]=useState(()=>{try{return characterKind(localStorage.getItem(CHARACTER_SAVE));}catch{return characterKind(null);}});
  useEffect(()=>{try{localStorage.setItem(CHARACTER_SAVE,character);}catch{}},[character]);
+ const [learning]=useState(()=>new Discovery(localStorage));
+ const [discovering,setDiscovering]=useState(false);
+ const startDiscovery=()=>{extras.current?.close();setDiscovering(true);};
  const [journey]=useState(()=>new Journey(localStorage));
  const settings=useRef<HTMLDialogElement>(null),restart=useRef<HTMLDialogElement>(null),projects=useRef<HTMLDialogElement>(null);
  const [advanced,moreSettings]=useState(false);
@@ -175,7 +202,8 @@ export default function App(){
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
  useEffect(()=>{game.detailedCast=detailedCast;},[game,detailedCast]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 10.0 · ŽIVÝ SVĚT · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ · ${game.info.title}`;},[game.level]);
+ game.discoveryCharm=learning.charm;
  game.character=character;
  if(book.count>=3)build.crystals.add(ICEGEM);
  if(book.count>=6)build.crystals.add(RUBY);
@@ -327,6 +355,8 @@ export default function App(){
  const songOffer=playing&&!tracing&&!bossNear&&!meeting&&(!action||action==='Pohladit vlka')&&game.song.offer(game)>=0;
  return <main className={`app ${game.living.busy?'living-cut':''} ${rightStick?'right-stick':''} ${reduced?'calm':''} mode-${game.mode} level-${game.level}`}>
  <div className="world" onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{if(!playing||game.living.busy||viewDrag.current)return;viewDrag.current={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mouse:e.pointerType==='mouse',started:performance.now(),fired:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=viewDrag.current;if(!p||p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.abs(dx)+Math.abs(dy)>3){p.dragged=true;if(p.fired){input.current.attack=false;input.current.attackCancel=true;}}if(p.dragged)game.cameraYaw-=dx*.009*game.cameraSensitivity;p.x=e.clientX;p.y=e.clientY;}} onPointerUp={e=>{const p=viewDrag.current;if(p?.id!==e.pointerId)return;if(p.fired)input.current.attack=false;else if(!p.dragged&&playing)input.current.attackTap=true;viewDrag.current=null;}} onPointerCancel={e=>{if(viewDrag.current?.id!==e.pointerId)return;if(viewDrag.current?.fired){input.current.attack=false;input.current.attackCancel=true;}viewDrag.current=null;}}><Boundary><Scene engine={engine} key={game.level} detailedCast={detailedCast} game={game} input={input} profile={profile} reduced={reduced} onReady={onReady} onRecover={onRecover} onError={onError} onSlow={onSlow}/></Boundary></div>
+ {discovering&&<DiscoveryGate journal={learning} world={game.level} leave={()=>setDiscovering(false)}
+  update={refresh} note={pitch=>sounds.current.lilyNote(pitch)}/>}
  <dialog className="family-box" ref={settings} aria-label="Nastavení" onClick={e=>{if(e.target===settings.current)settings.current?.close();}}>
  <div>
  <header>{advanced&&<button className="back-family" onClick={()=>moreSettings(false)} aria-label="Zpět k nastavení"><ChevronLeft/></button>}<strong>{advanced?'Podrobnosti':'Nastavení'}</strong>
@@ -400,18 +430,19 @@ export default function App(){
    </div>
    <button className="primary start" disabled={!loaded} onClick={()=>start(!!saved)}>{loaded&&<span className="play-spark" aria-hidden="true">✦</span>}<Play size={20} fill="currentColor"/>{saved?'Pokračovat':'Hrát'}<ArrowRight size={22}/></button>
    <div className="home-foot"><button className="more-open" aria-haspopup="dialog" onClick={showProjects}><Medal/> Odznaky <small>{badges.filter((_,i)=>journey.earned&1<<i).length}/3</small></button>
-    <span className="release-mark">BETA 10.0</span>
+    <span className="release-mark">BETA 11.0</span>
     <button className="more-open" aria-haspopup="dialog" onClick={()=>extras.current?.showModal()}><Ellipsis/>Další</button></div>
    {localStorage.temporary&&<small role="status">Postup se po zavření hry může ztratit.</small>}
    <dialog className="more-menu" ref={extras} aria-label="Další možnosti" onClick={e=>{if(e.target===e.currentTarget)extras.current?.close();}}>
     <div>
      <header><strong>Další možnosti</strong><button aria-label="Zavřít nabídku" onClick={()=>extras.current?.close()}><X/></button></header>
+     <button className="open-discovery" aria-haspopup="dialog" disabled={!loaded} onClick={startDiscovery}><Telescope/> Kouzelné poznávání <b>{learning.stars} ★</b></button>
      <button onClick={()=>{extras.current?.close();setAlbum(true);}}><PawPrint/> Kamarádi <b>{friends.size}/{FRIEND_CAST.length}</b></button>
      <button onClick={()=>{extras.current?.close();setHelp(true);}}><BookOpen/> Jak se hraje</button>
      {(!game.desert||filmSeen)&&<button disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
      {location.protocol!=='file:'&&!location.pathname.endsWith('/vikousek-offline.html')&&<OfflineGame/>}
      {saved&&<button disabled={!loaded} onClick={()=>{extras.current?.close();restart.current?.showModal();}}><RotateCcw/> Začít od začátku</button>}
-     <span className="eyebrow">BETA 10.0 · ŽIVÝ SVĚT</span>
+     <span className="eyebrow">BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ</span>
     </div>
    </dialog>
   </section>
@@ -468,6 +499,7 @@ export default function App(){
  <button onClick={openMap}><Map/>Mapa</button>
  <button onClick={()=>setAlbum(true)}><Heart/>Kamarádi</button>
  <button onClick={toMenu}><Home/>Hlavní menu</button>
+ <button className="open-discovery" aria-haspopup="dialog" onClick={startDiscovery}><Telescope/> Kouzelné poznávání <b>{learning.stars} ★</b></button>
  </div>
  </>}
   </section></div>}

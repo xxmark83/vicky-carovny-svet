@@ -1,3 +1,4 @@
+import {charms} from './discovery';
 import {brook,springs} from './lilies';
 import {ribbonJewel} from './gardenArt';
 import {meetMira,starRoute} from './dragon';
@@ -24,6 +25,9 @@ const coat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
 import {WolfCrown} from './WishLights';
 export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:boolean}){
  const root=useRef<THREE.Group>(null),tail=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
+ const charm=charms[game.discoveryCharm-1],token=useRef<THREE.Mesh>(null);
+ const tokenShape=useMemo(()=>charm?marker(charm.shape):null,[charm]);
+ useEffect(()=>()=>tokenShape?.dispose(),[tokenShape]);
  const star=useRef<THREE.Mesh>(null),starShape=useMemo(()=>marker(2),[]);
  useEffect(()=>()=>starShape.dispose(),[starShape]);
  const jewel=useRef<THREE.Mesh>(null);
@@ -153,6 +157,11 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   pose.turn=THREE.MathUtils.damp(pose.turn,focus+.43*pose.curve,14,dt);
   const turn=pose.turn;
   pose.eager=THREE.MathUtils.damp(pose.eager,happy?1:behavior.rub,12,dt);
+  const trinket=token.current;
+  if(trinket){
+   trinket.position.set(.235,.844,.603);
+   trinket.rotation.z=game.calm?0:Math.sin(t*2.7)*.14;
+  }
   const award=star.current!;
   award.visible=game.dragon.solved&&(!game.dragon.shot||t-game.dragon.shot.at>=4.37);
   award.rotation.z=.12*Math.sin(t*2.9)+.24*Math.sin(game.wolfGait)*Math.min(1,game.wolfSpeed/3);
@@ -168,8 +177,12 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
     model.position.x+=attention.x*approach;model.position.z+=attention.z*approach;
    }
    poseWolf(actor,game,t,turn,resting,behavior,song,pose.curve,hero&&!game.calm?.86:pose.eager);
-   if(flower.visible||badge.current!.visible||gift.visible||pin.visible||award.visible){
+   if(trinket||flower.visible||badge.current!.visible||gift.visible||pin.visible||award.visible){
     scarfPin(actor,flower.position);
+    if(trinket){
+     trinket.position.copy(flower.position);
+     trinket.position.x+=.178;trinket.position.y-=.036;trinket.position.z+=.048;
+    }
     award.position.copy(flower.position);award.position.x-=.167;award.position.z+=.046;award.position.y-=.036;
     pin.position.copy(flower.position);pin.position.z+=.047;pin.position.y-=.051;
     gift.position.copy(flower.position);
@@ -221,6 +234,9 @@ export function Wolf({game,hero=false,low=false}:{game:Game;hero?:boolean;low?:b
   </mesh>
   {game.wolfMood==='pet'&&<mesh position={[0,1.9,0]} rotation={[0,0,Math.PI/4]}>
    <boxGeometry args={[.2,.2,.07]}/><meshBasicMaterial color="#ffb4d5"/>
+  </mesh>}
+  {tokenShape&&<mesh ref={token} geometry={tokenShape} scale={.32} rotation-y={.25}>
+   <meshStandardMaterial color={charm.tint} emissive={charm.tint} emissiveIntensity={.5} roughness={.3} metalness={.21}/>
   </mesh>}
   <mesh ref={star} scale={.29} visible={false} geometry={starShape}>
    <meshStandardMaterial color="#ffd560" emissive="#ffc137" emissiveIntensity={.71} roughness={.24} metalness={.3}/>

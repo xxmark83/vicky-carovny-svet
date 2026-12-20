@@ -144,3 +144,19 @@
  .app .family-win .prize-foot button{font-size:13px}
  .app .family-win .prize-foot{gap:7px}
 }
+
+/* The side game lives behind existing menus, never over the playfield. */
+.app .intro .more-menu .open-discovery,.app .trip-grid .open-discovery{
+ grid-column:1/-1;flex-direction:row;gap:8px;min-height:50px;
+ color:#fff5cb;background:linear-gradient(145deg,#544876,#373860);border-color:#f6cb7e94
+}
+.app .open-discovery b{color:#ffdc79;white-space:nowrap}
+.app .open-discovery svg{color:#ffe28c}
+@media (max-height:510px) and (orientation:landscape){
+ .app .family-pause{gap:6px;padding:9px}
+ .app .family-pause .trip-grid{grid-template-columns:repeat(6,1fr)}
+ .app .family-pause .trip-grid button{grid-column:span 3;min-height:44px;font-size:14px;padding:5px}
+ .app .family-pause .trip-grid button:nth-child(3),.app .family-pause .trip-grid button:nth-child(4),.app .family-pause .trip-grid button.open-discovery{grid-column:span 2}
+ .app .family-pause .trip-grid button.open-discovery{font-size:13px;gap:3px}
+ .app .family-pause .trip-grid button.open-discovery b{display:none}
+}

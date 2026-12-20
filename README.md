@@ -1,4 +1,17 @@
-# Vikoušek a kouzelný svět · BETA 10.0 · ŽIVÝ SVĚT (10.0.1)
+# Vikoušek a kouzelný svět · BETA 11.0 · Kouzelné poznávání
+
+### První fáze
+
+V nabídce **Další → Kouzelné poznávání** nebo v pauze si můžeš zahrát krátkou dobrovolnou hru. V Kouzelném lese počítáš hvězdy, ve Zlaté poušti doplňuješ obrázky. Úlohu můžeš kdykoli přeskočit nebo zavřít. Příběh i stavění zůstávají volně přístupné.
+
+- Posuvníky vlevo nahoře otevřou nastavení. Pro každou hru zvlášť vyber obtížnost podle věku (6–7, 8 nebo 9–10 let). Ve výchozím stavu začínáš na prvním stupni. Automatické přizpůsobení lze vypnout pro obě hry.
+- Tři samostatná řešení za sebou zvyšují obtížnost o stupeň. Dvě řešení s pomocí ji snižují. Nápověda se objeví také po chybném výběru. Přeskočená úloha se nepočítá.
+- Každá vyřešená úloha přidá jednu hvězdu i s nápovědou. Za 3, 6 a 12 hvězd získáš přívěsky pro vlka. Vlk nosí ten nejnovější, v nastavení ho můžeš schovat.
+- Pro všechny postavy v daném prohlížeči je společný jeden záznam. Klíče `vikousek-discovery-v1` a `vikousek-discovery-v1-backup` uchovávají výsledky, nastavení i rozdělané úlohy v zařízení, bez jména či data narození. Uložené stavby a příběh mají vlastní záznamy. Web a soubor stažený do počítače nesdílejí úložiště.
+- Samostatné testy spustíš příkazem `node --import tsx --test discovery.test.ts`.
+
+## BETA 10.0 · Živý svět (10.0.1)
+
 
 **Živý svět** přináší do lesa záchranu tří zajíčků. Postav jim hudební most, pozvi je na svou louku a podívej se, jak za ní roste království. V obou světech zkus dračí vývrtku a vydej se za vlkem k pokladu. [Ovládání, sedm věží a měření výkonu](ZIVY_SVET.md)
 

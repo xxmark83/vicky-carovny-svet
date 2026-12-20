@@ -165,6 +165,8 @@ export class Game {
  book=new MagicBook();
  magic=new MagicRun();studio=new CreatorRun();
  freePlay=false;calm=false;
+ // Derived from the independent discovery slot, never part of a story save.
+ discoveryCharm=0;
  visitHome(){
   if(this.desert||this.inCave||this.mode!=='playing')return;
   const door=this.build.cells.find(c=>(c.kind===DOOR||part(c.kind)?.shape==='door')&&c.y===0);
