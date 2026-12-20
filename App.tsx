@@ -1,4 +1,5 @@
 import {Discovery} from './discovery';
+import {invitationName,topics} from './nature';
 import type {ComponentProps} from 'react';
 import {Telescope} from 'lucide-react';
 import {beginLoading,finishLoading} from './loading';
@@ -167,6 +168,9 @@ export default function App(){
  useEffect(()=>{try{localStorage.setItem(CHARACTER_SAVE,character);}catch{}},[character]);
  const [learning]=useState(()=>new Discovery(localStorage));
  const [discovering,setDiscovering]=useState(false);
+ const [nature,setNature]=useState<number>();
+ const resumeNature=useRef<Game|null>(null);
+ const freshNature=useRef(0);
  const startDiscovery=()=>{extras.current?.close();setDiscovering(true);};
  const [journey]=useState(()=>new Journey(localStorage));
  const settings=useRef<HTMLDialogElement>(null),restart=useRef<HTMLDialogElement>(null),projects=useRef<HTMLDialogElement>(null);
@@ -202,8 +206,10 @@ export default function App(){
  useEffect(()=>{game.cameraSensitivity=sensitivity;sounds.current.enabled=sound;sounds.current.music=music;sounds.current.volume=volume;localStorage.setItem('vicky-camera',String(sensitivity));localStorage.setItem('vicky-volume',String(volume));localStorage.setItem('vicky-music-v21',music?'yes':'no');localStorage.setItem('vicky-sound-v21',sound?'yes':'no');},[game,sensitivity,music,sound,volume]);
  useEffect(()=>{const unlock=()=>{try{sounds.current.unlock();}catch{}};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};},[]);
  useEffect(()=>{game.detailedCast=detailedCast;},[game,detailedCast]);
- useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ · ${game.info.title}`;},[game.level]);
+ useEffect(()=>()=>sounds.current.dispose(),[]);useEffect(()=>{document.title=`VIKOUŠEK A KOUZELNÝ SVĚT · BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ · FÁZE 2 · ${game.info.title}`;},[game.level]);
  game.discoveryCharm=learning.charm;
+ game.nature.available=learning.nature.offers;
+ useEffect(()=>{game.nature.learned=id=>learning.studied(id);},[game,learning]);
  game.character=character;
  if(book.count>=3)build.crystals.add(ICEGEM);
  if(book.count>=6)build.crystals.add(RUBY);
@@ -266,7 +272,10 @@ export default function App(){
  useEffect(()=>{let frame=0;const update=()=>{sounds.current.tick(game);const events=game.soundQueue.drain();if(!document.hidden&&game.mode==='playing')buzz(events);if(!document.hidden&&['playing','won','craft','building'].includes(game.mode))sounds.current.playEvents(events);frame=requestAnimationFrame(update);};frame=requestAnimationFrame(update);return()=>{cancelAnimationFrame(frame);game.soundQueue.clear();};},[game]);
  useEffect(()=>{const save=()=>{if(game.mode==='craft'||game.mode==='playing'||game.mode==='paused'||game.mode==='lost'||game.mode==='building'&&game.buildReturn?.mode==='playing'){try{localStorage.setItem(storySaveKey(game.level),JSON.stringify(game.save()));}catch{}}if(game.mode==='won'||game.freePlay){try{if(game.mode==='won')localStorage.setItem(storySaveKey(game.level),JSON.stringify({...game.save(),freePlay:true}));if(game.desert)localStorage.setItem(DESERT_REWARD_SAVE,'yes');}catch{}}};const timer=setInterval(save,2500);const hidden=()=>{if(document.hidden&&game.mode==='playing'){game.cancelSword();game.mode='paused';input.current={...EMPTY};save();refresh();}};document.addEventListener('visibilitychange',hidden);window.addEventListener('pagehide',save);return ()=>{clearInterval(timer);save();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',save);};},[game]);
  useEffect(()=>{const keys=new Set<string>();const apply=()=>{input.current.x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));input.current.z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));input.current.rise=keys.has('Space');input.current.fall=keys.has('ShiftLeft')||keys.has('ShiftRight');input.current.turn=Number(keys.has('KeyC'))-Number(keys.has('KeyQ'));input.current.tilt=Number(keys.has('KeyT'))-Number(keys.has('KeyG'));};const down=(e:KeyboardEvent)=>{
-  if(document.querySelector('dialog[open]'))return;
+  if(document.querySelector('dialog[open]')){keys.clear();return;}
+  if(e.code==='KeyN'&&!e.repeat&&game.mode==='playing'&&document.querySelector('.nature-invite')){
+   e.preventDefault();keys.clear();document.querySelector<HTMLButtonElement>('.nature-invite')?.click();return;
+  }
   if(game.mode==='playing'&&game.living.busy){
    e.preventDefault();
    if(e.repeat)return;
@@ -343,6 +352,27 @@ export default function App(){
  };
  const showProjects=()=>{extras.current?.close();journey.inspect(game,false);refresh();projects.current?.showModal();};
  const lead=()=>{if(game.mode==='paused')pause();askWolf(game);refresh();};
+ function openNature(id:number){
+  if(game.mode==='playing'){
+   resumeNature.current=game;
+   game.nature.dismiss();
+   game.cancelSword();input.current={...EMPTY};viewDrag.current=null;
+   game.mode='paused';
+  }
+  freshNature.current=learning.stars;
+  setNature(id);setDiscovering(true);
+ }
+ function leaveDiscovery(){
+  if(resumeNature.current===game&&game.mode==='paused'&&loaded&&!error&&!document.hidden&&document.hasFocus()){
+   input.current={...EMPTY};game.mode='playing';
+   if(freshNature.current<learning.stars){
+    game.react('joy',1.25);game.wolfMood='happy';game.wolfMoodTime=1.5;
+    game.burst(game.player,'#ffde72',12);
+   }
+  }
+  if(!learning.nature.offers)game.nature.dismiss();
+  resumeNature.current=null;setDiscovering(false);setNature(undefined);
+ }
  const nearShrine=game.inCave?-1:game.layout.shrines.findIndex((p,i)=>!game.shrines.has(i)&&distance(p,game.player)<4);const nearChest=!game.freePlay&&!game.inCave&&distance(game.layout.chest,game.player)<4;const playing=game.mode==='playing';const boss=game.enemies[12];const bossNear=playing&&!game.inCave&&!game.flying&&boss.hp>0&&distance(boss,game.player)<17;const celebrating=game.mode==='won'&&game.portalTime<7;const victoryReady=game.mode==='won'&&!celebrating;
  const trading=game.inDialog;
  useEffect(()=>{if(trading||game.living.busy){viewDrag.current=null;input.current={...EMPTY};}},[trading,game.living.busy]);
@@ -352,10 +382,13 @@ export default function App(){
  const action=playing&&!game.flying&&nearShrine<0&&!nearChest?game.nearbyAction:'';
  const flutter=playing&&!bossNear&&!meeting&&!game.flying&&!game.landing&&!game.inCave&&game.butterflies.active;
  const tracing=flutter||playing&&!bossNear&&!meeting&&game.dragon.nearby(game);
+ const offered=playing&&!bossNear&&!tracing&&flashed<0?game.nature.visible(game):-1;
+ const invitation=offered>=0&&!learning.studied(offered)?offered:-1;
+ useEffect(()=>{if(invitation>=0)game.nature.present(game,invitation);},[game,invitation]);
  const songOffer=playing&&!tracing&&!bossNear&&!meeting&&(!action||action==='Pohladit vlka')&&game.song.offer(game)>=0;
  return <main className={`app ${game.living.busy?'living-cut':''} ${rightStick?'right-stick':''} ${reduced?'calm':''} mode-${game.mode} level-${game.level}`}>
  <div className="world" onContextMenu={e=>e.preventDefault()} onPointerDown={e=>{if(!playing||game.living.busy||viewDrag.current)return;viewDrag.current={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false,mouse:e.pointerType==='mouse',started:performance.now(),fired:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const p=viewDrag.current;if(!p||p.id!==e.pointerId)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.abs(dx)+Math.abs(dy)>3){p.dragged=true;if(p.fired){input.current.attack=false;input.current.attackCancel=true;}}if(p.dragged)game.cameraYaw-=dx*.009*game.cameraSensitivity;p.x=e.clientX;p.y=e.clientY;}} onPointerUp={e=>{const p=viewDrag.current;if(p?.id!==e.pointerId)return;if(p.fired)input.current.attack=false;else if(!p.dragged&&playing)input.current.attackTap=true;viewDrag.current=null;}} onPointerCancel={e=>{if(viewDrag.current?.id!==e.pointerId)return;if(viewDrag.current?.fired){input.current.attack=false;input.current.attackCancel=true;}viewDrag.current=null;}}><Boundary><Scene engine={engine} key={game.level} detailedCast={detailedCast} game={game} input={input} profile={profile} reduced={reduced} onReady={onReady} onRecover={onRecover} onError={onError} onSlow={onSlow}/></Boundary></div>
- {discovering&&<DiscoveryGate journal={learning} world={game.level} leave={()=>setDiscovering(false)}
+ {discovering&&<DiscoveryGate journal={learning} world={game.level} nature={nature} leave={leaveDiscovery}
   update={refresh} note={pitch=>sounds.current.lilyNote(pitch)}/>}
  <dialog className="family-box" ref={settings} aria-label="Nastavení" onClick={e=>{if(e.target===settings.current)settings.current?.close();}}>
  <div>
@@ -442,14 +475,17 @@ export default function App(){
      {(!game.desert||filmSeen)&&<button disabled={!loaded} onClick={()=>start(false,game.level,true)}><Clapperboard/> Úvodní film</button>}
      {location.protocol!=='file:'&&!location.pathname.endsWith('/vikousek-offline.html')&&<OfflineGame/>}
      {saved&&<button disabled={!loaded} onClick={()=>{extras.current?.close();restart.current?.showModal();}}><RotateCcw/> Začít od začátku</button>}
-     <span className="eyebrow">BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ</span>
+     <span className="eyebrow">BETA 11.0 · KOUZELNÉ POZNÁVÁNÍ · 2</span>
     </div>
    </dialog>
   </section>
  </div>}
  {game.mode==='intro'&&<section className="cinematic-intro" aria-label="Minutové dobrodružné představení světa"><div className="cinema-top"><span>VIKOUŠEK A KOUZELNÝ SVĚT · 0{game.info.number}</span>{game.introTime<INTRO_SECONDS&&<button className="skip-film" onClick={()=>{game.introTime=INTRO_SECONDS;game.playIntro();refresh();}}><Play size={18} fill="currentColor"/>Hrát hned</button>}</div><div className={`cinema-caption ${introCastIndex(game.introTime)>=0?'cast-caption':''}`} role="status" key={line(introCaption(game.introTime,game.level,detailedCast).title)}><span>{line(introCaption(game.introTime,game.level,detailedCast).eyebrow)}</span><h1>{line(introCaption(game.introTime,game.level,detailedCast).title)}</h1><p>{line(introCaption(game.introTime,game.level,detailedCast).text)}</p></div><div className="cinema-bottom">{game.introTime>=INTRO_SECONDS?<button className="primary" onClick={()=>{game.playIntro();refresh();}}><Play fill="currentColor"/>Hrát dobrodružství</button>:<div className="cinema-progress" role="progressbar" aria-label="Průlet světem" aria-valuenow={Math.floor(game.introTime)} aria-valuemin={0} aria-valuemax={INTRO_SECONDS}><i style={{width:`${game.introTime/INTRO_SECONDS*100}%`}}/></div>}</div></section>}
  {game.mode!=='menu'&&game.mode!=='intro'&&game.mode!=='building'&&game.mode!=='craft'&&<div className="hud child-hud"><header className="game-header"><div className="health-card"><div className="avatar">{character==='chicken'?<ChickenPortrait/>:character==='marek'?<MarekPortrait/>:<VickyPortrait/>}</div><div className="hearts" aria-label={`Zdraví ${Math.ceil(game.health)} z 5`}>{Array.from({length:5},(_,i)=><Heart key={i} size={18} fill={i<Math.ceil(game.health)?'#f4a69b':'transparent'} color={i<Math.ceil(game.health)?'#f4a69b':'#859a89'}/>)}</div></div><div className="counters"><span aria-label={`Diamanty ${game.gems.size} z 10`}><Diamond size={20}/><b>{game.gems.size}<small>/10</small></b></span><span aria-label={`${game.desert?'Oázy':'Svatyně'} ${game.shrines.size} z 3`}><Sparkles size={20}/><b>{game.shrines.size}<small>/3</small></b></span></div><nav className="tools"><button aria-label="Pauza" disabled={game.mode==='won'||game.mode==='lost'} onClick={pause}><Pause size={24}/></button></nav></header><div className={`hurt-vignette ${game.hurtFlash>0?'visible':''}`}/>
- {playing&&!bossNear&&!meeting&&!singing&&!trading&&!tracing&&!game.freePlay&&!game.flying&&!game.landing&&!game.lantern.shot&&game.messageUntil<=game.elapsed&&
+ {invitation>=0&&<button className="next-step nature-invite" aria-haspopup="dialog" aria-keyshortcuts="N"
+   onClick={()=>{if(game.nature.visible(game)===invitation)openNature(invitation);}}>
+   <span aria-hidden="true">{topics[invitation].icon}</span>{invitationName(invitation)}<ChevronRight/></button>}
+ {invitation<0&&playing&&!bossNear&&!meeting&&!singing&&!trading&&!tracing&&!game.freePlay&&!game.flying&&!game.landing&&!game.lantern.shot&&game.messageUntil<=game.elapsed&&
     <button className="next-step" onClick={lead} aria-label={'Vlku, ukaž cestu. '+nextStep(game)}><PawPrint/>{nextStep(game)}<ChevronRight/></button>}
  {playing&&<>{bossNear&&<div className="boss-hud"><span className={`guardian-cue cue-${guardianCue(game).kind}`} style={{color:guardianCue(game).color}}>{guardianCue(game).kind==='roots'?<Shield size={19}/>:guardianCue(game).kind==='jump'?<ArrowUp size={19}/>:guardianCue(game).kind==='dodge'?<ArrowRight size={19}/>:<Sword size={19}/>} {guardianCue(game).text}</span><div className="boss-health" role="progressbar" aria-label="Zdraví strážce" aria-valuenow={boss.hp} aria-valuemin={0} aria-valuemax={boss.maxHp}><i style={{width:`${boss.hp/boss.maxHp*100}%`}}/></div></div>}
  <div className="bottom-controls"><div className="movement"><Joystick input={input}/></div><div className="actions">{playing&&!game.flying&&!game.landing&&!meeting&&!singing&&!trading&&!game.lantern.shot&&<><QuickSpell game={game} refresh={refresh}/><button className={'craft-open'+(game.sky.newNest&&!game.inCave?' nest-ready':'')} aria-label={game.sky.newNest&&!game.inCave?'Postavit Auriho hnízdo':'Stavět z kostek'} aria-keyshortcuts="B" onClick={toggleCraft}><ToyBlocks/><span>{game.sky.newNest&&!game.inCave?'Hnízdo':'Stavět'}</span></button></>}<button className="action flight-switch" aria-label={game.flying?'Přistát':'Vzlétnout'} disabled={game.landing||game.inCave} onClick={e=>{e.currentTarget.blur();game.toggleFlight();refresh();}}>{game.flying?<Leaf size={25}/>:<Sparkles size={25}/>}<small>{game.landing?'…':game.flying?'DOLE':'LET'}</small></button>{playing&&game.flying&&!game.landing&&<Roll game={game} refresh={refresh}/>}{!game.flying&&!game.landing&&<Action input={input} kind="jump" label="Skočit" hint="SKOK" className="jump"><ArrowUp size={26}/></Action>}<Action input={input} kind="attack" label={game.flying?'Střílet zlaté koule':'Útok mečem'} hint={game.swordCharge>.18?'DRŽ':game.flying?'STŘÍLEJ':'MEČ'} className={`attack ${game.swordCharge>.18?'charging':''} ${game.attackPower>1&&game.attackTime>0?'golden':''}`}><svg className="sword-progress" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="47" pathLength="1" style={{strokeDashoffset:1-game.swordCharge/CHARGE_SECONDS}}/></svg><Sword size={34}/></Action></div></div>
@@ -470,7 +506,7 @@ export default function App(){
  {action&&!game.living.busy&&<button className={`interact ${action==='Pohladit vlka'?'pet-icon':''}`} aria-label={action} onClick={()=>{game.interact();refresh();}}>{action==='Pohladit vlka'?<><Heart size={22}/><small>VLK</small></>:<><Leaf size={18}/>{action}</>}</button>}
  {game.lilies.active>=0&&<LilyDialog game={game} sounds={sounds.current} refresh={refresh}/>}
  {game.fair.active>=0&&<FairDialog game={game} refresh={refresh}/>}
- {!trading&&(game.mode==='paused'||game.mode==='lost'||victoryReady||help||map)&&<div className="modal-backdrop"><section className={`modal ${map?'map-modal':help?'':game.mode==='paused'?'family-pause':game.mode==='won'?'family-win':''}`} role="dialog" aria-modal="true" aria-label={map?'Mapa lesa':help?'Jak se hraje':game.mode==='won'?'Vítězství':'Pauza'}>
+ {!trading&&!(discovering&&resumeNature.current===game)&&(game.mode==='paused'||game.mode==='lost'||victoryReady||help||map)&&<div className="modal-backdrop"><section className={`modal ${map?'map-modal':help?'':game.mode==='paused'?'family-pause':game.mode==='won'?'family-win':''}`} role="dialog" aria-modal="true" aria-label={map?'Mapa lesa':help?'Jak se hraje':game.mode==='won'?'Vítězství':'Pauza'}>
  {map?<><div className="modal-top"><span className="eyebrow">TVŮJ KOUZELNÝ SVĚT</span><button className="close" aria-label="Zavřít mapu" onClick={()=>{setMap(false);game.mode='playing';refresh();}}><X size={22}/></button></div><h2>Každá cesta<br/><em>někam vede.</em></h2><div className="map-layout"><MiniMap game={game} large/><div className="map-legend"><KingdomGuide game={game} visit={()=>{setMap(false);game.mode='playing';input.current={...EMPTY};game.living.visit(game);refresh();}}/><p><Box size={17}/> Moje stavby <b>🧱 {craft.fields[game.level].cells.length+(game.desert?0:craft.fields.cave.cells.length)}</b></p><p className="map-tip">Zlatá kostka ukazuje tvou stavbu. Krystaly najdeš u vstupu do lesa, na začátku pouště a v jeskyni za vodopádem.</p><p><Diamond size={17}/> Diamanty <b>{game.gems.size}/10</b></p><p><Sparkles size={17}/> {game.desert?'Oázy':'Svatyně'} <b>{game.shrines.size}/3</b></p><p><Shield size={17}/> Strážci <b>{game.defeated}/13</b></p>
  <p><Sparkles size={17}/> Dračí hvězda <b>{game.dragon.solved?'Rozsvícena':game.dragon.playingStones?game.dragon.count+'/3':game.dragon.stage?'Na stopě':'U brány'}</b></p>
  <p className="map-tip">{game.dragon.solved?'Vlk nosí hvězdu. U studánky můžeš kouzlo zopakovat.':game.dragon.stage?'Jdi za svítící stopou. U studánky šlápni na tři znamení v pořadí, které ti ukazuje vlk.':'U vstupní brány se podívej vpravo. Modrá dračice ztratila hvězdu.'}</p>
@@ -503,7 +539,10 @@ export default function App(){
  </div>
  </>}
   </section></div>}
- {album&&<div className="modal-backdrop album-backdrop"><section className="modal album-modal" role="dialog" aria-modal="true" aria-label="Kamarádi"><div className="modal-top"><span className="eyebrow">TVOJI KAMARÁDI</span><button className="close" aria-label="Zavřít kamarády" onClick={()=>setAlbum(false)}><X size={22}/></button></div><h2>{friends.size} z {FRIEND_CAST.length}<br/><em>{friends.complete?'Všichni jsou s tebou!':'Kdo ještě chybí?'}</em></h2><ul className="album-grid">{FRIEND_CAST.map((f,id)=><li key={id} className={friends.has(id)?'found':'missing'} aria-label={friends.has(id)?f.name:'Ještě neznámý kamarád'}><span className="album-icon" aria-hidden="true">{f.icon}</span><b>{friends.has(id)?f.name:'?'}</b>{friends.freed[id]>1&&<small>× {friends.freed[id]}</small>}</li>)}</ul><p className="small-copy">Osvoboď zvířátko mečem a zůstane tvým kamarádem. Lesní kamarádi za tebou přijdou na tvořivou louku.</p>{build.nextGift()&&<p className="album-gift">🎁 Ještě {build.nextGift()!.missing} {build.nextGift()!.missing===1?'kamarád':build.nextGift()!.missing<5?'kamarádi':'kamarádů'} a dostaneš novou kostku na stavění.</p>}</section></div>}
+ {album&&<div className="modal-backdrop album-backdrop"><section className="modal album-modal" role="dialog" aria-modal="true" aria-label="Kamarádi"><div className="modal-top"><span className="eyebrow">TVOJI KAMARÁDI</span><button className="close" aria-label="Zavřít kamarády" onClick={()=>setAlbum(false)}><X size={22}/></button></div><h2>{friends.size} z {FRIEND_CAST.length}<br/><em>{friends.complete?'Všichni jsou s tebou!':'Kdo ještě chybí?'}</em></h2><ul className="album-grid">{FRIEND_CAST.map((f,id)=><li key={id} className={friends.has(id)?'found':'missing'} aria-label={friends.has(id)?f.name:'Ještě neznámý kamarád'}>{friends.has(id)?<button className="album-learn" aria-haspopup="dialog" aria-label={'Poznat zvířátko · '+f.name} onClick={()=>openNature(id)}>
+  <span className="album-icon" aria-hidden="true">{f.icon}</span><b>{f.name}</b>
+  {learning.studied(id)?<Check/>:<Leaf/>}
+ </button>:<><span className="album-icon" aria-hidden="true">{f.icon}</span><b>?</b></>}{friends.freed[id]>1&&<small>× {friends.freed[id]}</small>}</li>)}</ul><p className="small-copy">Osvoboď zvířátko mečem. Klepni na jeho obrázek a objev něco nového!</p>{build.nextGift()&&<p className="album-gift">🎁 Ještě {build.nextGift()!.missing} {build.nextGift()!.missing===1?'kamarád':build.nextGift()!.missing<5?'kamarádi':'kamarádů'} a dostaneš novou kostku na stavění.</p>}</section></div>}
  {game.newFriend&&game.newFriend.until>game.elapsed&&game.mode==='playing'&&<div className="friend-toast" role="status" key={game.newFriend.id}><span aria-hidden="true">{FRIEND_CAST[game.newFriend.id].icon}</span><div><small>NOVÝ KAMARÁD</small><b>{FRIEND_CAST[game.newFriend.id].name}</b></div><i>{friends.size}/{FRIEND_CAST.length}</i>{game.newFriend.gift>=0&&<em><span className="cube-swatch" style={{background:BUILD_KINDS[game.newFriend.gift].color}}>{BUILD_KINDS[game.newFriend.gift].icon}</span>Nová kostka: {BUILD_KINDS[game.newFriend.gift].name}</em>}</div>}
  {error&&<div className="fatal"><h2>3D grafika byla přerušena</h2><p>Obnov stránku. Poslední uložený postup zůstane.</p><button className="primary" onClick={()=>location.reload()}>Obnovit</button></div>}
  {toast&&<div className="toast">{toast}</div>}

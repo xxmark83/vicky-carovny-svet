@@ -1,5 +1,14 @@
 # Vikoušek a kouzelný svět · BETA 11.0 · Kouzelné poznávání
 
+### Druhá fáze · Objevy v přírodě (11.0.0-beta.2)
+
+V lese pohlaď vlka. Po skončení jeho repliky můžeš klepnout na **Vlčí stopa** nebo stisknout **N**. Na výběr máš tři obrázky (klávesy **1**, **2**, **3**). Po vyřešení se dozvíš krátkou zajímavost. Klepnutím na **Hotovo** se vrátíš přímo do hry.
+
+- **Další → Kouzelné poznávání → Příroda** nebo stejná volba v pauze otevře témata daného světa. Les má pět, poušť čtyři. Vlk a motýl se objevují v obou světech. V albu **Kamarádi** si klepnutím na každého osvobozeného kamaráda otevřeš jeho otázku. Celkem je tu 17 témat po třech otázkách.
+- Nabídka sama zmizí po osmi sekundách hraní. V nastavení přírody ji můžeš úplně vypnout. Čas na odpověď není omezený. Za přeskočení nic neztratíš. Dobrodružství se zastaví až po otevření otázky.
+- Každá z 51 otázek dá jednu hvězdu při prvním vyřešení, i s nápovědou. Opakování stejné otázky už hvězdu nepřidá. Příroda má vlastní stupeň obtížnosti a s ostatními hrami sdílí přívěsky a přepínač automatického přizpůsobení. Původní záznamy z první fáze se načtou bez vynulování.
+- Otázky jsou v češtině s obrázky a tóny, zatím bez nového dabingu. Zdroje pro autory jsou v [poznámkách k přírodě](PRIRODA.md). Hra je při hraní nestahuje.
+
 ### První fáze
 
 V nabídce **Další → Kouzelné poznávání** nebo v pauze si můžeš zahrát krátkou dobrovolnou hru. V Kouzelném lese počítáš hvězdy, ve Zlaté poušti doplňuješ obrázky. Úlohu můžeš kdykoli přeskočit nebo zavřít. Příběh i stavění zůstávají volně přístupné.

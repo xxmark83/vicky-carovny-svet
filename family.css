@@ -160,3 +160,13 @@
  .app .family-pause .trip-grid button.open-discovery{font-size:13px;gap:3px}
  .app .family-pause .trip-grid button.open-discovery b{display:none}
 }
+
+/* Discovery shares the existing hint slot. Normal play keeps the same controls. */
+.app .next-step.nature-invite{z-index:5;background:linear-gradient(#296453,#124235);border-color:#fed979;color:#fff4c4}
+.app .nature-invite>span{font-size:23px}
+.album-grid li.found:has(.album-learn){padding:0;overflow:hidden}
+.app .album-learn{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;flex:1;background:transparent;color:inherit;width:100%;font:inherit;position:relative;min-height:72px;padding:9px 3px 6px;border:none;border-radius:14px;line-height:1.14}
+.app .album-learn svg{position:absolute;top:3px;left:3px;color:#aeffbb;width:14px;height:14px}
+.app .album-learn:focus-visible{outline:2px solid #ffdf71;outline-offset:-3px}
+.album-grid small{pointer-events:none}
+@media(max-height:500px){.app .album-learn{min-height:55px;padding:5px 2px;gap:3px}}

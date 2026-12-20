@@ -1,3 +1,4 @@
+import {topicValid} from './nature';
 import type {LevelId} from './levelConfig';
 
 // This slot belongs to the device, independent of the hero, story and building saves.
@@ -19,9 +20,19 @@ type Track={
  // Keep unfinished rounds across reloads. A hint cannot be undone by closing.
  sequence:number; hint:boolean; missed:number[];
 };
-type RecordV1={version:1;auto:boolean;wear:boolean;count:Track;pattern:Track};
+// The extra nature subrecord is optional in phase-one saves. A distinct id
+// for each question makes replays free without duplicating stars.
+type NatureTrack={tier:Tier;streak:number;done:number[];helped:number[];hints:number[];offers:boolean};
+const emptyNature=():NatureTrack=>({tier:0,streak:0,done:[],helped:[],hints:[],offers:true});
+type RecordV1={version:1;auto:boolean;wear:boolean;count:Track;pattern:Track;nature:NatureTrack};
+function validNature(n:NatureTrack){
+ const validIds=(ids:number[])=>Array.isArray(ids)&&ids.every(id=>Number.isSafeInteger(id)&&topicValid(Math.floor(id/3)))&&new Set(ids).size===ids.length;
+ return n&&within(n.tier,0,2)&&within(n.streak,-1,2)&&typeof n.offers==='boolean'&&
+  validIds(n.done)&&validIds(n.hints)&&validIds(n.helped)&&
+  n.helped.every(id=>n.done.includes(id))&&n.hints.every(id=>!n.done.includes(id));
+}
 const emptyTrack=():Track=>({tier:0,streak:0,solved:0,independent:0,sequence:0,hint:false,missed:[]});
-function fresh():RecordV1{return {version:1,auto:true,wear:true,count:emptyTrack(),pattern:emptyTrack()};}
+function fresh():RecordV1{return {version:1,auto:true,wear:true,count:emptyTrack(),pattern:emptyTrack(),nature:emptyNature()};}
 const within=(n:unknown,min:number,max:number)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
 function validTrack(t:Track){
  return t&&within(t.tier,0,2)&&within(t.streak,-1,2)&&within(t.solved,0,1e9)
@@ -41,6 +52,8 @@ function read(raw:string|null):RecordV1|'newer'|null{
    const q=makePuzzle(s,t.tier,t.sequence);
    if((t.missed.length&&!t.hint)||t.missed.includes(q.options.indexOf(q.answer)))return null;
   }
+  if(v.nature===undefined)v.nature=emptyNature();
+  if(!validNature(v.nature))return null;
   return v;
  }catch{return null;}
 }
@@ -116,7 +129,27 @@ export class Discovery {
    if(!this.temporary)this.lastGood=next;
   }catch{this.temporary=true;}
  }
- get stars(){return this.state.count.solved+this.state.pattern.solved;}
+ get stars(){return this.state.count.solved+this.state.pattern.solved+this.state.nature.done.length;}
+ get nature(){return this.state.nature as Readonly<NatureTrack>;}
+ setOffers(offers:boolean){this.state.nature.offers=offers;this.save();}
+ studied(topic:number){return this.nature.done.some(id=>Math.floor(id/3)===topic);}
+ natureHint(topic:number,tier:Tier){
+  if(!topicValid(topic)||tier!==this.nature.tier)return;
+  const id=topic*3+tier;
+  if(this.nature.done.includes(id)||this.nature.hints.includes(id))return;
+  this.state.nature.hints.push(id);this.save();
+ }
+ // Called only by the matching puzzle on a correct answer. Replaying a
+ // completed card never changes difficulty or the independent score.
+ finishNature(topic:number,tier:Tier):Outcome|null{
+  const t=this.state.nature,id=topic*3+tier;
+  if(!topicValid(topic)||tier!==t.tier||t.done.includes(id))return null;
+  const old=charmFor(this.stars),assisted=t.hints.includes(id);
+  t.done.push(id);
+  if(assisted){t.helped.push(id);t.hints=t.hints.filter(i=>i!==id);}
+  this.adapt(t,assisted);this.save();
+  return this.reward(old,assisted,tier,t.tier);
+ }
  get auto(){return this.state.auto;}
  get wear(){return this.state.wear;}
  get charm(){return this.wear?charmFor(this.stars):0;}
@@ -125,13 +158,14 @@ export class Discovery {
   const t=this.state[skill];return makePuzzle(skill,t.tier,t.sequence);
  }
  setWear(value:boolean){this.state.wear=value;this.save();}
- configure(skill:Skill,tier:Tier,automatic:boolean){
+ configure(skill:Skill|'nature',tier:Tier,automatic:boolean){
   if(!within(tier,0,2))return;
   const t=this.state[skill];
   if(tier!==t.tier){
-   this.advance(t);t.tier=tier;t.streak=0;
+   if(skill!=='nature')this.advance(this.state[skill]);
+   t.tier=tier;t.streak=0;
   }
-  if(automatic!==this.auto)this.state.count.streak=this.state.pattern.streak=0;
+  if(automatic!==this.auto)this.state.count.streak=this.state.pattern.streak=this.state.nature.streak=0;
   this.state.auto=automatic;this.save();
  }
  private advance(t:Track){t.sequence++;t.hint=false;t.missed=[];}
@@ -157,13 +191,19 @@ export class Discovery {
   const assisted=t.hint||t.missed.length>0,previous=t.tier,old=charmFor(this.stars);
   t.solved++;
   if(!assisted)t.independent++;
+  this.adapt(t,assisted);
+  this.advance(t);this.save();
+  return this.reward(old,assisted,previous,t.tier);
+ }
+ private adapt(t:Pick<Track,'tier'|'streak'>,assisted:boolean){
   if(this.auto){
    t.streak=assisted?Math.min(0,t.streak)-1:Math.max(0,t.streak)+1;
    if(t.streak===3){t.tier=Math.min(2,t.tier+1) as Tier;t.streak=0;}
    if(t.streak===-2){t.tier=Math.max(0,t.tier-1) as Tier;t.streak=0;}
   }
-  this.advance(t);this.save();
+ }
+ private reward(old:number,assisted:boolean,previous:Tier,next:Tier){
   const unlocked=charmFor(this.stars);
-  return {assisted,stars:this.stars,unlocked:unlocked>old?unlocked:0,previous,next:t.tier};
+  return {assisted,stars:this.stars,unlocked:unlocked>old?unlocked:0,previous,next};
  }
 }

@@ -54,6 +54,7 @@ export class Butterflies{
   this.guiding=-1;this.opened=i;this.at=g.elapsed;
   const fresh=!(this.found&(1<<i));
   this.found|=1<<i;
+  g.nature.notice(g,'Motýlí návštěva');
   g.wolfMood='happy';g.wolfMoodTime=2.4;
   g.react('joy',1.45);
   g.burst(garden.bud,g.desert?'#ffcd5b':'#9bfff2',18);

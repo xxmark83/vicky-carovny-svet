@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import {Discovery,charmFor,discoveryKey,makePuzzle,skillFor,type Skill} from './discovery.ts';
 import {makeGameStorage} from './gameStorage.ts';
 import {storySaveKey} from './levelConfig.ts';
+import {Game} from './game.ts';
+import {FRIEND_CAST,Friends} from './friends.ts';
+import {FOREST_GARDENS} from './forestPlaces.ts';
+import {CAVE} from './adventure.ts';
+import {gardens} from './butterflies.ts';
+import {natureTrail,siteId,topics,type Site} from './nature.ts';
+import {natureCard} from './natureCards.ts';
 
 function fixture(){
  const data=new Map<string,string>();
@@ -152,4 +159,121 @@ test('A complete reward run writes only the discovery slots, preserving builds a
  for(let i=0;i<12;i++)solve(d,i%2?'count':'pattern');
  assert.deepEqual([...data.keys()].sort(),[...keys,discoveryKey,discoveryKey+'-backup'].sort());
  for(const key of keys)assert.equal(data.get(key),'keep-'+key);
+});
+
+function outside(world:'forest'|'desert'='forest'){
+ const g=new Game(undefined,world);g.mode='playing';g.friends=new Friends();
+ g.enemies.forEach(e=>e.hp=0);g.crowd=[];
+ return g;
+}
+test('Both trails and the ten friends cover all 51 Czech questions without duplicate topics',()=>{
+ const ids=new Set(FRIEND_CAST.map((_,i)=>i));
+ for(const w of ['forest','desert'] as const)for(const tag of natureTrail(w))ids.add(siteId(tag));
+ assert.equal(ids.size,17);assert.equal(ids.size,topics.length);
+ const questions=new Set<string>();
+ for(const id of ids){
+  const right=new Set<number>();
+  for(const tier of [0,1,2] as const){
+   const q=natureCard(id,tier);right.add(q.right);questions.add(q.question);
+   assert.match(q.question,/\?$/);assert.ok(q.fact.length>20);
+   assert.equal(new Set(q.options.map(o=>o.label)).size,3);
+   assert.ok(q.options[q.right]);assert.ok(q.options.every(o=>o.label&&o.icon));
+  }
+  assert.equal(right.size,3);
+ }
+ assert.equal(questions.size,51);
+ assert.throws(()=>natureCard(17,0));
+});
+test('Old discovery progress upgrades in place and leaves an unfinished math puzzle intact',()=>{
+ const {d,store,data}=fixture();solve(d);solve(d);const q=d.puzzle('count');d.hint(q);
+ const legacy=JSON.parse(data.get(discoveryKey)!);delete legacy.nature;
+ data.set(discoveryKey,JSON.stringify(legacy));
+ const migrated=new Discovery(store);
+ assert.equal(migrated.stars,2);assert.equal(migrated.nature.offers,true);
+ assert.equal(migrated.finishNature(10,0)?.unlocked,1);
+ migrated.setOffers(false);
+ const restored=new Discovery(store);assert.equal(restored.stars,3);assert.equal(restored.nature.offers,false);
+ assert.deepEqual(restored.puzzle('count'),q);assert.equal(restored.track('count').hint,true);
+ assert.ok(restored.studied(10));assert.equal(restored.finishNature(10,0),null);
+ assert.equal(restored.stars,3);assert.equal(restored.nature.streak,1);
+});
+test('Nature adapts independently, keeps hints, handles replays, and awards one star per card',()=>{
+ const {d,store}=fixture();
+ d.finishNature(1,0);d.finishNature(2,0);
+ assert.equal(d.finishNature(3,0)?.next,1);
+ d.natureHint(1,1);d.natureHint(1,1);
+ const r=new Discovery(store);assert.deepEqual(r.nature.hints,[4]);
+ assert.equal(r.finishNature(1,1)?.assisted,true);
+ r.natureHint(2,1);assert.equal(r.finishNature(2,1)?.next,0);
+ assert.deepEqual(r.nature.helped,[4,7]);assert.deepEqual(r.nature.hints,[]);
+ assert.equal(r.track('pattern').streak,0);assert.equal(r.track('count').tier,0);
+ assert.equal(r.finishNature(7,1),null);assert.equal(r.finishNature(-1,0),null);
+ assert.equal(r.finishNature(1.9,0),null);assert.equal(r.finishNature(18,0),null);
+ assert.equal(r.stars,5);
+ for(const tier of [0,1,2] as const){
+  r.configure('nature',tier,false);
+  for(let id=0;id<topics.length;id++){
+   r.finishNature(id,tier);assert.equal(r.finishNature(id,tier),null);
+   assert.equal(r.nature.tier,tier);
+  }
+ }
+ assert.equal(new Discovery(store).stars,51);
+});
+test('An impossible saved discovery id or duplicate reward restores the backup',()=>{
+ const {d,data,store}=fixture();d.finishNature(0,0);d.finishNature(1,0);
+ const state=JSON.parse(data.get(discoveryKey)!);
+ for(const ids of [[0,0],[51],[-1],[8.2],['0']]){
+  state.nature.done=ids;data.set(discoveryKey,JSON.stringify(state));
+  assert.equal(new Discovery(store).stars,1);
+ }
+});
+test('Interactive offers respect subtitles, fights, building, flight, dismissal and actual game time',()=>{
+ const g=outside();g.interact();const topic=siteId('Vlčí stopa');
+ assert.equal(g.nature.visible(g),-1);
+ g.elapsed=g.messageUntil;assert.equal(g.nature.visible(g),-1);
+ g.elapsed+=.4;assert.equal(g.nature.visible(g),topic);
+ for(const mode of ['paused','craft','building','intro','won','lost'] as const){
+  g.mode=mode;assert.equal(g.nature.visible(g),-1);
+ }
+ g.mode='playing';
+ for(const flag of ['flying','landing','swordHeld'] as const){
+  g[flag]=true;assert.equal(g.nature.visible(g),-1);g[flag]=false;
+ }
+ const e=g.enemies[0];Object.assign(e,g.player,{hp:1});assert.equal(g.nature.visible(g),-1);
+ e.hp=0;g.nature.present(g,topic);g.elapsed+=7;assert.equal(g.nature.visible(g),topic);
+ g.elapsed+=2;assert.equal(g.nature.visible(g),-1);
+ g.elapsed+=30;g.nature.notice(g,topic);g.elapsed+=7;assert.equal(g.nature.visible(g),-1);
+ g.nature.notice(g,'Žíznivé kořeny');g.elapsed++;assert.equal(g.nature.visible(g),siteId('Žíznivé kořeny'));
+ g.nature.dismiss();assert.equal(g.nature.visible(g),-1);
+});
+test('Real interactions in each world yield the expected offer without gating adventure or touching saves',()=>{
+ for(const level of ['forest','desert'] as const){
+  const actions:[Site,(g:Game)=>void][]=[
+   ['Vlčí stopa',g=>g.interact()],
+   ['Motýlí návštěva',g=>{Object.assign(g.player,gardens(g)[0].bud);g.interact();assert.equal(g.butterflies.count,1);}],
+   [level==='forest'?'Výlet do hor':'Život v oáze',g=>{Object.assign(g.player,g.layout.shrines[0]);g.interact();assert.equal(g.shrines.size,1);}],
+   [level==='forest'?'Výlet do hor':'Písečné kopce',g=>{Object.assign(g.player,g.layout.gems[0]);g.update(.02,{x:0,z:0,magic:false,interact:false,jump:false,attack:false});assert.equal(g.gems.size,1);}]
+  ];
+  if(level==='forest')actions.push(
+   ['Žíznivé kořeny',g=>{Object.assign(g.player,FOREST_GARDENS[0]);g.interact();assert.ok(g.gardenBloom);}],
+   ['Cesta kapky',g=>{Object.assign(g.player,CAVE.entry);g.interact();assert.equal(g.inCave,true);}]
+  );
+  for(const [tag,act] of actions){
+   const g=outside(level);act(g);g.elapsed=10;
+   assert.equal(g.nature.visible(g),siteId(tag),tag);assert.equal(g.mode,'playing');
+   const save=g.save();g.nature.dismiss();assert.deepEqual(g.save(),save);
+   assert.ok(!('nature' in save));
+  }
+ }
+});
+test('Friends trigger their own album id after the gift, and disabled or studied topics stay quiet',()=>{
+ for(const level of ['forest','desert'] as const){
+  const g=outside(level);
+  assert.ok(g.befriend(1));assert.equal(g.nature.visible(g),-1);
+  g.elapsed=9;assert.equal(g.nature.visible(g),level==='forest'?1:8);
+  assert.equal(g.friends.size,1);g.nature.dismiss();assert.equal(g.befriend(1),false);
+  g.nature.available=false;g.interact();g.elapsed+=8;assert.equal(g.nature.visible(g),-1);
+  g.nature.available=true;g.nature.learned=()=>true;g.interact();g.elapsed+=8;
+  assert.equal(g.nature.visible(g),-1);
+ }
 });

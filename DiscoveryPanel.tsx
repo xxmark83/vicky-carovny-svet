@@ -1,10 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
+import {Leaf} from 'lucide-react';
+import {NaturePanel} from './NaturePanel';
 import {ArrowRight,Check,ChevronLeft,FastForward,Lightbulb,Moon,PawPrint,Settings2,Star,Sun,X} from 'lucide-react';
 import {charms,charmFor,levels,skillFor,type Discovery,type Puzzle,type Tier,type Outcome} from './discovery';
 import type {LevelId} from './levelConfig';
 import './discovery.css';
 
-type Props={journal:Discovery;world:LevelId;leave:()=>void;update:()=>void;note:(pitch:number)=>void};
+type Props={nature?:number;journal:Discovery;world:LevelId;leave:()=>void;update:()=>void;note:(pitch:number)=>void};
 const emblems=[Moon,Sun,PawPrint];
 const labels=['měsíc','slunce','tlapka'];
 
@@ -60,7 +62,12 @@ function Sky({q,hint,solved}:{q:Puzzle;hint:boolean;solved:boolean}){
  </div>;
 }
 
-export default function DiscoveryPanel({journal,world,leave,update,note}:Props){
+export default function DiscoveryPanel(props:Props){
+ const [trail,open]=useState(false);
+ if(trail||props.nature!==undefined)return <NaturePanel {...props} start={props.nature} back={()=>open(false)}/>;
+ return <PuzzlePanel {...props} explore={()=>open(true)}/>;
+}
+function PuzzlePanel({journal,world,leave,update,note,explore}:Props&{explore:()=>void}){
  const skill=skillFor(world),forest=skill==='count';
  const modal=useRef<HTMLDialogElement>(null),head=useRef<HTMLHeadingElement>(null);
  const [settings,showSettings]=useState(false);
@@ -108,7 +115,8 @@ export default function DiscoveryPanel({journal,world,leave,update,note}:Props){
    <header>
     <button aria-label={settings?'Zpět k úloze':'Obtížnost a odměny'} onClick={()=>showSettings(!settings)}>{settings?<ChevronLeft/>:<Settings2/>}</button>
     <strong><Star fill="currentColor"/>{journal.stars}<span className="dis-tally"> {journal.stars===1?'hvězda':journal.stars>=2&&journal.stars<=4?'hvězdy':'hvězd'}</span></strong>
-    <button aria-label="Zavřít poznávání" onClick={close}><X/></button>
+    {!settings&&<button className="nature-open" onClick={explore}><Leaf/>Příroda</button>}
+    <button aria-label="Zavřít poznávání"  onClick={close}><X/></button>
    </header>
    <div className="dis-heading"><small>{forest?'Kouzelný les · Počítání':'Zlatá poušť · Vzory'}</small>
     <h2 tabIndex={-1} ref={head}>{title}</h2></div>
@@ -116,8 +124,8 @@ export default function DiscoveryPanel({journal,world,leave,update,note}:Props){
     <strong>Obtížnost pro {forest?'počítání':'vzory'}</strong>
     <div className="dis-tiers">{levels.map((text,i)=><button key={text} aria-pressed={i===track.tier} onClick={()=>setTier(i as Tier)}>{text}</button>)}</div>
     <button className="dis-auto" aria-pressed={journal.auto} onClick={()=>{journal.configure(skill,track.tier,!journal.auto);refresh();}}>
-     <span>Přizpůsobovat obtížnost</span><b>{journal.auto?'Ano':'Ne'}</b></button>
-    <p>{journal.auto?'Třikrát za sebou bez pomoci? Zkusíš vyšší stupeň. Dvakrát s pomocí? Vrátíš se o stupeň níž.':'U obou her si teď obtížnost volíš ručně.'}</p>
+     <span>Přizpůsobovat všechny úlohy</span><b>{journal.auto?'Ano':'Ne'}</b></button>
+    <p>{journal.auto?'Třikrát za sebou bez pomoci? Zkusíš vyšší stupeň. Dvakrát s pomocí? Vrátíš se o stupeň níž.':'Obtížnost všech úloh si teď volíš ručně.'}</p>
     <strong>Přívěsky pro vlka</strong>
     <div className="dis-charms">{charms.map((c,i)=><div key={c.name} className={i<earned?'earned':''}><Emblem index={i}/>{c.name}<span>{i<earned?<Check/>:<>{c.stars}<Star fill="currentColor"/></>}</span></div>)}</div>
     {earned>0&&<button className="dis-auto" aria-pressed={journal.wear} onClick={()=>{journal.setWear(!journal.wear);refresh();}}>Vlk nosí přívěsek<b>{journal.wear?'Ano':'Ne'}</b></button>}
