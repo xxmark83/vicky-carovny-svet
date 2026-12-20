@@ -21,16 +21,19 @@ export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
  matte.side=T.DoubleSide;
  const flowers=useHeroFadeMaterial(game);
  const motion=useMemo(()=>{
-  const t=uniform(0),wind=uniform(0),dusk=uniform(0);
+  const t=uniform(0),wind=uniform(0),dusk=uniform(0),step=uniform(new T.Vector3());
   const a=attribute('sway','float'),ink=attribute('color','vec3');
   const gust=sin(positionLocal.z.mul(.37).add(positionLocal.x.mul(.12)).add(t.mul(1.7)));
   const sway=gust.mul(a).mul(wind);
   flowers.side=T.DoubleSide;flowers.vertexColors=true;
-  flowers.positionNode=positionLocal.add(vec3(sway.mul(.216),sway.mul(sway).mul(.023),sway.mul(.073)));
+  const away=positionLocal.sub(step);
+  const brush=away.dot(away).mul(.52).oneMinus().max(0).mul(a);
+  flowers.positionNode=positionLocal.add(vec3(sway.mul(.216),sway.mul(sway).mul(.023),sway.mul(.073)))
+   .add(vec3(away.x,-.14,away.z).mul(brush));
   const bell=smoothstep(.71,.95,ink.r).mul(a);
   flowers.colorNode=vec3(1,.99,.96).add(vec3(.44,.35,.13).mul(gust.add(1)).mul(a));
   flowers.emissiveNode=ink.mul(bell).mul(dusk);
-  return {t,wind,dusk};
+  return {t,wind,dusk,step};
  },[flowers]);
  // The glowing panes must disappear along with the lamp housing when
  // the camera crosses a lamp. Share the existing player and fade uniforms.
@@ -57,6 +60,8 @@ export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
   const night=1-weatherForWorld(game).daylight;
   const t=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;
   const w=lightWeather(game);
+  if(calm||game.flying||game.mode!=='playing')motion.step.value.y=-100;
+  else motion.step.value.set(game.player.x,game.standing(game.player)+game.player.y+.32,game.player.z);
   motion.t.value=calm?0:t;motion.wind.value=calm?0:breezeAt(t)+w.rain*.43;
   motion.dusk.value=.23+night*1.52;
   glass.color.setRGB(1.38+night*.6,1.14+night*.33,.94+night*.12);

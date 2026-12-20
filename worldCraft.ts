@@ -207,7 +207,7 @@ export class WorldCraft {
   return g.build.unlocked(kind);}
  begin(g:Game){
   if(g.mode==='playing')g.studio.stop(g);
-  if(g.mode!=='playing'||g.flying||g.landing||g.player.y>0||g.inDialog||g.song.shot||g.lantern.shot||
+  if(g.mode!=='playing'||g.living.busy||g.flying||g.landing||g.player.y>0||g.inDialog||g.song.shot||g.lantern.shot||
     g.fair.visit||g.dragon.shot||g.chimes.shot||g.lilies.shot||g.trail.shot||g.auriLanding)return false;
   if(!g.desert&&!g.inCave&&inBuildLot(g.player))return g.enterBuild();
   g.cancelSword();g.attackTime=0;g.velocity={x:0,z:0};g.walking=false;g.heroSpeed=0;
@@ -220,6 +220,18 @@ export class WorldCraft {
  finish(g:Game){
   if(g.mode!=='craft')return;
   this.music.stop();this.focus=null;this.resetTool();this.cut=0;g.mode='playing';g.wolfPath=[];g.wolfPlanAt=0;
+ }
+ // Reserved five-cell workbench at the flooded bank. It uses the same
+ // geometry, saved cells, paint and undo history as ordinary construction.
+ bridgeBlock(g:Game,c:BuildCell){
+  const f=this.fields.forest;
+  if(!g.living.busy||g.desert||g.inCave||g.mode!=='playing'||c.x!==-6||c.z> -12||c.z< -16||
+   c.y!==0||c.kind!==1||!valid('forest',c))return 'Zkus to znovu u břehu.';
+  if(f.column(c)||f.pit(c))return 'V dílně uvolni označené místo nebo zasyp jámu.';
+  if(f.cells.length>=limit)return 'Košík je plný. Uvolni pár kostek v dílně.';
+  f.remember();f.replace([...f.cells,c]);this.record(g);
+  g.soundQueue.emit('construct',noteCode(c.finish!));
+  return '';
  }
  nearCrystal(g:Game){return !this.field(g).mined&&!outside(g,crystalPoint(areaOf(g)));}
  private record(g:Game){

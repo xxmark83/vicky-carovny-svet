@@ -48,7 +48,7 @@ export function ToyRows({cells,game,meadow=false,move,down,up}:{cells:BuildCell[
    if((p.shape==='swing'||p.shape==='rock')&&dt&&angles[i]===0&&game.studio.ride?.site.original!==c)continue;
    if(p.shape==='swing'||p.shape==='rock')angles[i]=Number(game.studio.ride?.site.original===c);
    if(door){
-    const target=play&&!game.flying&&Math.hypot(game.player.x-x,game.player.z-z)<1.9?1.51:0;
+    const target=(play&&!game.flying&&Math.hypot(game.player.x-x,game.player.z-z)<1.9||meadow&&game.living.doorVisitor(x,z))?1.51:0;
     const a=angles[i],b=dt?MathUtils.damp(a,target,12,dt):target;angles[i]=b;
     if(dt&&Math.abs(a-b)<.00001)continue;
     yaw+=b;dx=.48*(Math.cos(yaw)-Math.cos(base));dz=.48*(Math.sin(base)-Math.sin(yaw));

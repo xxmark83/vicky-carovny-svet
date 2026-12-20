@@ -16,6 +16,7 @@ export class Sounds {
  private waterUpdate=0;
  private nextDrop=0;
  private finaleAt=-1;
+ private rescueBeat=-1;
  private phrase=-1;
  private pingAt=0;
  private lastBell=0;
@@ -112,6 +113,21 @@ export class Sounds {
   }
   this.wasActive=false;return;
  }
+ if(g.living.crossing&&active&&this.music&&g.mode==='playing'){
+  const beat=Math.floor(g.living.age/.32);
+  if(this.rescueBeat!==beat){
+   this.rescueBeat=beat;
+   const note=[64,67,71,76,74,71,67,69,72,76,79,81,79,76,74,71,72,84][beat];
+   if(note){
+    const freq=440*2**((note-69)/12);
+    this.tone(freq,0,.62,.082,'sine',undefined,true);
+    this.tone(freq*2,.03,.32,.022,'sine',undefined,true);
+    if(beat%4===0)this.tone(freq/4,0,1.02,.08,'triangle',undefined,true);
+   }
+  }
+  this.wasActive=false;return;
+ }
+ this.rescueBeat=-1;
  if(!active||g.inDialog||g.mode==='lost'||!this.music){this.nextNote=now;this.wasActive=false;}else{if(!this.wasActive||this.nextNote<now-.3){this.nextNote=now+.025;}this.wasActive=true;
  const action=g.mode==='playing'&&(g.flying||g.enemies.some(e=>e.hp>0&&Math.hypot(e.x-g.player.x,e.z-g.player.z)<12)||g.crowdAttacks.length>0);
  while(this.nextNote<now+.22){const delay=this.nextNote-now,s=scoreStep(this.note++,action);for(const n of s.notes){const f=440*2**((n.midi+(g.desert?2:0)-69)/12);this.tone(f,delay,n.length,n.gain,n.voice==='bass'||n.voice==='flute'?'triangle':'sine',undefined,true);if(n.voice==='bell')this.tone(f*2,delay,n.length*.4,n.gain*.18,'sine',undefined,true);}if(s.kick)this.tone(110,delay,.15,.095,'sine',48,true);if(s.snare)this.percussion(delay,false);if(s.hat)this.percussion(delay,true);if(s.accent)this.percussion(delay,false,true);if(g.magic.wind>.1&&g.mode==='playing')this.tone(g.desert?98:87,delay,.21,.067,'triangle',49,true);

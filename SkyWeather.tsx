@@ -40,7 +40,8 @@ function Rainbow({game}:{game:Game}){
  useEffect(()=>()=>{geometry.dispose();material.dispose();},[geometry,material]);
  useFrame((_,dt)=>{const m=mesh.current;if(!m)return;strength.current=THREE.MathUtils.damp(strength.current,atmosphereForWorld(game).rainbow,1.2,Math.min(dt,.1));m.visible=strength.current>.02;if(!m.visible)return;
   // It stands in front of the far hills, over the path ahead; near trees still cover it. After the victory a small one arches over the treasure.
-  if(game.mode==='won'){const c=game.layout.chest;m.position.set(c.x,game.floor(c)-.3,c.z-2.6);m.scale.setScalar(6.4);}
+  if(game.living.bow>0&&game.mode==='playing'&&!game.flying){m.position.set(-6,.28,-19.8);m.scale.setScalar(4.5);}
+  else if(game.mode==='won'){const c=game.layout.chest;m.position.set(c.x,game.floor(c)-.3,c.z-2.6);m.scale.setScalar(6.4);}
   else{const p=game.player,size=64*(window.innerWidth/window.innerHeight<.9?.62:1);m.position.set(p.x+24,game.floor(p)-size*.15,Math.max(p.z-140,game.bounds.minZ-30));m.scale.setScalar(size);}
   material.opacity=strength.current*.78;});
  return <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} visible={false} renderOrder={-1}/>;

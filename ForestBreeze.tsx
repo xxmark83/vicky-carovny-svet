@@ -42,7 +42,9 @@ export function ForestBreeze({game,low,calm}:{game:Game;low:boolean;calm:boolean
     const z=wrap(f.z+Math.cos(t*.8+f.roll)*1.3,game.player.z);
     const h=game.standing({x,z})+(1-p)*9;
     if(Math.hypot(camera.position.x-x,camera.position.z-z)<2.5)continue;
-    o.position.set(x,h,z);
+    const dx=x-game.player.x,dz=z-game.player.z;
+    const wake=Math.max(0,1-(dx*dx+dz*dz)*.32)*Math.max(0,1-(1-p)*4)*Math.min(1,game.heroSpeed*.35);
+    o.position.set(x+dx*wake,h+wake*.58,z+dz*wake);
     o.rotation.set(f.roll+t*f.speed,Math.sin(t*1.6+i),i+t*1.24);
     const s=Math.min(1,8*p,14*(1-p));
     o.scale.set(.108*s,.013*s,.048*s);

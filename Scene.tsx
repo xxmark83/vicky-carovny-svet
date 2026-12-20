@@ -1,4 +1,5 @@
 import {DreamVillage,HealingTreats} from './DreamVillage';
+import {LivingStage,DragonSeat} from './LivingStage';
 import {KingdomScenery} from './KingdomScenery';
 import {FOREST_COTTAGES as villageHomes} from './forestPlaces';
 import {KingdomFriends} from './KingdomFriends';
@@ -180,8 +181,12 @@ function Simulation({game,input}:{game:Game;input:React.RefObject<Input>}){
    return;
   }
   if(game.mode!=='playing'){stepGame(game,dt,input.current);return;}
+  if(game.living.busy){
+   if(edge&1){game.interact();return;}
+   if(edge&2){game.living.leave(game);return;}
+  }
   if(state.flight)game.toggleFlight();
-  else if(state.song)game.song.toggle(game);
+  else if(state.song&&!game.living.busy)game.song.toggle(game);
   stepGame(game,dt,state.merged);
   input.current.attackTap=input.current.attackCancel=input.current.magicTap=input.current.jumpTap=input.current.interact=false;
  },-4);
@@ -192,6 +197,7 @@ const forestSky=new THREE.Color('#aedaff'),moonSky=new THREE.Color('#818dfb');
 const moonKey=new THREE.Color('#90baff'),moonBounce=new THREE.Color('#685d95');
 function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:boolean;low:boolean}){
  const alignShadow=useMemo(shadowRig,[]);
+ const lastAltitude=useRef<number|null>(null);
  const lastShadow=useRef({revision:-1,cut:-1,yaw:NaN,focus:null as unknown,light:null as THREE.DirectionalLight|null});
  const {camera,scene,gl}=useThree();const previous=useRef({game,mode:game.mode,cave:game.inCave});const sun=useRef<THREE.DirectionalLight>(null),ambient=useRef<THREE.AmbientLight>(null),hemi=useRef<THREE.HemisphereLight>(null),sky=useMemo(()=>new THREE.Color(),[]);const look=useMemo(()=>new THREE.Vector3(-1,1.8,7),[]),desiredLook=useMemo(()=>new THREE.Vector3(),[]),pos=useMemo(()=>new THREE.Vector3(),[]);
  useEffect(()=>{scene.fog=new THREE.Fog('#bad5d1',38,115);return ()=>{scene.fog=null;};},[scene]);
@@ -211,7 +217,7 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  // Lift the view above intervening slopes, retaining the player's chosen yaw.
  for(let i=1;i<=8;i++){const t=i/8,g=game.standing({x:game.player.x+(pos.x-game.player.x)*t,z:game.player.z+(pos.z-game.player.z)*t});pos.y=Math.max(pos.y,h+.25+(g+.3-h-.25)/t);}}
  const focus=portrait&&!air?-.22:0;
- desiredLook.set(game.player.x-Math.sin(a)*(air?3:3.3)+Math.cos(a)*focus,h+(air?(portrait?3.45:3.85):portrait?1.3:1.12),game.player.z-Math.cos(a)*(air?3:3.3)-Math.sin(a)*focus);}
+ desiredLook.set(game.player.x-Math.sin(a)*(air?3:3.3)+Math.cos(a)*focus,h+(air?(portrait?1.56:2.25):portrait?1.3:1.12),game.player.z-Math.cos(a)*(air?3:3.3)-Math.sin(a)*focus);}
  if(!['menu','intro','won'].includes(game.mode)&&!game.inCave){pos.x=THREE.MathUtils.clamp(pos.x,game.bounds.minX+4,game.bounds.maxX-4);pos.z=THREE.MathUtils.clamp(pos.z,game.bounds.minZ+4,game.bounds.maxZ-4);}
  // Open the skyline only when the player is already looking towards
  // the landmark. Leave camera yaw, crafting, landings and story shots alone.
@@ -259,7 +265,7 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   desiredLook.y+=(y+1.13-desiredLook.y)*w;
   desiredLook.z+=(at.z-desiredLook.z)*w;
  }
- const shot=!calm&&game.mode==='playing'?dragonCamera(game,portrait)??foxCamera(game,portrait)??gardenCamera(game,portrait)??reunionCamera(game,portrait)??visitCamera(game,portrait)??songCamera(game,portrait):null;
+ const shot=game.mode==='playing'&&game.living.camera(game,portrait)||(!calm&&game.mode==='playing'?dragonCamera(game,portrait)??foxCamera(game,portrait)??gardenCamera(game,portrait)??reunionCamera(game,portrait)??visitCamera(game,portrait)??songCamera(game,portrait):null);
  if(shot){
   const w=shot.mix;
   // Ease in the establishing view. Cut to the reaction without passing through an actor.
@@ -300,6 +306,15 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
  if(camera instanceof THREE.PerspectiveCamera){camera.fov=THREE.MathUtils.damp(camera.fov,game.mode==='intro'?58:game.flying?64:portrait?59+vista*4:52+scenic*10+vista*9+Math.min(2,game.heroSpeed*.55),3,dt);camera.far=1050;camera.updateProjectionMatrix();}
  if(scene.fog instanceof THREE.Fog){scene.fog.near=THREE.MathUtils.damp(scene.fog.near,game.mode==='craft'?20:game.inCave?8:game.desert?30-sandForWorld(game)*(game.flying||game.landing?8:25):game.mode==='intro'||game.flying?155:16,2,dt);scene.fog.far=THREE.MathUtils.damp(scene.fog.far,game.mode==='craft'?80:game.inCave?24:game.desert?305-sandForWorld(game)*(game.flying||game.landing?60:200):game.mode==='intro'||game.flying?700:245,2,dt);}
 
+ // The ride climbs at 48 m/s. Smooth the view relative to the saddle,
+ // so normal camera damping cannot leave the rider above the screen.
+ if(game.mode==='playing'&&(game.flying||game.landing)){
+  if(lastAltitude.current!==null){
+   const rise=game.flightY-lastAltitude.current;
+   camera.position.y+=rise;look.y+=rise;
+  }
+  lastAltitude.current=game.flightY;
+ }else lastAltitude.current=null;
  if(previous.current.game!==game||previous.current.cave!==game.inCave||(previous.current.mode!==game.mode&&(game.mode==='intro'||game.mode==='playing'||game.mode==='menu'||game.mode==='craft'||game.mode==='building'))){camera.position.copy(pos);look.copy(desiredLook);}previous.current={game,mode:game.mode,cave:game.inCave};const ease=1-Math.exp(-Math.min(dt,.1)*4);camera.position.lerp(pos,ease);look.lerp(desiredLook,ease);camera.lookAt(look);if(!calm&&game.hurtFlash>0&&game.mode==='playing'){camera.position.x+=Math.sin(game.elapsed*80)*game.hurtFlash*.12;}if(game.shake>0&&game.mode==='playing'&&!calm){const k=game.shake*game.shake*.22;camera.position.x+=Math.sin(game.elapsed*71)*k;camera.position.y+=Math.cos(game.elapsed*93)*k*.7;}
  // Publish the final view once for terrain, foliage and mirror selection.
  camera.updateMatrixWorld();
@@ -369,7 +384,7 @@ const WeatherView=memo(SkyWeather);
 
 function GameScene({game,input,profile,reduced,driver}:{driver?:React.ReactElement;game:Game;input:React.RefObject<Input>;profile:Profile;reduced:boolean}){
  const low=!profiles[profile].detail,mask=useTerrainHoles(game);
- return <SoilContext.Provider value={mask}><Excavations game={game} low={low}/><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/>{driver??<Simulation game={game} input={input}/>}<MagicWorld game={game} calm={reduced}/><WishLights game={game} low={low}/><FieldView game={game} calm={reduced}/>{game.mode!=='menu'&&<DreamVillage game={game} calm={reduced} low={low}/>}<CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><Beacons game={game} points={[[-8,11,-279],[8,11,-279],[0,14,-279]]}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><WeatherView game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><LandscapeView low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><VillageView game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game} calm={reduced}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><WeatherView game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><ArchView game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<KingdomScenery game={game} low={low} calm={reduced}/><KingdomFriends game={game} low={low} calm={reduced}/><SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/><SkyVoyage game={game} low={low} calm={reduced}/><JewelTrail game={game}/>{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}<HealingTreats game={game} calm={reduced}/><Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><Vicky game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><BellKeeper game={game} calm={reduced}/></MirrorSource>{!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&<><DragonGarden game={game} low={low} calm={reduced}/><ButterflyGardens game={game} low={low} calm={reduced}/></>}<Effects game={game}/><TrailCompass game={game} low={low} calm={reduced}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></SoilContext.Provider>;}
+ return <SoilContext.Provider value={mask}><Excavations game={game} low={low}/><color attach="background" args={[game.inCave?'#253844':'#acd8ed']}/>{driver??<Simulation game={game} input={input}/>}<LivingStage game={game} low={low}/><MagicWorld game={game} calm={reduced}/><WishLights game={game} low={low}/><FieldView game={game} calm={reduced}/>{game.mode!=='menu'&&<DreamVillage game={game} calm={reduced} low={low}/>}<CameraRig game={game} low={low} shadowSize={profiles[profile].shadow} calm={reduced}/>{game.inCave?<Cave game={game}/>:<>{game.desert?<><DesertWorld game={game} low={low}/><Beacons game={game} points={[[-8,11,-279],[8,11,-279],[0,14,-279]]}/><DesertGuide game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><LivingNature game={game} low={low}/><WeatherView game={game} low={low}/><DesertWeather game={game} low={low}/></>:<><LandscapeView low={low} game={game} calm={reduced}/><PondMirror game={game} profile={profile}/><MirrorSource><Willows game={game} low={low} calm={reduced}/><DuckFamily game={game} low={low} calm={reduced}/></MirrorSource><VillageView game={game} low={low}/><VillageWorkshops game={game} low={low} calm={reduced}/><FestivalVillage game={game} low={low} calm={reduced}/><RiverKoi game={game} low={low} calm={reduced}/><GladeSpirit game={game} low={low} calm={reduced}/><SongLights game={game} low={low} calm={reduced}/><ForestBreeze game={game} low={low} calm={reduced}/><LanternKeepers game={game} low={low} calm={reduced}/><CreativeMeadow game={game} calm={reduced}/><Scenery game={game}/><AdventurePolish game={game} low={low}/><MomentScenery game={game}/><PopulationView game={game} low={low}/><ForestDragon game={game}/><WeatherView game={game} low={low}/><Blooms game={game} low={low}/><LanternGlow game={game}/><Canopy game={game} low={low}/><SunShafts game={game} low={low} calm={reduced}/><CastleCrag game={game} low={low}/><NightGlow game={game}/><ArchView game={game} low={low}/><LivingNature game={game} low={low}/><MeadowFriends game={game}/></>}<KingdomScenery game={game} low={low} calm={reduced}/><KingdomFriends game={game} low={low} calm={reduced}/><SingingPools game={game} low={low} calm={reduced}/><SunGate game={game}/><FlightDetails game={game}/><SkyVoyage game={game} low={low} calm={reduced}/><JewelTrail game={game}/>{game.enemies.map((_,i)=><EnemyModel key={i} game={game} index={i}/>)}{game.layout.shrines.map((p,i)=>game.desert&&i===FIRST_OASIS?null:<Shrine key={i} p={p} active={game.shrines.has(i)} game={game}/>)}<HealingTreats game={game} calm={reduced}/><Treasure game={game}/>{game.mode==='won'&&<Finale game={game} calm={reduced}/>} <CombatVisuals game={game}/></>}{game.mode==='intro'&&<LevelIntro game={game}/>}<><MirrorSource><StoryFraming game={game} calm={reduced}><DragonSeat game={game}><Vicky game={game} low={low} hero={game.mode==='menu'}/></DragonSeat></StoryFraming><StoryFraming game={game} calm={reduced} wolf><Wolf game={game} low={low} hero={game.mode==='menu'}/></StoryFraming><BellKeeper game={game} calm={reduced}/></MirrorSource>{!game.inCave&&(game.mode==='playing'||game.mode==='paused')&&<><DragonGarden game={game} low={low} calm={reduced}/><ButterflyGardens game={game} low={low} calm={reduced}/></>}<Effects game={game}/><TrailCompass game={game} low={low} calm={reduced}/><SpellBloom game={game} low={low} reduced={reduced}/><MagicLight game={game} count={reduced?48:profiles[profile].motes} reduced={reduced}/><Footprints game={game} low={low} calm={reduced}/><Ambience game={game} low={low}/><Critters game={game} low={low}/><Rewards game={game} low={low}/></></SoilContext.Provider>;}
 function RendererHealth({onError}:{onError:()=>void}){const {gl}=useThree();useEffect(()=>{const lost=(e:Event)=>{e.preventDefault();onError();};gl.domElement.addEventListener('webglcontextlost',lost);return ()=>gl.domElement.removeEventListener('webglcontextlost',lost);},[gl,onError]);return null;}
 const PerformancePanel=lazy(()=>import('./PerformancePanel'));
 let webGPUDeviceFailed=false;

@@ -150,7 +150,12 @@ export function trackFrames(){
   seed=339;
   g.particles.length=0;
   if(name==='crowd')g.enemies.forEach((e,i)=>Object.assign(e,{x:(i%5-2)*2,z:z-4-3*Math.floor(i/5)}));
-  if(name==='flight')g.toggleFlight();
+  if(name==='flight'){g.toggleFlight();g.flightY=g.flightPlane;}
+  if(name==='rescue'){
+   g.interact();
+   for(let i=0;i<4;i++)g.living.place(g,i);
+   if(!g.living.busy||g.living.done(g)!==4)throw Error('Bridge scene was not staged');
+  }
   current={...request,index:0,frames:[],name};
   last=0;
  }

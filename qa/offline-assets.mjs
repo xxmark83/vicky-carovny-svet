@@ -15,7 +15,7 @@ assert.doesNotMatch(html,/speechSynthesis|SpeechSynthesisUtterance|api\.openai\.
 assert.equal(files.filter(f=>f.path.startsWith('/voices/')&&f.path.endsWith('.mp3')).length,609);
 assert.doesNotMatch(html,/<script[^>]+\bsrc=|<link[^>]+href="(?!data:)/i);
 for(const content of [String(await dist('index.html')),worker,html]){
- assert.ok(content.includes('BETA 9.1 · KOUZELNÁ DÍLNA'),'Missing offline release label');
+ assert.ok(content.includes('BETA 10.0 · ŽIVÝ SVĚT'),'Missing offline release label');
  assert.ok(!content.includes('Final Edition 2.0'),'Found previous offline release label');
 }
 const packed=JSON.parse(html.split('<script id="packed" type="application/json">')[1].split('</script>')[0]);

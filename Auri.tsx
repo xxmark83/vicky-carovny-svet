@@ -115,6 +115,24 @@ export function ForestDragon({game}:{game:Game}){
     dream.current.material.opacity=dreaming;
    }
   }else{rest.key='';rest.age=0;}
+  // Auri is the mount. Reuse his rig and wing masks in both worlds.
+  if(game.flying&&!intro&&!menu&&!won){
+   const ride=game.living;
+   dragon.position.set(player.x,game.flightY-.57+ride.lift,player.z);
+   dragon.rotation.set(0,ride.yaw,0);
+   dragon.scale.setScalar(.91);
+   torso.current!.rotation.set(.045,0,ride.bankAngle+(game.calm?0:ride.spin),'YXZ');
+   if(actor){
+    poseAuri(actor,t,Math.sin(t*5.2)*.49+.08,0);
+    heart.current!.emissiveIntensity=ride.rolling?2.3:.78;
+    return;
+   }
+   for(let i=0;i<2;i++){
+    wings.current[i]!.rotation.set(.08,(i?1:-1)*.08,(i?1:-1)*.49*Math.sin(t*5.2));
+    tails.current[i]!.rotation.y=Math.sin(t*2.7-i)*.21;
+   }
+   return;
+  }
   const exact=intro||menu||!!game.auriLanding;
   if(intro||(exact&&!direct.current))dragon.position.copy(target);
   else dragon.position.lerp(target,1-Math.exp(-dt*(exact?18:2.9)));
@@ -123,7 +141,8 @@ export function ForestDragon({game}:{game:Game}){
   dragon.rotation.y+=turn*(1-Math.exp(-dt*(exact?10:4.5)));
   dragon.scale.setScalar(T.MathUtils.damp(dragon.scale.x,scale,8,dt));
   torso.current!.rotation.x=T.MathUtils.damp(torso.current!.rotation.x,pitch,8,dt);
-  torso.current!.rotation.z=T.MathUtils.damp(torso.current!.rotation.z,bank,8,dt);
+  const tilt=torso.current!.rotation.z;
+  torso.current!.rotation.z=tilt+Math.atan2(Math.sin(bank-tilt),Math.cos(bank-tilt))*(1-Math.exp(-8*dt));
   if(actor){
    poseAuri(actor,site?rest.age:t,flap,planted);
    if(actor.face)actor.face.close.value=Math.max(dreaming,1-blink(t,5.3,.73));

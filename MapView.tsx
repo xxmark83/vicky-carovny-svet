@@ -1,3 +1,4 @@
+import {bank} from './livingWorld';
 import {brook,springs} from './lilies';
 import {nest,shore} from './featherTrail';
 import {stalls} from './lanternFair';
@@ -45,4 +46,13 @@ export function MiniMap({game,large=false}:{game:Game;large?:boolean}){const {ge
   <path d="M1 -10L6 -13L11 -10V-5L6 -2L1 -5Z" fill="#ffda60" stroke="#153634" strokeWidth="1.3"/>
   <path d="M1 -10L6 -7L11 -10M6 -7V-2" stroke="#8c5122" fill="none"/>
  </g>)}
+ {large&&!game.desert&&!game.living.rescued&&<g transform={`translate(${x(bank.x)} ${z(bank.z)})`}>
+  <title>Zajíčci na ostrůvku</title>
+  <path d="M0 0L-14 -14" stroke="#413857" strokeWidth="1.5"/>
+  <g transform="translate(-16 -15)">
+   <circle r="9" fill="#16415b" stroke="#ffda71" strokeWidth="2"/>
+   <path fill="#fff3cd" d="M-4 -1Q-7 -8 -4 -7Q-2 -7 -1 -2H1Q2 -7 4 -7Q7 -8 4 -1A5 4 0 1 1 -4 -1Z"/>
+   <circle cx="-2" cy="1" r=".8"/><circle cx="2" cy="1" r=".8"/>
+  </g>
+ </g>}
  <path d={`M${px},${pz}l-14 -26h28z`} fill="#fff4b4" opacity=".28" transform={`rotate(${-angle} ${px} ${pz})`}/><path d={`M${px},${pz-6}l-4 10 4 -2 4 2z`} fill="#fffde5" stroke="#255b4b" transform={`rotate(${game.player.yaw*180/Math.PI+180} ${px} ${pz})`}/><circle cx={x(game.player.x)} cy={z(game.player.z)} r={large?2:1.5} fill="#f9f5d7" stroke="#255b4b" strokeWidth="2"/>{large&&<><text x="100" y="355" textAnchor="middle">VSTUP DO SVĚTA</text><text x="100" y="12" textAnchor="middle">ZLATÝ POKLAD</text></>}</g></svg>;}

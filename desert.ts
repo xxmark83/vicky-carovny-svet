@@ -3,7 +3,11 @@ import {distance,random,segmentDistance} from './map';
 import type {Vec} from './map';
 import type {Block} from './world';
 export const DESERT_PATH:Vec[]=[{x:0,z:16},{x:-16,z:-22},{x:-28,z:-58},{x:16,z:-94},{x:35,z:-137},{x:30,z:-171},{x:-22,z:-205},{x:-26,z:-240},{x:15,z:-268},{x:0,z:-303}];
-export const desertPathDistance=(p:Vec)=>Math.min(...DESERT_PATH.slice(1).map((b,i)=>segmentDistance(p,DESERT_PATH[i],b)));
+export function desertPathDistance(p:Vec){
+ let nearest=Infinity;
+ for(let i=1;i<DESERT_PATH.length;i++)nearest=Math.min(nearest,segmentDistance(p,DESERT_PATH[i-1],DESERT_PATH[i]));
+ return nearest;
+}
 export const DESERT_GEMS:Vec[]=[{x:-10,z:-22},{x:-40,z:-43},{x:-17,z:-77},{x:30,z:-98},{x:45,z:-139},{x:20,z:-162},{x:-3,z:-197},{x:-42,z:-225},{x:3,z:-264},{x:17,z:-285}];
 export const DESERT_SHRINES:Vec[]=[{x:-28,z:-60},{x:30,z:-170},{x:-26,z:-240}];
 export const FIRST_OASIS=0;
@@ -22,7 +26,21 @@ export const DESERT_SCENES=[{x:-18,z:-18,r:14,name:'Brána slunečných dun',col
 export const DESERT_STORIES=['Auri: Otevřela jsi stavidlo! Podívej, voda teče k palmám. Další oáza čeká za barevnými skalami.','Vikoušek: Druhá oáza září namodro! Ještě jedna a řeka se probudí.','Auri: Voda se vrátila! V chrámu čeká Sluneční srdce. Osvoboď jeho strážce.'];
 export const DESERT_ZONES=['Brána dun','Palmy a pyramidy','Barevné skály','Tři živé oázy','Sluneční chrám'];
 // 3.18.0: the smooth dune surface that is drawn; walking keeps using the same height rounded to fifths of a metre.
-export function desertDune(p:Vec){const flatten=Math.min(...[{x:0,z:12},...DESERT_SHRINES,DESERT_CHEST].map(v=>distance(p,v)));const dune=(2.6+Math.sin(p.x*.062+p.z*.028)*2+Math.cos(p.z*.055)*1.6+Math.sin(p.x*.11-p.z*.021)*.8)*Math.min(1,Math.max(0,flatten-10)/12);return Math.max(0,dune);}
+// Every moving grain, foot and plant samples the dunes. The flat zones
+// stop influencing the shape at 22 m. Their centres are over 44 m apart.
+const flats=[{x:0,z:12},...DESERT_SHRINES,DESERT_CHEST];
+export function desertDune(p:Vec){
+ const {x,z}=p;
+ let weight=1;
+ for(let i=0;i<flats.length;i++){
+  const c=flats[i];
+  if(Math.abs(z-c.z)>22||Math.abs(x-c.x)>22)continue;
+  const d=distance(p,c);
+  if(d<=10)return 0;
+  weight=Math.min(weight,(d-10)/12);
+ }
+ return Math.max(0,(2.6+Math.sin(x*.062+z*.028)*2+Math.cos(z*.055)*1.6+Math.sin(x*.11-z*.021)*.8)*weight);
+}
 export function desertHeight(p:Vec){return Math.round(desertDune(p)*5)/5;}
 export type DesertObstacle=Vec&{radius:number;height:number;kind:'tree'|'rock';variant:number};
 export const DESERT_OBSTACLES:DesertObstacle[]=[];

@@ -1,4 +1,7 @@
-# Vikoušek a kouzelný svět · BETA 9.1 · KOUZELNÁ DÍLNA (9.1.0)
+# Vikoušek a kouzelný svět · BETA 10.0 · ŽIVÝ SVĚT (10.0.0)
+
+**Živý svět** přináší do lesa záchranu tří zajíčků. Postav jim hudební most, pozvi je na svou louku a podívej se, jak za ní roste království. V obou světech zkus dračí vývrtku a vydej se za vlkem k pokladu. [Ovládání, sedm věží a měření výkonu](ZIVY_SVET.md)
+
 
 **Kouzelná dílna** přidává 85 dílů, čtyři hotové stavby a tři místa v albu. Klepni na **Stavět → Dílky → Vláčkodráha → Postavit → Hotovo**. U kolejí zvol **Jet vlakem**. [Průvodce dílnou, hlasy a testováním](KOUZELNA_DILNA.md).
 

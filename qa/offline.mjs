@@ -44,9 +44,9 @@ try{
  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('vicky-quality-v21','low')}catch{}"});
  await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.primary.start')");
- assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 9.1');
- assert.match(await run('document.title'),/BETA 9\.1 · KOUZELNÁ DÍLNA/);
- assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 9\.1 · KOUZELNÁ DÍLNA/);
+ assert.equal(await run("document.querySelector('.intro .release-mark').textContent"),'BETA 10.0');
+ assert.match(await run('document.title'),/BETA 10\.0 · ŽIVÝ SVĚT/);
+ assert.match(await run("document.querySelector('.intro .eyebrow').textContent"),/BETA 10\.0 · ŽIVÝ SVĚT/);
  if(!portable){
   await wait("!!document.querySelector('.primary.start:not(:disabled)')");
   await shot('home');
@@ -73,7 +73,7 @@ try{
   // A changed home document must be visible online even under a saved pack.
   // Stop the server below and verify both entry points fall back to the pack.
   await cdp('Page.navigate',{url:url+'hrat'});
-  await wait("location.pathname==='/hrat'&&document.querySelector('.release-mark')?.textContent==='BETA 9.1'");
+  await wait("location.pathname==='/hrat'&&document.querySelector('.release-mark')?.textContent==='BETA 10.0'");
   assert.ok(requests.includes('/hrat'));
   await cdp('Page.navigate',{url:'about:blank'});
   await wait("location.href==='about:blank'");

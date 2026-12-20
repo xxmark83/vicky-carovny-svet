@@ -56,6 +56,7 @@ function VickyHero({game,hero=false,low=false,texture}:HeroProps & {texture:THRE
    const toWolf=actor&&pet?shortest(Math.atan2(game.wolf.x-game.player.x,game.wolf.z-game.player.z)+.49-game.player.yaw):0;
    const fish=game.dragon.shot?(game.dragon.solved?starRoute(game).spring:meetMira):game.chimes.shot?den:visitor(game)??(game.lilies.shot?(game.desert?springs[game.lilies.shot.index]:brook):null);
    const yaw=fish?bearing(game.player,fish):song?game.player.yaw+shortest(bearing(game.player,game.wolf)-game.player.yaw)*song.response*.88:actor&&pet?game.player.yaw+toWolf*THREE.MathUtils.smoothstep(game.petTime,0,.32):game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.z=air?THREE.MathUtils.clamp(-diff*.2,-.22,.22):game.hurtFlash>0?Math.sin(t*30)*.05:0;root.current!.rotation.x=air?.12:0;root.current!.visible=true;}
+  if(game.flying&&!hero&&game.mode!=='intro'){root.current!.rotation.set(.06,game.living.yaw,0);}
   const airborne=air||game.landing||game.player.y>0;
   const planted=!game.studio.ride&&!hero&&game.mode!=='intro'&&!airborne&&!pet;
   const boots=actor&&planted&&game.mode==='playing'&&(!joy||game.walking);
@@ -126,7 +127,7 @@ function VickyHero({game,hero=false,low=false,texture}:HeroProps & {texture:THRE
  {!boy&&<group ref={hair} position={[.045,.27,-.31]}><Detail piece={ribbon}/><mesh scale={[.17,.19,.18]}><sphereGeometry args={[1,12,8]}/><meshStandardMaterial color="#bc874d"/></mesh><mesh position={[0,-.12,-.06]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[.16,.048,6,16]}/><meshStandardMaterial color="#52baf3" roughness={.45}/></mesh><group position={[0,-.17,-.07]}><HairLocks kind="top"/><group ref={middle} position={[0,-.43,-.03]}><HairLocks kind="middle"/><group ref={tip} position={[0,-.42,-.02]}><HairLocks kind="tip"/></group></group></group></group>}</group></group>
  </>}
 
- {game.flying&&<mesh position={[0,.55,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[.83,.03,4,24]}/><meshBasicMaterial color="#ffdc7d"/></mesh>}
+ {game.flying&&game.living.rolling&&<mesh position={[0,.55,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[.83,.03,4,24]}/><meshBasicMaterial color="#ffdc7d"/></mesh>}
  </group>;
 }
 

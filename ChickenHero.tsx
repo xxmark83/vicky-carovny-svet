@@ -21,6 +21,7 @@ export function ChickenHero({game,hero=false,low=false}:{game:Game;hero?:boolean
   else if(hero){root.current!.position.set(-1.12,.05,9.8);root.current!.scale.setScalar(1.25);root.current!.rotation.set(0,.4,0);root.current!.visible=true;}
   else{const floor=air?game.floor(game.player):game.standing(game.player);root.current!.position.set(game.player.x,floor+game.player.y+Math.abs(Math.sin(phase))*.06*speed+(joy?Math.abs(Math.sin(t*5))*.18:0),game.player.z);const yaw=game.mode==='won'?Math.sin(t*2)*.5:game.player.yaw,diff=Math.atan2(Math.sin(yaw-root.current!.rotation.y),Math.cos(yaw-root.current!.rotation.y));root.current!.rotation.y+=diff*(1-Math.exp(-dt*14));root.current!.rotation.x=air?.18:-speed*.05;root.current!.rotation.z=game.hurtFlash>0?Math.sin(t*30)*.05:Math.sin(phase)*speed*.035;root.current!.visible=true;}
 
+  if(game.flying&&!hero&&!shot)root.current!.rotation.set(.07,game.living.yaw,0);
   body.current!.rotation.x=air?-.2:Math.sin(phase*2)*speed*.035;
   head.current!.rotation.set(air?-.12:Math.sin(phase)*speed*.12,THREE.MathUtils.damp(head.current!.rotation.y,hero?Math.sin(t*.65)*.15:pose.look,5,dt),joy?Math.sin(t*3)*.12:Math.sin(t*1.7)*.025);
   eyes.current!.scale.y=t%4.1>4.0?.08:1;pupils.current!.position.x=Math.sin(t*.8)*.025;

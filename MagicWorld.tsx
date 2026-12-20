@@ -248,7 +248,7 @@ const door:Block[]=[
 function CabinDoor({game:g,x,y,z,turn}:{game:Game;x:number;y:number;z:number;turn:number}){
  const ref=useRef<T.Group>(null);
  useFrame((_,dt)=>{
-  const angle=g.mode!=='building'&&g.mode!=='craft'&&Math.hypot(x-g.player.x,z-g.player.z)<2.12?-Math.PI/2:0;
+  const angle=(g.mode!=='building'&&g.mode!=='craft'&&Math.hypot(x-g.player.x,z-g.player.z)<2.12||g.living.doorVisitor(x,z))?-Math.PI/2:0;
   ref.current!.rotation.y=T.MathUtils.damp(ref.current!.rotation.y,angle,12,dt);
  });
  return <group position={[x,y,z]} rotation-y={turn*Math.PI/2}><group position-x={-.44} ref={ref}><Cubes blocks={door}/></group></group>;
