@@ -37,12 +37,14 @@ export function FamilyProgress({refresh}:{refresh:()=>void}){
        <b>{alone}</b><b>{total-alone}</b>
       </div>;
      })}
+     <div><b>Výpravy</b><b>{d.trips.done.length-d.trips.helped.length}</b><b>{d.trips.helped.length}</b></div>
     </section>
-    <p>Pomoc znamená nápovědu nebo další pokus. U přírody se počítá jen první vyřešení každé otázky.</p>
+    <p>Pomoc znamená nápovědu nebo další pokus. U přírody a výprav se počítá jen první řešení.</p>
     <div className="family-stats">
      <span>Témata přírody <b>{found} / {topics.length}</b></span>
      <span>Stavební výzvy <b>{free} / {goals.length}</b></span>
     </div>
+    <p>Počet výprav se známým tématem zvládnutých napoprvé při dalším spuštění hry je <b>{d.trips.applied.length}</b>. Zkuste se dítěte zeptat, proč zvolilo danou odpověď.</p>
     <button aria-pressed={d.auto} onClick={()=>{d.configure('nature',n.tier,!d.auto);refresh();}}>Měnit obtížnost podle výsledků <b>{d.auto?'Ano':'Ne'}</b></button>
     <button aria-pressed={n.offers} onClick={()=>{d.setOffers(!n.offers);refresh();}}>Nabízet objevy během hry <b>{n.offers?'Ano':'Ne'}</b></button>
     <p className="family-tip"><b>Tip na společnou hru</b>{next}</p>

@@ -14,11 +14,13 @@ V lese, jeskyni, poušti i na louce platí stejná pravidla. První splnění p�
 
 **Další → Kouzelné poznávání → Příroda → Kniha přírody** otevírá všech 17 ilustrovaných témat bez odemykání. Listuj šipkami nebo vyber téma z obsahu. U každé ze 51 zajímavostí je reproduktor. Otázku si můžeš vyzkoušet a vrátit se na stejnou stránku.
 
-Reproduktor přečte i zadání počítání, vzorů, staveb a přírodovědných otázek s možnostmi. Další klepnutí čtení zastaví. Přehrávání respektuje nastavení **Hlas** a hlasitost. 112 nových nahrávek vzniklo místně pomocí Piper, český hlas Jirka. Přehrávání nevolá žádné hlasové API. Viz [autoři hlasů](public/voices/CREDITS.txt).
+Reproduktor přečte i zadání počítání, vzorů, staveb a přírodovědných otázek s možnostmi. Další klepnutí čtení zastaví. Přehrávání respektuje nastavení **Hlas** a hlasitost. 132 nových nahrávek vzniklo místně pomocí Piper, český hlas Jirka. Přehrávání nevolá žádné hlasové API. Viz [autoři hlasů](public/voices/CREDITS.txt).
+
+V nabídce **Příroda → Výpravy a kartičky** je deset příběhových situací v každém světě. Každá výprava má vlastní namluvený úkol a obrázkovou kartičku. Dvojice sousedních úkolů (1 a 2, 3 a 4 atd.) navíc přidá zlatou kartu. Celá sbírka má 30 karet. Klepnutím ji otočíš a můžeš si přehrát zajímavost. Opakování nepřidává hvězdy.
 
 ### Pátá fáze · Pro rodiče
 
-V menu nebo pauze otevři **Nastavení → Pro rodiče**. Přehled rozlišuje samostatné řešení a řešení s pomocí, ukazuje prozkoumaná témata a jedinečné stavby. Každé oblasti lze nastavit obtížnost. Přepínač přizpůsobení je společný. Nabídky v přírodě lze vypnout bez omezení obsahu knihy. Údaje zůstávají v prohlížeči a všichni hráči na něm mají společný přehled.
+V menu nebo pauze otevři **Nastavení → Pro rodiče**. Přehled rozlišuje samostatné řešení a řešení s pomocí, ukazuje prozkoumaná témata a jedinečné stavby. Každé oblasti lze nastavit obtížnost. Přepínač přizpůsobení je společný. Nabídky v přírodě lze vypnout bez omezení obsahu knihy. Přehled ukazuje i výpravy zvládnuté na první pokus s tématem procvičeným v dřívějším spuštění hry. Tento ukazatel sám o sobě neověřuje porozumění. Údaje zůstávají v prohlížeči a všichni hráči na něm mají společný přehled.
 
 ### Druhá fáze · Objevy v přírodě
 

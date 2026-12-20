@@ -1,0 +1,49 @@
+.discovery .nature-trail .open-trips{min-height:45px;padding-block:4px;background:linear-gradient(110deg,#5a4895,#383f7b);border-color:#d4bdff}
+.trip-book{display:grid;gap:10px}
+.discovery .trip-book p{margin:0;font-size:15px}
+.trip-path,.card-rack{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.discovery .trip-path button{display:flex;line-height:1.16;font-size:15px;justify-content:flex-start;text-align:left;gap:6px;min-height:58px;padding-inline:8px}
+.trip-path button span{font-size:23px}
+.trip-path button svg{margin-left:auto;color:#ffdd7d}
+.card-rack{grid-template-columns:repeat(5,minmax(0,1fr))}
+.discovery .card-rack button{font-size:26px;min-height:50px;border-radius:12px;background:#21585d}
+.discovery .card-rack button.gold{background:linear-gradient(145deg,#fff1aa,#ffb341);border-color:#ffe8b6;color:#633f2c}
+.discovery .card-rack button:disabled{font-size:15px;opacity:.65}
+.souvenir{display:grid;justify-items:center;gap:12px;margin:9px auto 4px;max-width:330px}
+.discovery .flip-card{position:relative;background:transparent;box-shadow:none;padding:0;width:100%;height:clamp(245px,44dvh,342px);perspective:900px;border:0}
+.card-sides{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .47s ease}
+.flip-card[aria-pressed=true] .card-sides{transform:rotateY(180deg)}
+.card-sides .face{position:absolute;inset:0;display:grid;align-content:space-evenly;justify-items:center;padding:11px;gap:6px;border:3px solid #96fdea;border-radius:24px;color:#174943;background:radial-gradient(circle at 50% 60%,#fffbe2,#bcf1d8);box-shadow:inset 0 0 0 4px #306f6530,0 6px 12px #11273e7a;-webkit-backface-visibility:hidden;backface-visibility:hidden;font-size:17px}
+.card-sides .reverse{transform:rotateY(180deg);line-height:1.32;padding:20px}
+.souvenir.rare .face{border-color:#fff2ba;background:linear-gradient(125deg,#ffc04a,#fff4c4 38%,#ffe898 55%,#ffb749);color:#553329}
+.card-sides .face>b{font-size:24px;line-height:1.12}
+.discovery .face .nature-art{width:100%;height:clamp(95px,19dvh,155px);border:2px solid #fffbd9;border-radius:17px}
+.front>span,.souvenir>div{display:flex;gap:9px;justify-content:center;align-items:center}
+.souvenir>div{width:100%}
+.souvenir .dis-next{flex:1}
+@media(max-width:370px){
+ .discovery .trip-path button{font-size:13px;gap:4px;padding-inline:4px}
+ .discovery .trip-path button span{font-size:18px}
+ .discovery .trip-path button svg{width:15px}
+}
+@media(orientation:landscape) and (max-height:590px){
+ .discovery .trip-path button{min-height:44px;font-size:14px}
+ .trip-path{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .card-rack{grid-template-columns:repeat(10,minmax(0,1fr))}
+ .discovery .card-rack button{min-height:44px}
+ .trip-book{gap:6px}
+ .souvenir{grid-template-columns:minmax(0,1fr) 120px;max-width:510px;margin:4px auto}
+ .souvenir>div{display:grid}
+ .discovery .flip-card{height:clamp(190px,58dvh,248px)}
+ .card-sides .face{padding:7px;gap:3px}
+ .card-sides .face>b{font-size:19px}
+ .discovery .face .nature-art{height:clamp(78px,25dvh,124px)}
+}
+@media(max-height:365px) and (orientation:landscape){
+ .nature-trail>small,.trip-book>p{display:none}
+ .nature-trail:has(.open-trips){gap:4px}
+ .nature-trail:has(.open-trips)>div{gap:5px}
+ .nature-trail:has(.open-trips)>h2{display:none}
+}
+.calm .card-sides{transition:none}
+@media(prefers-reduced-motion:reduce){.card-sides{transition:none}}

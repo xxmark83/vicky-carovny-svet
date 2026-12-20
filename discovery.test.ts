@@ -326,3 +326,37 @@ test('Phase two migration retains assisted nature and numbers, rejects malformed
   const r=new Discovery(store);assert.equal(r.stars,2);assert.equal(r.design.active,2);
  }
 });
+
+import {journeys,journeyChoices,collection,bonuses,journeyIds} from './expeditions.ts';
+test('Two trails of ten missions, each with a separate narrated fact, unlock 30 distinct cards',()=>{
+ const {d,store}=fixture();
+ const ids=[...journeyIds('forest'),...journeyIds('desert')];
+ assert.equal(ids.length,20);
+ const facts=new Set<number>();
+ for(const id of ids){
+  const [topic,,fact,,good]=journeys[id],q=journeyChoices(id);
+  assert.equal(Math.floor(fact/3),topic);facts.add(fact);
+  assert.equal(q.options.length,3);assert.equal(new Set(q.options.map(o=>o.label)).size,3);
+  assert.equal(good,q.options[q.right].icon+' '+q.options[q.right].label);
+  assert.ok(d.finishTrip(id));assert.equal(d.finishTrip(id),false);
+  assert.equal(d.cards.length,id+1+Math.floor((id+1)/2));
+ }
+ bonuses.forEach(([,fact])=>facts.add(fact));
+ assert.equal(facts.size,30);
+ for(const id of facts)assert.ok(natureCard(Math.floor(id/3),id%3 as 0|1|2).fact);
+ const after=new Discovery(store);
+ assert.equal(after.stars,20);assert.equal(new Set(after.cards).size,30);
+ assert.deepEqual(collection([0,2]),[0,2]);assert.deepEqual(collection([1,0]),[1,0,20]);
+});
+test('Only unassisted transfers from a previous play session are reported',()=>{
+ const {d,store}=fixture();
+ d.finishNature(0,0);d.finishNature(1,0);d.finishNature(3,0);
+ d.finishTrip(0);assert.deepEqual(d.trips.applied,[]);
+ d.tripHint(1);
+ const resumed=new Discovery(store);
+ resumed.finishTrip(1);resumed.finishTrip(2);resumed.finishTrip(3);
+ resumed.tripHint(2);resumed.finishTrip(-1);resumed.finishTrip(20);
+ assert.deepEqual(resumed.trips.helped,[1]);assert.deepEqual(resumed.trips.applied,[2]);
+ assert.deepEqual(resumed.trips.done,[0,1,2,3]);assert.deepEqual(resumed.trips.hints,[]);
+ assert.deepEqual(new Discovery(store).trips.applied,[2]);
+});

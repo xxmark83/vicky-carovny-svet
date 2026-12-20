@@ -3,7 +3,7 @@ import type {BuildCell} from './building';
 
 export type Pit=Vec&{depth:number};
 export type Snapshot={cells:BuildCell[];pits:Pit[]};
-export type WorkshopFlash=BuildCell&{at:number;remove:boolean;dig?:boolean;prize?:boolean;size?:number;fill?:boolean};
+export type WorkshopFlash=BuildCell&{at:number;design?:number;remove:boolean;dig?:boolean;prize?:boolean;size?:number;fill?:boolean};
 export const digLevels=3,layerHeight=.55,pitLimit=384;
 export const pitKey=(x:number,z:number)=>x*2048+z;
 export const indexPits=(pits:Pit[])=>new Map(pits.map(p=>[pitKey(p.x,p.z),p]));

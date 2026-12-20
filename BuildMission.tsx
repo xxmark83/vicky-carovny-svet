@@ -67,7 +67,10 @@ export function BuildMission({game,refresh}:{game:Game;refresh:()=>void}){
   const first=journal.finishDesign(active);
   const bonus=old<journal.charm?' · '+charms[journal.charm-1].name:'';
   celebrate(goals[active].title+' ✓'+(first?' +1 ★':'')+bonus);
-  game.soundQueue.emit('gem');refresh();
+  // Share the existing workshop pulse and its bounded particle pool.
+  flash.design=active;flash.at=performance.now();
+  game.wolfMood='happy';game.wolfMoodTime=1.6;
+  game.react('joy',1.25);game.soundQueue.emit('gem');refresh();
  },[field,cells,active,flash,journal,game,refresh]);
  useEffect(()=>{
   if(!won)return;

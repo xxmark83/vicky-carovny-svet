@@ -1,3 +1,5 @@
+import {Expeditions} from './ExpeditionPanel';
+import {Compass} from 'lucide-react';
 import {Listen} from './Listen';
 import {FieldGuide} from './FieldGuide';
 import {BookOpen,ChevronRight} from 'lucide-react';
@@ -83,6 +85,8 @@ export function NaturePanel(props:Props){
  const {journal,world,start,leave,back,update}=props;
  const [id,choose]=useState(start);
  const [book,page]=useState<number>();
+ const [trip,visit]=useState(false),[album,showAlbum]=useState(false);
+ const [selected,pick]=useState<number>();
  const [settings,configure]=useState(false);
  const modal=useRef<HTMLDialogElement>(null);
  const head=useRef<HTMLHeadingElement>(null);
@@ -90,7 +94,11 @@ export function NaturePanel(props:Props){
  const list=natureTrail(world);
  const intro=world==='forest'?'Kouzelný les':'Zlatá poušť';
  function finish(){if(start!==undefined)leave();else choose(undefined);}
- function goBack(){if(settings)configure(false);else if(id!==undefined)finish();else if(book!==undefined)page(undefined);else back?.();}
+ function goBack(){if(settings)configure(false);else if(trip){
+   if(selected!==undefined)pick(undefined);
+   else if(album)showAlbum(false);
+   else visit(false);
+  }else if(id!==undefined)finish();else if(book!==undefined)page(undefined);else back?.();}
  useLayoutEffect(()=>{
   const el=modal.current!;
   el.showModal();
@@ -100,11 +108,11 @@ export function NaturePanel(props:Props){
   modal.current?.scrollTo(0,0);
   if((id===undefined&&book===undefined)||settings)head.current?.focus({preventScroll:true});
   else modal.current?.querySelector<HTMLHeadingElement>('.nature-task h2')?.focus({preventScroll:true});
- },[id,settings,book]);
+ },[id,settings,book,trip,album,selected]);
  return <dialog className="discovery nature-panel" ref={modal} aria-label="Objevy v přírodě"
   onCancel={e=>{e.preventDefault();goBack();}}>
   <header>
-   <button aria-label={settings?'Zpět':start!==undefined?'Zpět':book!==undefined&&id!==undefined?'Zpět do knihy':id!==undefined||book!==undefined?'Zpět k objevům':'Zpět k úlohám'} onClick={goBack}><ChevronLeft/></button>
+   <button aria-label={settings||trip?'Zpět':start!==undefined?'Zpět':book!==undefined&&id!==undefined?'Zpět do knihy':id!==undefined||book!==undefined?'Zpět k objevům':'Zpět k úlohám'} onClick={goBack}><ChevronLeft/></button>
    <strong><Star fill="currentColor"/>{journal.stars}</strong>
    <button aria-label="Nastavit poznávání přírody" aria-pressed={settings} onClick={()=>configure(!settings)}><Settings2/></button>
    <button aria-label="Zavřít objev" onClick={leave}><X/></button>
@@ -115,7 +123,7 @@ export function NaturePanel(props:Props){
    <button aria-pressed={journal.auto} onClick={()=>{journal.configure('nature',track.tier,!journal.auto);update();}}>Měnit obtížnost u všech úloh<b>{journal.auto?'Ano':'Ne'}</b></button>
    <button aria-pressed={track.offers} onClick={()=>{journal.setOffers(!track.offers);update();}}>Nabízet objevy při hraní<b>{track.offers?'Ano':'Ne'}</b></button>
    <button className="dis-next" onClick={()=>configure(false)}>Hotovo</button>
-  </section>:id===undefined&&book!==undefined?<FieldGuide id={book} turn={page} quiz={()=>choose(book)}/>:id===undefined?<section className="nature-trail">
+  </section>:trip?<Expeditions key={String(selected)} {...props} selected={selected} pick={pick} album={album} showAlbum={showAlbum} close={()=>pick(undefined)}/>:id===undefined&&book!==undefined?<FieldGuide id={book} turn={page} quiz={()=>choose(book)}/>:id===undefined?<section className="nature-trail">
    <small>{intro}</small><h2 ref={head} tabIndex={-1}>Objevy v přírodě</h2>
    <div>{list.map(tag=>{
     const i=siteId(tag),solved=track.done.includes(i*3+track.tier);
@@ -123,7 +131,7 @@ export function NaturePanel(props:Props){
      {tag}{solved?<Check aria-label="Vyřešeno"/>:<Leaf/>}</button>;
    })}
    <button className="open-guide" onClick={()=>page(0)}><BookOpen/> Kniha přírody <ChevronRight/></button></div>
-   <p>Další objevy najdeš u zvířátek v albu Kamarádi.</p>
+   <button className="open-trips" onClick={()=>visit(true)}><Compass/> Výpravy a kartičky <ChevronRight/></button>
   </section>:<Question {...props} key={id} id={id} finish={finish}/>}
   {journal.temporary&&<p className="dis-warning">Hvězdy zůstanou jen do zavření hry.</p>}
  </dialog>;
