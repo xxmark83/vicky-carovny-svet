@@ -1,11 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game,OBSTACLES,SEEDED_OBSTACLES,flightBlocked,groundHeight,validateSave} from './game.ts';
+import {Game,OBSTACLES,FOREST_ART_INDICES,FOREST_FRINGES,SEEDED_OBSTACLES,flightBlocked,groundHeight,validateSave} from './game.ts';
 import {distance,random} from './map.ts';
 import {riverPoint,rideDuration,riverArches} from './riverRide.ts';
 import {castleShelf,highCourt,riverReach} from './valleyArt.ts';
 import {waterGeometry} from './waterGeometry.ts';
 import {openViews} from './vistaLayout.ts';
+import {archLayout} from './archLayout.ts';
+import {entranceTrees} from './groves.ts';
+import {CHERRY_TREES} from './forestPlaces.ts';
+import {buildingGlades,buildingCore,shapeForest} from './forestGlades.ts';
+import {meadowPlants,meadowPatch,clearOfBuild} from './meadowPlants.ts';
+import {Field,baseY} from './worldCraft.ts';
+import {valleyWaterSurface} from './valleyLayout.ts';
 
 const idle=()=>({x:0,z:0,attack:false,jump:false,magic:false,interact:false});
 function inFlight(){
@@ -15,13 +22,20 @@ function inFlight(){
  return g;
 }
 
-test('the 92 targeted openings affect visuals, landing and collision together',()=>{
+test('selective thinning keeps the eight boughs, entrance, fruit trees and original art indices',()=>{
  const g=new Game(),live=new Set(OBSTACLES);
  assert.equal(g.layout.obstacles,OBSTACLES);
  const removed=SEEDED_OBSTACLES.filter(o=>!live.has(o));
- assert.equal(removed.length,92);
- assert.equal(OBSTACLES.filter(o=>o.kind==='tree').length,3141);
- assert.deepEqual(openViews(SEEDED_OBSTACLES),OBSTACLES);
+ const prior=openViews(SEEDED_OBSTACLES);
+ assert.equal(SEEDED_OBSTACLES.length-prior.length,92);
+ assert.equal(FOREST_FRINGES.length,441);
+ assert.equal(removed.length,92+441);
+ assert.equal(OBSTACLES.filter(o=>o.kind==='tree').length,2700);
+ assert.deepEqual(shapeForest(prior).obstacles,OBSTACLES);
+ assert.deepEqual(archLayout(OBSTACLES),archLayout(prior));
+ assert.deepEqual(entranceTrees(OBSTACLES),entranceTrees(prior));
+ assert.ok(CHERRY_TREES.every(t=>OBSTACLES.some(o=>o.kind==='tree'&&distance(o,t)<.01)));
+ assert.ok(OBSTACLES.every((p,i)=>prior[FOREST_ART_INDICES[i]]===p));
  for(const p of removed){
   assert.equal(p.kind,'tree');
   assert.ok(g.canMove(p));
@@ -129,4 +143,61 @@ test('hazy crowns use the skyline and fully obscured trees retire as fog changes
  assert.deepEqual(draw(180),[0,0,0]);
  assert.deepEqual(draw(330),[0,1,0]);
  layers.forEach(m=>m.dispose());shape.dispose();
+});
+
+test('every clearing gives the builder more room and accepts a saved block on former woodland',()=>{
+ let gained=0;
+ for(const location of buildingGlades){
+  const g=new Game();
+  g.startAdventure();
+  Object.assign(g.player,{x:location.x,z:location.z});
+  assert.ok(g.canMove(g.player)&&g.craft.begin(g));
+  assert.equal(g.mode,'craft');
+  assert.ok(!OBSTACLES.some(o=>o.kind==='tree'&&distance(o,location)<location.r));
+  const newlyBuildable=g.craft.candidates(g).filter(c=>g.craft.canPlace(g,c)&&
+   FOREST_FRINGES.some(p=>distance(c,p)<p.radius+.38));
+  assert.ok(newlyBuildable.length>=20);
+  gained+=newlyBuildable.length;
+  const c=newlyBuildable[0];
+  assert.ok(g.craft.edit(g,c));
+  const loaded=new Field('forest',g.craft.field(g).save());
+  assert.deepEqual(loaded.at(c),c);
+  g.craft.undo(g);assert.ok(!g.craft.field(g).at(c));
+ }
+ assert.equal(gained,231);
+});
+
+test('border plants stay out of building cores and water, follow digging and undo, and fit GPU pages',()=>{
+ const g=new Game();g.startAdventure();
+ for(const low of [false,true]){
+  const spots=meadowPlants(FOREST_FRINGES,low);
+  assert.deepEqual(spots,meadowPlants(FOREST_FRINGES,low));
+  assert.ok(spots.length>(low?350:900)&&spots.length<(low?850:2100));
+  for(const p of spots){
+   assert.equal(valleyWaterSurface(p),undefined);
+   assert.ok(!buildingCore(p,.65));
+   assert.ok(g.layout.gems.every(q=>distance(q,p)>=2.5));
+   assert.ok(g.layout.shrines.every(q=>distance(q,p)>=5));
+  }
+  for(const k of [0,1,2]){
+   const count=spots.filter(p=>p.kind===k).length;
+   assert.ok(count>0&&count<=1000);
+   const patch=meadowPatch(k,low);
+   assert.ok(patch.index!.count/3<=(low?125:225));
+   assert.ok(patch.attributes.position.array.every(Number.isFinite));
+   patch.dispose();
+  }
+  const p=spots.find(p=>distance(p,buildingGlades[0])<15&&
+   g.canMove({x:Math.round(p.x),z:Math.round(p.z)}))!;
+  const cell={x:Math.round(p.x),z:Math.round(p.z)};
+  const c={...cell,y:baseY('forest',cell),kind:0};
+  Object.assign(g.player,{x:c.x,z:c.z+3});assert.ok(g.craft.begin(g));
+  const field=g.craft.field(g);
+  assert.ok(clearOfBuild(p,field));
+  assert.ok(g.craft.edit(g,c));assert.ok(!clearOfBuild(p,field));
+  g.craft.undo(g);assert.ok(clearOfBuild(p,field));
+  assert.ok(g.craft.dig(g,c));assert.ok(!clearOfBuild(p,field));
+  g.craft.undo(g);assert.ok(clearOfBuild(p,field));
+  g.craft.finish(g);
+ }
 });

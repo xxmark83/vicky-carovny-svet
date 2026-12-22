@@ -11,7 +11,7 @@ import type {MeshStandardNodeMaterial} from 'three/webgpu';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {distance,pathDistance} from './map';
-import {OBSTACLES} from './game';
+import {OBSTACLES,FOREST_ART_INDICES} from './game';
 import {groundHeight as height} from './terrain';
 import {CHERRY_TREES,FOREST_COTTAGES} from './forestPlaces';
 import {SCENES} from './adventure';
@@ -160,7 +160,8 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
  },[material]);
  useEffect(()=>()=>stoneMaterial.dispose(),[stoneMaterial]);
  useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
- const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [i,o] of OBSTACLES.entries()){
+ const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [row,o] of OBSTACLES.entries()){
+ const i=FOREST_ART_INDICES[row];
  if(o.kind==='rock'&&distance(o,forestPoint({x:17,z:-52}))<.01)continue;const theme=SCENES.findIndex(p=>distance(p,o)<p.r+9),kind=o.kind==='rock'?(o.z>=BRIDGE.z&&pathDistance(o)<23?4:3):theme===7||CHERRY_TREES.some(p=>distance(p,o)<.1)?2:theme===1||theme===4?1:0;
  const group=crown(o,kind,i),tint=o.kind==='rock'?'#f0ece9':group.tint;
  // Prune the two approach corridors without changing the map seed,

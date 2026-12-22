@@ -5,8 +5,8 @@ export const CANOPY_COLORS=['#ffb1d4','#ff8cc2','#fff1f5','#d9b3ff','#5f9a3c','#
 export const CANOPY_CELL=32;
 export type Puff={x:number;y:number;z:number;size:number;flat:number;color:number};
 type Tree={x:number;z:number;kind:string;radius:number;height:number};
-export function canopyLayout(obstacles:Tree[],low=false){const cells=new Map<string,Puff[]>(),add=(p:Puff)=>{const key=`${Math.floor(p.x/CANOPY_CELL)}:${Math.floor(p.z/CANOPY_CELL)}`;let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(p);};
- obstacles.forEach((o,index)=>{if(o.kind!=='tree')return;const d=pathDistance(o);if(d>(low?10:16))return;const rng=random(9100+index*17),ground=groundHeight(o);
+export function canopyLayout(obstacles:Tree[],low=false,originalRows?:number[]){const cells=new Map<string,Puff[]>(),add=(p:Puff)=>{const key=`${Math.floor(p.x/CANOPY_CELL)}:${Math.floor(p.z/CANOPY_CELL)}`;let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(p);};
+ obstacles.forEach((o,index)=>{if(o.kind!=='tree')return;const d=pathDistance(o);if(d>(low?10:16))return;const rng=random(9100+(originalRows?.[index]??index)*17),ground=groundHeight(o);
   add({x:o.x,y:ground+.05,z:o.z,size:1.5+rng()*.7,flat:.3,color:4+Math.floor(rng()*3)});
   if(rng()<.4){const tint=Math.floor(rng()*4);for(let i=0;i<(low?6:13);i++){const a=rng()*Math.PI*2,r=1+rng()*2.2;add({x:o.x+Math.cos(a)*r,y:ground+o.height*(.6+rng()*.32),z:o.z+Math.sin(a)*r,size:.9+rng()*.8,flat:.8,color:rng()<.8?tint:Math.floor(rng()*4)});}}
   if(!low&&d<9&&rng()<.7){const turn=rng()*6.28,dir=rng()<.5?1:-1,tint=Math.floor(rng()*4);for(let i=0;i<10;i++){const a=turn+dir*i*.85;add({x:o.x+Math.cos(a)*.42,y:ground+.45+i*.36,z:o.z+Math.sin(a)*.42,size:.2+rng()*.1,flat:1,color:i%3===1?tint:5});}}

@@ -1,4 +1,12 @@
-# Vikoušek a kouzelný svět · BETA 12.0 · Cinematic Magic Edition
+# Vikoušek a kouzelný svět · BETA 12.1 · Cinematic Magic Edition
+
+## Osm nových mýtin · 12.1.0
+
+V Kouzelném lese projdi od začátku k první kamenné bráně a odboč doleva. Hned za stromy najdeš jednu ze dvou nejrovnějších mýtin. Druhá je za třešněmi vpravo u vesničky. Klepni na **Stavět** a můžeš začít. Mýtiny nemají vlastní režim ani podmínky pro odemknutí.
+
+- Počet stromů s kolizemi klesl z 3 141 na 2 700. Zůstaly třešně, stromy u vstupní brány a všech osm oblouků s lucernami. Na západním okraji zůstal hustý les.
+- Osm mýtin má poloměr 9 až 12 metrů. Při kontrole ze středu každé z nich bylo v dosahu stavění celkem 2 462 použitelných políček oproti 2 231 v předchozí verzi. Výška terénu, uložené stavby a pravidla pro pokládání kostek zůstávají stejné.
+- U kvetoucích okrajů se nové rostliny při stavění a kopání schovají. Po vrácení úpravy se znovu objeví. Při nižší kvalitě grafiky se mění množství dekorací, průchodnost je stejná.
 
 ## S Aurim nad vodopády · 12.0.0
 

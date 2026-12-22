@@ -1,3 +1,4 @@
+import {buildingGlades} from './forestGlades';
 import {groundShade} from './shadowLight';
 import {OBSTACLES} from './game';
 import {villageTrailDistance} from './forestPlaces';
@@ -34,6 +35,14 @@ export function groundMeshData(){
   const grass=new THREE.Color().copy(bank).lerp(glade,smooth(edge,4,12)*ao);
   const sunPatch=Math.sin(x*.076+z*.051+wash*.27)+Math.cos(z*.092-x*.021);
   grass.lerp(meadowGold,.56*ao*smooth(sunPatch,.61,1.93));
+  // Dappled green at the clearing centres, with a warmer swath at
+  // their edges. Bake this into existing vertices, never over the path.
+  for(const a of buildingGlades){
+   if(Math.abs(x-a.x)>20||Math.abs(z-a.z)>20)continue;
+   const radius=Math.hypot(x-a.x,z-a.z)+wash*1.35;
+   const light=1-smooth(radius,a.r-2,a.r+5);
+   grass.lerp(glade,light*.55).lerp(meadowGold,light*smooth(radius,3,a.r)*.61);
+  }
   const color=earth.clone().lerp(verge,smooth(edge,1.15,3.35))
    .lerp(grass,smooth(edge,2.1,4.5));
   color.multiplyScalar((.94+.08*wash+.07*Math.sin(x*.13+z*.17))*ao);

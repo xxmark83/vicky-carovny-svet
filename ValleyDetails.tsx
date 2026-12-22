@@ -3,6 +3,7 @@ import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import type {Game} from './game';
 import {CASTLE} from './valleyLayout';
+import {MeadowBorders} from './MeadowBorders';
 import {highCourt,riverReach} from './valleyArt';
 import {weatherForWorld} from './weather';
 import {useHeroFadeMaterial} from './OcclusionMaterial';
@@ -32,6 +33,7 @@ export function ValleyDetails({game,low}:{game:Game;low:boolean}){
   });
  });
  return <>
+  <MeadowBorders game={game} low={low}/>
   <mesh ref={silhouette} position={[CASTLE.x,94,CASTLE.z-12]} geometry={horizon}>
    <meshBasicMaterial vertexColors fog={false} transparent depthWrite={false}/>
   </mesh>

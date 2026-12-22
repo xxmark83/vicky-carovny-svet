@@ -1,4 +1,5 @@
 import {RiverRide} from './riverRide';
+import {shapeForest} from './forestGlades';
 import {openViews} from './vistaLayout';
 import {Outdoors} from './outdoors';
 import {NatureOffers} from './nature';
@@ -93,7 +94,8 @@ for(let i=SEEDED_OBSTACLES.length-1;i>=0;i--)if(forestTreeClearing(SEEDED_OBSTAC
 for(const [i,p] of CHERRY_TREES.entries())SEEDED_OBSTACLES.push({...p,kind:'tree',radius:.65,height:8+i%4,variant:3});
 // Scenic waterfall backing, outside the cave doorway and required routes.
 SEEDED_OBSTACLES.push({...forestPoint({x:17,z:-52}),kind:'rock',radius:5.4,height:18,variant:0});
-export const OBSTACLES=openViews(SEEDED_OBSTACLES);
+export const {obstacles:OBSTACLES,fringes:FOREST_FRINGES,artIndices:FOREST_ART_INDICES}=
+ shapeForest(openViews(SEEDED_OBSTACLES));
 function obstacleIndex(obstacles:Obstacle[]){
  const cells=new Map<string,Obstacle[]>(),slide=new Map<string,Obstacle[]>();
  let radius=0;

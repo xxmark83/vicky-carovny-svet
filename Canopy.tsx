@@ -2,7 +2,7 @@ import {SCENES} from './adventure';
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
-import type {Game} from './game';
+import {FOREST_ART_INDICES,type Game} from './game';
 import {groundHeight} from './terrain';
 import {canopyLayout,sunShaftSpots,CANOPY_COLORS} from './canopyLayout';
 import {detailBatch,detailPages} from './detailBatch';
@@ -15,7 +15,7 @@ export function Canopy({game,low}:{game:Game;low:boolean}){
  const obstacles=game.layout.obstacles,meshes=useRef<(THREE.InstancedMesh|null)[]>([]);
  const geometry=useMemo(()=>new THREE.IcosahedronGeometry(.5,0),[]);
  const material=useMemo(()=>new THREE.MeshLambertMaterial({emissive:'#3a2030',emissiveIntensity:.25}),[]);
- const pages=useMemo(()=>detailPages(canopyLayout(obstacles,low).map(({x,z,puffs})=>({x,z,items:puffs})))
+ const pages=useMemo(()=>detailPages(canopyLayout(obstacles,low,FOREST_ART_INDICES).map(({x,z,puffs})=>({x,z,items:puffs})))
   .map(cells=>detailBatch(cells,geometry,(p,i,o,color)=>{
    o.position.set(p.x,p.y,p.z);o.rotation.set(0,i*1.7,0);
    o.scale.set(p.size,p.size*p.flat,p.size);color.set(CANOPY_COLORS[p.color]);
