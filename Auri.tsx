@@ -121,7 +121,7 @@ export function ForestDragon({game}:{game:Game}){
    dragon.position.set(player.x,game.flightY-.57+ride.lift,player.z);
    dragon.rotation.set(0,ride.yaw,0);
    dragon.scale.setScalar(.91);
-   torso.current!.rotation.set(.045,0,ride.bankAngle+(game.calm?0:ride.spin),'YXZ');
+   torso.current!.rotation.set(.045-game.riverRide.pitch,0,ride.bankAngle+(game.calm?0:ride.spin),'YXZ');
    if(actor){
     poseAuri(actor,t,Math.sin(t*5.2)*.49+.08,0);
     heart.current!.emissiveIntensity=ride.rolling?2.3:.78;

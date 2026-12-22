@@ -1,3 +1,5 @@
+import {MeshStandardNodeMaterial} from 'three/webgpu';
+import {positionLocal,positionGeometry,uniform,sin,smoothstep,vec3} from 'three/tsl';
 import {useContext} from 'react';
 import {SoilContext} from './DigSurface';
 import type {CanopyLight} from './canopyLight';
@@ -184,11 +186,24 @@ export const ForestLook=memo(function ForestLook({game,low,canopyLight}:{game:Ga
   pavers.light.value=.35+.65*weatherForWorld(game).daylight;
   material.color.set('#ecd6ba').multiplyScalar(.99-.24*pavers.wet.value);
  });
- const assets=useMemo(()=>{
-  const grain=surfaceGrain(),green=new THREE.MeshStandardMaterial({color:'#598e55',roughness:.82,side:THREE.DoubleSide,bumpMap:grain,bumpScale:.025,emissive:'#305334',emissiveIntensity:.06}),petals=new THREE.MeshStandardMaterial({roughness:.68,side:THREE.DoubleSide,vertexColors:true}),rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,bumpMap:grain,bumpScale:.14});
+ const {wind,feet,parts:assets}=useMemo(()=>{
+  const grain=surfaceGrain(),green=new MeshStandardNodeMaterial({color:'#598e55',roughness:.82,side:THREE.DoubleSide,bumpMap:grain,bumpScale:.025,emissive:'#305334',emissiveIntensity:.06}),petals=new THREE.MeshStandardMaterial({roughness:.68,side:THREE.DoubleSide,vertexColors:true}),rock=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,bumpMap:grain,bumpScale:.14});
+  // Share one vertex deformation for the grass and fern instances.
+  const wind=uniform(0),feet=uniform(new THREE.Vector3(0,-500,0));
+  const away=positionLocal.sub(feet),growth=smoothstep(.03,.61,positionGeometry.y);
+  const brush=smoothstep(.03,1.9,away.dot(away)).oneMinus().mul(growth);
+  const phase=positionLocal.x.mul(.78).add(positionLocal.z.mul(.55)).add(wind);
+  green.positionNode=positionLocal.add(vec3(away.x,-.4,away.z).mul(brush.mul(.67)))
+   .add(vec3(.088,.012,.046).mul(sin(phase)).mul(growth));
   const cobble=pavingStone(),fern=fernGeometry(),flower=flowerGeometry();
-  return {grain,green,petals,rock,cobble,fern,flower,grass:grassGeometry(),boulder:rockGeometry()};
+  return {wind,feet,parts:{grain,green,petals,rock,cobble,fern,flower,grass:grassGeometry(),boulder:rockGeometry()}};
+
  },[]);
+ useFrame(()=>{
+  wind.value=game.calm?0:(game.elapsed+game.portalTime+game.introTime)*1.8;
+  if(!game.calm&&!game.flying&&game.mode==='playing')feet.value.set(game.player.x,game.standing(game.player)+game.player.y,game.player.z);
+  else feet.value.y=-500;
+ });
  useEffect(()=>()=>Object.values(assets).forEach(a=>a.dispose()),[assets]);
  return <>
   <Instances cells={cells.stones} game={game} geometry={assets.cobble} material={pavers.material} slope colors={stoneColors}/>

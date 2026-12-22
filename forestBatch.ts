@@ -34,16 +34,18 @@ export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
  });
  const frustum=new T.Frustum(),vp=new T.Matrix4(),last=new T.Matrix4();
  const mountNear=pageMounts(),mountFar=pageMounts(),mountMiddle=pageMounts(),mountSky=pageMounts();
- let wasFlying=false,clearance=0;
+ let wasFlying=false,clearance=0,lastFog=Infinity;
  function fill(mesh:InstanceTarget,tier:number){
   let count=0;
   for(let i=0;i<rows.length;i++)if(rows[i].lod===tier)pages.selected[count++]=i;
   pages.submit(mesh,count,tier!==1&&tier!==4);
  }
- return (camera:T.Camera,near:InstanceTarget,far:InstanceTarget,low:boolean,flight:boolean,middle?:InstanceTarget,sky?:InstanceTarget)=>{
+ return (camera:T.Camera,near:InstanceTarget,far:InstanceTarget,low:boolean,flight:boolean,middle?:InstanceTarget,sky?:InstanceTarget,fogFar=Infinity)=>{
   vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   let nearDirty=mountNear(near),farDirty=mountFar(far),middleDirty=mountMiddle(middle),skyDirty=mountSky(sky);
-  if(!nearDirty&&!farDirty&&!middleDirty&&!skyDirty&&last.equals(vp)&&wasFlying===flight)return clearance;
+  if(!nearDirty&&!farDirty&&!middleDirty&&!skyDirty&&last.equals(vp)&&wasFlying===flight&&lastFog===fogFar)return clearance;
+  lastFog=fogFar;
+  const view=camera.matrixWorldInverse.elements;
   clearance=Infinity;
   last.copy(vp);wasFlying=flight;
   frustum.setFromProjectionMatrix(vp,camera.coordinateSystem);
@@ -71,7 +73,15 @@ export function forestBatch(blocks:Block[],farGeometry?:T.BufferGeometry){
    }
    // Use hysteresis when banking around the horizon. This tier uses
    // the original broader bounds and is never part of a near shadow pass.
-   if(sky&&next===1&&flight&&d>(low?180:265)-(row.lod===4?15:0))next=4;
+   if(next===1){
+    // Fog is a function of eye-space depth. A radial cutoff would
+    // erase trees still visible near the edges of a wide phone view.
+    const {center:p,radius}=row.farBounds??row.bounds;
+    const depth=-(view[2]*p.x+view[6]*p.y+view[10]*p.z+view[14]);
+    if(depth-radius>fogFar+1)next=0;
+    else if(sky&&((flight&&d>(low?180:265)-(row.lod===4?15:0))||
+     depth>Math.max(92,fogFar*.79)-(row.lod===4?10:0)))next=4;
+   }
    if(row.lod===next)continue;
    if(row.lod===4||next===4)skyDirty=true;
    if(row.lod===2||next===2)nearDirty=true;

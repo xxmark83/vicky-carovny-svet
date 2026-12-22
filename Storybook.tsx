@@ -56,7 +56,9 @@ export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
   FOREST_COTTAGES.forEach((_,i)=>place(cottageCraft(i,low)));
   return list;
  },[trees,low]);
- useFrame(({camera})=>{
+ const viewCenter=useMemo(()=>new T.Vector3(),[]);
+ useFrame(({camera,scene})=>{
+  const fogFar=scene.fog instanceof T.Fog?Math.max(100,scene.fog.far):Infinity;
   const night=1-weatherForWorld(game).daylight;
   const t=game.mode==='intro'?game.introTime:game.elapsed+game.portalTime;
   const w=lightWeather(game);
@@ -71,7 +73,9 @@ export function Storybook({game,low,calm}:{game:Game;low:boolean;calm:boolean}){
   for(let i=0;i<parts.length;i++){
    const group=groups.current[i],{body,range}=parts[i],sphere=body.boundingSphere!;
    const house=i-(parts.length-FOREST_COTTAGES.length);
-   if(group)group.visible=!(house===0&&cottage||house===1&&mill)&&camera.position.distanceToSquared(sphere.center)<(range+sphere.radius)**2;
+   if(group)group.visible=!(house===0&&cottage||house===1&&mill)
+    &&camera.position.distanceToSquared(sphere.center)<(range+sphere.radius)**2
+    &&-viewCenter.copy(sphere.center).applyMatrix4(camera.matrixWorldInverse).z<fogFar+sphere.radius+12;
   }
  });
  useEffect(()=>()=>{for(const {body,light} of parts){body.dispose();light?.dispose();}},[parts]);

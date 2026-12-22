@@ -1,4 +1,15 @@
-# Vikoušek a kouzelný svět · BETA 11.1 · Kouzelné poznávání
+# Vikoušek a kouzelný svět · BETA 12.0 · Cinematic Magic Edition
+
+## S Aurim nad vodopády · 12.0.0
+
+V **Kouzelném lese** klepni na **LET** a pak na **Vodopády**. Na klávesnici použij **F** a potom **P**. Auri tě během 36 sekund vezme pod dvěma kamennými oblouky přes čtyři vodopády až k zámku. Do běžného letu se vrátíš na stejném místě. Kdykoli můžeš stisknout **Zpět do hry**, **P** nebo začít řídit. Pro přistání stiskni po návratu **DOLE** nebo **F**.
+
+- Výlet je dobrovolný. Během něj se ukládá stav před odletem. Nepřibývají diamanty ani body, čas úkolů stojí a vzdušné souboje tě neruší.
+- Na cestě od brány se otvírají výhledy k zámku a řece. V průhledech ubylo 92 z 3 233 stromů. Souřadnice staveb, svatyní a uložených pozic se nemění.
+- U rybářského domku se otáčí vodní kolo. Podél řeky přibyly kvetoucí břehy a lekníny. Voda reaguje na pohyb a nízký průlet. Ve Zlaté poušti se světlo odráží na hladině oázy.
+- Vzdálené koruny mají jednodušší siluetu v mlze. Úseky řeky se kreslí jako souvislé pásy a krajina za zámkem se skryje, když je celá za hranicí viditelnosti. Nastavení omezeného pohybu vypíná náklon kamery.
+
+Kontrolu vydání spustíš příkazy `npm run lint`, `npm test`, `npm run build`, `npm run test:assets` a `npm run test:offline`. Příkaz `node --import tsx qa/replay.mjs ../predchozi-verze` porovná záznamy ovládání v obou světech a v obou obtížnostech s místním checkoutem předchozí verze.
 
 ## Objevy přímo při hraní · 11.1.0
 

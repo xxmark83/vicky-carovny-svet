@@ -1,13 +1,20 @@
-import {Feather,Navigation,Pause} from 'lucide-react';
+import {Feather,Navigation,Pause,Waves,Undo2} from 'lucide-react';
 import type {Game} from './game';
 import {distance} from './map';
 import {skyNames} from './skyTrail';
 import {shortest} from './wolfSong';
 
-export function SkyDial({game:g,refresh}:{game:Game;refresh:()=>void}){
+type Props={game:Game;refresh:()=>void};
+export function SkyDial({game:g,refresh}:Props){
+ const active=g.riverRide.active;
+ const tour=!g.desert&&<button type="button" className={'sky-assist river-trip'+(active?' on':'')}
+  aria-keyshortcuts="P" disabled={g.living.rolling} onClick={e=>{e.currentTarget.blur();g.riverRide.toggle(g);refresh();}}>
+  {active?<Undo2 size={18}/>:<Waves size={18}/>}{active?'Zpět do hry':'Vodopády'}<kbd>P</kbd>
+ </button>;
+ if(active)return <div className="sky-dial">{tour}</div>;
  const i=g.sky.next(g),earned=g.flightRings.size;
  if(i<0){
-  if(g.elapsed-g.sky.at>5.8)return null;
+  if(g.elapsed-g.sky.at>5.8)return tour?<div className="sky-dial">{tour}</div>:null;
   return <div className="sky-dial sky-prize" role="status"><Feather size={22}/> 3/3 · Auriho hnízdo!</div>;
  }
  const p=g.layout.rings[i],r=distance(g.player,p);
@@ -16,6 +23,7 @@ export function SkyDial({game:g,refresh}:{game:Game;refresh:()=>void}){
  const name=skyNames(g.desert)[i],label=g.sky.offer(g);
  const direction=Math.abs(turn)<.16?'rovně':turn>0?'vlevo':'vpravo';
  return <section className="sky-dial" aria-label="Nebeská stezka">
+  {!steering&&tour}
   <div className="sky-direction" aria-label={name+', '+direction}>
    <Navigation size={19} fill="currentColor" style={{transform:'rotate('+(-turn-Math.PI/4)+'rad)'}}/>
   </div>

@@ -5,6 +5,7 @@ import {surfacePlane} from './walkSurface';
 import {random} from './map';
 
 const oak='#623830',edging='#bc743a',gold='#ffc05a',cream='#ffefbc',teal='#17505a';
+export const chimneyTops=[7.35,8.35,6.12,6.12];
 export const hub:Point3=[5.33,2.96,2.88];
 export const drops:Point3[]=[[-4.34,2.48,2.78],[-5.21,2.91,2.78],[-6.06,2.44,2.78]];
 
@@ -13,6 +14,23 @@ export const drops:Point3[]=[[-4.34,2.48,2.78],[-5.21,2.91,2.78],[-6.06,2.44,2.7
 export function windRose(index:number,low:boolean){
  const m=new StoryMesh(),palette=cottageColors[index],blades=[8,6,9,10][index];
  const point=(a:number,r:number,z:number):Point3=>[Math.cos(a)*r,Math.sin(a)*r,z];
+ if(index===1){
+  // Two rims, wet oak paddles and a brass pin. The axle is shared
+  // with the other workshops, so it rotates in the same draw.
+  const count=low?10:16,step=Math.PI*2/count;
+  for(let i=0;i<count;i++){
+   const a=i*step;
+   if(i%2===0)m.beam(point(a,0,0),point(a,1.18,0),.09,oak,.32);
+   for(const z of [-.22,.22]){
+    m.beam(point(a,1.15,z),point(a+step,1.15,z),.13,edging,.15);
+    m.piece('gem',point(a,1.15,z+.08),[.065,.065,.044],gold);
+   }
+   m.piece('cube',point(a,1.21,0),[.23,.09,.69],i%2?'#95512d':'#713d2e',0,0,a);
+  }
+  m.piece('rod',[0,0,0],[.28,.69,.28],gold,Math.PI*.5);
+  m.piece('gem',[0,0,.39],[.16,.16,.12],'#85fff0');
+  return m.finish();
+ }
  for(let i=0;i<blades;i++){
   const a=i*Math.PI*2/blades;
   m.beam(point(a,.12,.02),point(a,1.14,.02),.046,edging);
@@ -108,6 +126,36 @@ export function workshop(index:number,low:boolean){
   if(Math.hypot(plane.dx,plane.dz)>.21)continue;
   m.piece('rod',[x,plane.y-base-.052,z],[.828+rng()*.14,.143,.46],
    ['#d9b791','#b8a995','#e8c599'][i%3],-Math.atan(plane.dz),rng()*.23-.13,Math.atan(plane.dx));
+ }
+ // Brass-capped chimneys, stepped eaves and hand-painted shutters.
+ if(index<2){
+  const top=chimneyTops[index],rise=top-6.1;
+  post([1.7,top-rise/2,-1.3],[.76,rise,.82],'#995450');
+  for(let j=0;j<4;j++)post([1.7,top-.36*j,-1.3],[j?.81:1,.13,j?.86:1.04],j?oak:edging);
+ }
+ for(const side of [-1,1]){
+  const cx=side*2.08;
+  // Flower boxes are one mesh, including the scalloped ends.
+  post([cx,1.03,3.34],[1.37,.32,.43],palette[2]);
+  post([cx,1.2,3.34],[1.47,.077,.5],gold);
+  for(let j=0;j<(low?4:8);j++){
+   const x=cx-.55+j*(low?.36:.156);
+   m.leaf([x,1.24,3.5],j*2.37,.24,.14,.105,'#77af49');
+   m.piece('gem',[x,1.35+.08*Math.sin(j),3.57],[.11,.136,.105],j%3?'#fb6279':cream);
+  }
+ }
+ if(index===1){
+  // Flume, lip and a shallow catch basin beneath the working wheel.
+  post([4.25,4.46,2.77],[2.5,.15,.78],oak);
+  post([4.25,4.55,2.77],[2.47,.06,.65],'#6be1e3');
+  for(const z of [2.4,3.14])post([4.25,4.61,z],[2.49,.18,.1],edging);
+  post([5.56,1.37,2.86],[2.58,.29,.88],'#278e9b');
+  for(const z of [2.36,3.36])post([5.56,1.42,z],[2.63,.32,.13],oak);
+  for(const x of [4.34,6.78]){
+   const foot=Math.min(.96,surfacePlane({inCave:false,desert:false},{x:h.x+x,z:h.z+2.86},low).y-base-.14);
+   post([x,(1.6+foot)/2,2.86],[.17,1.6-foot,.84],oak);
+   post([x,1.42,2.86],[.26,.32,1.11],edging);
+  }
  }
  return [m.finish(),lit.finish(),windRose(index,low)];
 }

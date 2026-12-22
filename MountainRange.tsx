@@ -2,11 +2,11 @@ import {MeshStandardNodeMaterial} from 'three/webgpu';
 import {abs,cross,dFdx,dFdy,dot,fract,mix,normalize,positionWorld,sin,smoothstep,vec3,vertexColor} from 'three/tsl';
 import {useEffect,useMemo} from 'react';
 import * as THREE from 'three';
-import {mountainMeshData,mountainHeight} from './mountains';
+import {mountainMeshData,mountainSurface} from './mountains';
 import {WORLD_BOUNDS,random} from './map';
 import type {Block} from './world';
 import {Cubes} from './Voxel';
-export function MountainRange(){const trees=useMemo(()=>{const b:Block[]=[],r=random(1794),w=WORLD_BOUNDS;for(let i=0;i<3500;i++){const x=w.minX-50+r()*(w.maxX-w.minX+100),z=w.minZ-50+r()*(w.maxZ-w.minZ+100),d=Math.max(w.minX-x,x-w.maxX,w.minZ-z,z-w.maxZ);if(d<5||d>48)continue;const y=mountainHeight(x,z),h=4+r()*4;b.push({p:[x,y+h*.3,z],s:[.35,h*.6,.35],c:'#6b5439'});for(let j=0;j<4;j++)b.push({p:[x,y+h*(.42+j*.16),z],s:[3.4-j*.75,h*.26,3.4-j*.75],c:j%2?'#2a6555':'#214844'});}return b;},[]);const material=useMemo(()=>{
+export function MountainRange(){const trees=useMemo(()=>{const b:Block[]=[],r=random(1794),w=WORLD_BOUNDS;for(let i=0;i<3500;i++){const x=w.minX-50+r()*(w.maxX-w.minX+100),z=w.minZ-50+r()*(w.maxZ-w.minZ+100),d=Math.max(w.minX-x,x-w.maxX,w.minZ-z,z-w.maxZ);if(d<5||d>48)continue;const y=mountainSurface(x,z),h=4+r()*4;b.push({p:[x,y+h*.3-.68,z],s:[.35,h*.6+1.36,.35],c:'#6b5439'});for(let j=0;j<4;j++)b.push({p:[x,y+h*(.42+j*.16),z],s:[3.4-j*.75,h*.26,3.4-j*.75],c:j%2?'#2a6555':'#214844'});}return b;},[]);const material=useMemo(()=>{
  const m=new MeshStandardNodeMaterial({roughness:1});
  const p=positionWorld;
  const n=normalize(cross(dFdx(p),dFdy(p)));

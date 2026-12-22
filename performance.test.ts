@@ -7,7 +7,7 @@ import {getEngine,canAdapt} from './engineMode.ts';
 
 import {InstancedBufferAttribute} from 'three';
 import {collisionCells} from './collisionCells.ts';
-import {OBSTACLES,obstacleBlocked} from './game.ts';
+import {OBSTACLES,SEEDED_OBSTACLES,obstacleBlocked} from './game.ts';
 import {DESERT_OBSTACLES,desertBlocked} from './desert.ts';
 import {valleyCliffBlocked,castleBlocked} from './valleyLayout.ts';
 import {cottageBlocked} from './forestPlaces.ts';
@@ -302,8 +302,8 @@ test('static collision lookup preserves signed grid edges, padding and both worl
 });
 
 test('forest spacing preserves all seeded positions and variants from 10.0',()=>{
- assert.equal(OBSTACLES.length,3697);
- assert.equal(createHash('sha256').update(JSON.stringify(OBSTACLES)).digest('hex'),
+ assert.equal(SEEDED_OBSTACLES.length,3697);
+ assert.equal(createHash('sha256').update(JSON.stringify(SEEDED_OBSTACLES)).digest('hex'),
   '44ea4e381794eb49746822289d14edb3387173d2d25100b99ee3e2f4a446bd10');
 });
 

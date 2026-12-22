@@ -62,6 +62,7 @@ function masonry(desert:boolean){
   }
  }
  for(let i=-6;i<=6;i++){
+  if(!desert&&Math.abs(i)<4)continue;
   const y=6.67-Math.abs(i)*.27;
   body.push({p:[i*.56,y,0],s:[.62,.65,1.2],c:roof});
   trim.push({p:[i*.56,y+.34,0],s:[.64,.13,1.38],c:gold});
@@ -84,16 +85,16 @@ export function SunGate({game}:{game:Game}){
   root.current!.visible=camera.position.distanceTo(root.current!.position)<175;
   const time=game.elapsed+game.introTime;
   jewel.current!.rotation.y=time*.82;
-  jewel.current!.position.y=5.44+Math.sin(time*1.6)*.09;
+  jewel.current!.position.y=(game.desert?5.44:6.14)+Math.sin(time*1.6)*.09;
  });
  return <group ref={root} position={[origin.x,game.floor(origin),origin.z]} rotation-y={game.desert?.398:0}>
   <Cubes blocks={body} material={wall} geometry={assets.stone}/>
   <Cubes blocks={trim} material={metal}/>
   <Cubes blocks={flowers} material={wall} geometry={game.desert?undefined:assets.leaves} castShadow={false}/>
   <Cubes blocks={lights} material={lit} castShadow={false}/>
-  <mesh position={[0,5.44,0]}><torusGeometry args={[.89,.116,6,16]}/><meshStandardMaterial color="#ffc260" roughness={.34} metalness={.38}/></mesh>
-  <mesh ref={jewel} scale={[.52,.72,.52]}><octahedronGeometry/><meshStandardMaterial color="#affff7" emissive="#22d6bc" emissiveIntensity={1.45} roughness={.18}/></mesh>
-  {[-1,0,1].map((x,i)=><mesh key={i} position={[x*.61,6.6-Math.abs(x)*.27,.66]} rotation-z={Math.PI/4}>
+  <mesh position={game.desert?[0,5.44,0]:[-4.25,6.14,.91]}><torusGeometry args={[.89,.116,6,16]}/><meshStandardMaterial color="#ffc260" roughness={.34} metalness={.38}/></mesh>
+  <mesh ref={jewel} position={game.desert?[0,5.44,0]:[-4.25,6.14,.92]} scale={[.52,.72,.52]}><octahedronGeometry/><meshStandardMaterial color="#affff7" emissive="#22d6bc" emissiveIntensity={1.45} roughness={.18}/></mesh>
+  {[-1,0,1].map((x,i)=><mesh key={i} position={game.desert?[x*.61,6.6-Math.abs(x)*.27,.66]:[4.25+x*.58,6.14-Math.abs(x)*.27,1]} rotation-z={Math.PI/4}>
    <boxGeometry args={[.29,.29,.12]}/><meshStandardMaterial color="#a6e2de" emissive="#39fff1" emissiveIntensity={game.shrines.has(i)?2.4:.05}/>
   </mesh>)}
  </group>;

@@ -19,11 +19,28 @@ export function mountainHeight(x:number,z:number){
  const folded=Math.pow(Math.abs(Math.sin(along*.083+Math.sin(along*.028)*1.8)),3);
  // Eroded gullies, broad shoulders and projecting buttresses between the wooded foot and crest.
  if(d<105)h+=(folded*15-5)*Math.sin(Math.PI*d/105)**2+Math.sin(along*.21+d*.16)*Math.min(3,d*.12)*Math.sin(Math.PI*d/105);
+ // A second, offset ridge breaks up the skyline behind the river and
+ // castle. Its shoulders fade before the crest and the walkable boundary.
+ if(d>12&&d<100){
+  const shoulder=52+11*Math.sin(x*.027-z*.038);
+  const ledge=1-smooth(Math.abs(d-shoulder)/27);
+  const spurLine=Math.cos(.038*x-.026*z+Math.sin(z*.049)*.83);
+  h+=ledge*(12+24*spurLine+8*folded);
+ }
  const seam=Math.abs(Math.sin(.175*along+.036*d+Math.cos(.088*along)*1.6));
  h+=(spur*8-seam*7+Math.sin(x*.3+z*.23)*Math.sin(d*.18)*4)*smooth((d-6)/52);
  if(d>=RIDGE_DISTANCE&&d<111)h=Math.max(163,h);
  if(d>145)h*=1-.17*smooth((d-145)/50);
  return Math.max(base,Math.round(h*2)/2);
+}
+// Exact barycentric height of the rendered triangles. Sampling only the
+// analytical ridge can leave pines suspended in air above a sharp ridge.
+export function mountainSurface(x:number,z:number){
+ const a=WORLD_BOUNDS.minX+5*Math.floor((x-WORLD_BOUNDS.minX)/5);
+ const b=WORLD_BOUNDS.minZ+5*Math.floor((z-WORLD_BOUNDS.minZ)/5);
+ const u=(x-a)/5,v=(z-b)/5;
+ return (1-Math.max(u,v))*mountainHeight(a,b)+Math.min(u,v)*mountainHeight(a+5,b+5)+
+  (u>v?(u-v)*mountainHeight(a+5,b):(v-u)*mountainHeight(a,b+5));
 }
 export function mountainMeshData(){
  const positions:number[]=[],colors:number[]=[],step=5,b=WORLD_BOUNDS;
@@ -34,7 +51,8 @@ export function mountainMeshData(){
   const frost=vein*17+Math.sin(x*.33-z*.19)*7+Math.sin(z*.21+x*.07)*9;
   const mix=(a:number[],b:number[],t:number)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,t)));
   const rock=mix([.058,.083,.162],[.305,.257,.293],.45+vein*.42);
-  const foot=mix([.025,.126,.112],rock,(y+frost*.55-44)/66);
+  const slope=mix([.028,.116,.135],[.101,.288,.197],vein*.6+.46);
+  const foot=mix(slope,rock,(y+frost*.55-44)/66);
   return mix(foot,[.86,.922,1],(y+frost-169)/34);
  };
  const add=(points:number[][])=>{for(const v of points){positions.push(...v);colors.push(...shade(v[0],v[1],v[2]));}};

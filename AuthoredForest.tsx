@@ -1,3 +1,4 @@
+import {crown} from './vistaLayout';
 import {breezeAt} from './mist';
 import {atmosphereForWorld} from './weather';
 import {MirrorSource} from './MirrorSource';
@@ -70,8 +71,8 @@ function TreeBatch({blocks,asset,material,low,game}:{blocks:Block[];asset:Asset;
  },[material]);
  useEffect(()=>()=>solid.dispose(),[solid]);
  const hero=useMemo(()=>new THREE.Vector3(),[]);
- useFrame(({camera})=>{
-  const clearance=update(camera,near,far,low,game.mode==='intro'||game.flying||game.landing||camera.position.y>115,asset.middle?middle:undefined,crown?sky:undefined);
+ useFrame(({camera,scene})=>{
+  const clearance=update(camera,near,far,low,game.mode==='intro'||game.flying||game.landing||camera.position.y>115,asset.middle?middle:undefined,crown?sky:undefined,scene.fog instanceof THREE.Fog?scene.fog.far:Infinity);
   if(game.mode==='menu')hero.set(3.7,2.1,9.5);
   else hero.set(game.player.x,game.floor(game.player)+game.player.y+1.2,game.player.z);
   const distant=outsideCorridor(clearance,hero.distanceTo(camera.position))?solid:material;
@@ -147,9 +148,9 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
    const speckle=sin(p.x.mul(12).add(p.z.mul(8))).mul(sin(p.y.mul(8).sub(p.z.mul(10))));
    const leaf=mix(vec3(.41,.69,.83),vec3(1.15,1.21,.82),smoothstep(3.1,8.8,p.y.add(speckle.mul(.47))));
    m.colorNode=materialColor.rgb.mul(mix(bark,leaf.mul(speckle.mul(.11).add(1)),smoothstep(1.7,3.8,p.y)));
-   m.emissiveNode=materialColor.rgb.mul(vec3(.22,.26,.071)).mul(exposure).mul(rim);
+   m.emissiveNode=materialColor.rgb.mul(vec3(.35,.29,.089)).mul(exposure).mul(rim);
   }
-  m.positionNode=positionLocal.add(vec3(gust.mul(.19),flutter.mul(.051),gust.mul(.105)).mul(exposure).mul(force));
+  m.positionNode=positionLocal.add(vec3(gust.mul(.207).add(flutter.mul(.032)),flutter.mul(.055),gust.mul(.116).add(flutter.mul(.04))).mul(exposure).mul(force));
   return m;
  },[material,wind,force,low]);
  const stoneMaterial=useMemo(()=>{
@@ -161,16 +162,14 @@ export const AuthoredForest=memo(function AuthoredForest({game,material,low,calm
  useEffect(()=>()=>treeMaterial.dispose(),[treeMaterial]);
  const chunks=useMemo(()=>{const cells=new Map<string,{kind:number;blocks:Block[]}>();for(const [i,o] of OBSTACLES.entries()){
  if(o.kind==='rock'&&distance(o,forestPoint({x:17,z:-52}))<.01)continue;const theme=SCENES.findIndex(p=>distance(p,o)<p.r+9),kind=o.kind==='rock'?(o.z>=BRIDGE.z&&pathDistance(o)<23?4:3):theme===7||CHERRY_TREES.some(p=>distance(p,o)<.1)?2:theme===1||theme===4?1:0;
- // Local patches of cool pine and warm spring tips vary at grove scale.
- const patch=Math.sin(o.x*.079+o.z*.043)+Math.cos(o.z*.086-o.x*.026);
- const tint=kind!==0?i%3?'#ffffff':'#e6edc9':patch<-.56?'#a1d5e4':patch>.64?'#fff39c':i%3?'#f4fcf1':'#c6ebbd';
+ const group=crown(o,kind,i),tint=o.kind==='rock'?'#f0ece9':group.tint;
  // Prune the two approach corridors without changing the map seed,
  // footprints or where the player can land.
  const mill=FOREST_COTTAGES[1],side=Math.abs(o.x-mill.x);
- const framing=side<5&&o.z>mill.z+5&&o.z<mill.z+19?.54:
-  Math.abs(o.x)<9&&o.z>CASTLE.z+30&&o.z<CASTLE.z+62?.67:1;
+ const framing=side<5&&o.z>mill.z+5&&o.z<mill.z+21?.76:
+  Math.abs(o.x)<9&&o.z>CASTLE.z+30&&o.z<CASTLE.z+62?.53:1;
  const key=String(kind),h=o.height*(o.variant===2?.7:1),wide=(.83+(i%5)*.07)*framing;
- if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide,h/8.4,wide],c:tint,r:i*2.399});
+ if(!cells.has(key))cells.set(key,{kind,blocks:[]});cells.get(key)!.blocks.push({p:[o.x,height(o),o.z],s:o.kind==='rock'?[o.radius*.7,o.height/1.5,o.radius*.7]:[wide*group.width,h/8.4*group.height,wide*group.width],c:tint,r:i*2.399});
  }return [...cells.entries()];},[]);
  // game is an explicit lifecycle boundary; saved coordinates/colliders remain authoritative.
  return <group visible={!game.desert}><RootBeds low={low}/>{chunks.map(([key,c])=><TreeBatch game={game} key={key} blocks={c.blocks} asset={c.kind===4?strata:assets?.[c.kind]??fallback} material={c.kind>=3?stoneMaterial:treeMaterial} low={low}/>)}</group>;

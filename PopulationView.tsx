@@ -14,11 +14,22 @@ export function voxelGeometry(blocks:Block[],closedCubes=false,cell=.115){const 
  for(const b of blocks){c.set(b.c);for(let i=0;i<p.count;i++){if(filled&&filled.has(key(b.p[0]+n.getX(i)*cell,b.p[1]+n.getY(i)*cell,b.p[2]+n.getZ(i)*cell)))continue;positions.push(p.getX(i)*b.s[0]+b.p[0],p.getY(i)*b.s[1]+b.p[1],p.getZ(i)*b.s[2]+b.p[2]);centers.push(...b.p);normals.push(n.getX(i),n.getY(i),n.getZ(i));colors.push(c.r,c.g,c.b);}}base.dispose();const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('cubeCenter',new THREE.Float32BufferAttribute(centers,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeBoundingSphere();return geo;}
 // Far flocks previously formed a solid line through the flight gates.
 function airReach(g:Game,low:boolean){
+ if(g.riverRide.active)return -1;
  return g.mode==='intro'?(low?65:85):g.flying||g.landing?(low?31:42):30;
 }
 function pose(e:Roamer,o:THREE.Object3D,game:Game,low:boolean,introTime?:number){const happy=e.hp<=0,m=animalBodyMotion(e.kind,e.gait,e.windup>0?1-e.windup/e.windupMax:0,e.hit,happy?e.freed:0,e.air);
  o.position.set(e.x,(e.air?game.flightPlane:game.standing(e))+m.hop,e.z);o.rotation.set(m.lean+(e.rush>0?-.16:0),e.yaw,m.roll);const fade=e.air&&game.flying&&introTime===undefined?1-THREE.MathUtils.smoothstep(distance(e,game.player),17,airReach(game,low)):1;
- const s=fade*(happy?Math.min(1,e.freed/.6):1);o.scale.set(s,s*(e.hit>0?.94:1),s);if(introTime!==undefined){o.position.x+=Math.sin(introTime*.4+e.id)*.5;o.position.z+=Math.cos(introTime*.4+e.id)*.5;if(e.air)o.position.y+=Math.sin(introTime*2+e.id)*.3;}o.updateMatrix();}
+ // Separate distant flocks in depth. All creatures close enough for a
+ // sword shot keep their hit position. Clear the space behind the rider.
+ let cover=1;
+ if(e.air&&game.flying&&introTime===undefined){
+  const dx=e.x-game.player.x,dz=e.z-game.player.z,d=Math.hypot(dx,dz);
+  const ahead=-Math.sin(game.cameraYaw)*dx-Math.cos(game.cameraYaw)*dz;
+  const layer=THREE.MathUtils.smoothstep(d,32,42);
+  o.position.y+=layer*Math.sin(e.id*5.7)*3.1;
+  cover=1-THREE.MathUtils.smoothstep(-ahead,1.3,6.1)*.92;
+ }
+ const s=cover*fade*(happy?Math.min(1,e.freed/.6):1);o.scale.set(s,s*(e.hit>0?.94:1),s);if(introTime!==undefined){o.position.x+=Math.sin(introTime*.4+e.id)*.5;o.position.z+=Math.cos(introTime*.4+e.id)*.5;if(e.air)o.position.y+=Math.sin(introTime*2+e.id)*.3;}o.updateMatrix();}
 // Membership is fixed until a new crowd replaces the array on restart.
 const rosters=new WeakMap<Roamer[],Roamer[][]>();
 function members(crowd:Roamer[],kind:number,air:boolean){

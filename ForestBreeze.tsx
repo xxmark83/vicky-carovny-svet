@@ -6,6 +6,7 @@ import {distance,random} from './map';
 import {breezeAt,lightWeather} from './mist';
 import {surfacePlane} from './walkSurface';
 import {FOREST_COTTAGES} from './forestPlaces';
+import {chimneyTops} from './villageWorkshop';
 import {cottageBase} from './valleyCraft';
 import {halo} from './glowTextures';
 
@@ -17,7 +18,7 @@ export function ForestBreeze({game,low,calm}:{game:Game;low:boolean;calm:boolean
   const r=random(5131);
   return Array.from({length:94},()=>({x:r()*24,z:r()*24,offset:r(),roll:r()*6,speed:r()+.6}));
  },[]);
- const puffs=useMemo(()=>FOREST_COTTAGES.map(p=>({x:p.x+1.7,y:cottageBase(p)+6.16,z:p.z-1.3})),[]);
+ const puffs=useMemo(()=>FOREST_COTTAGES.map((p,i)=>({x:p.x+1.7,y:cottageBase(p)+chimneyTops[i],z:p.z-1.3})),[]);
  const map=useMemo(()=>halo(),[]);
  useEffect(()=>()=>map.dispose(),[map]);
  useEffect(()=>{
@@ -31,7 +32,7 @@ export function ForestBreeze({game,low,calm}:{game:Game;low:boolean;calm:boolean
   const wind=breezeAt(t),{rain:wet}=lightWeather(game);
   const a=leaves.current!,b=rain.current!,c=smoke.current!;
   const visible=(game.mode==='playing'||game.mode==='paused'||game.mode==='won')&&!game.flying;
-  a.visible=visible&&!calm;b.visible=visible&&wet>.07;c.visible=visible&&!low;
+  a.visible=visible&&!calm;b.visible=visible&&wet>.07;c.visible=visible&&!low&&!calm;
   if(!visible)return;
   const wrap=(v:number,center:number)=>v-Math.round((v-center)/24)*24;
   let n=0;

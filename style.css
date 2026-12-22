@@ -574,3 +574,23 @@
 .offline-panel .pack-hint:last-child { margin-bottom: 0 }
 .offline-file { border-top: 1px solid #cde7cf36; color: #ffd88e; padding-top: 12px }
 .offline-file:hover { text-decoration: underline }
+
+.sky-assist.river-trip{background:linear-gradient(#c0ffff,#69e1ef);color:#06354e;border-color:#defeff;box-shadow:inset 0 -3px #36b3c5}
+.sky-assist.river-trip.on{min-width:145px}
+.sky-assist.river-trip:disabled{opacity:.55}
+@media (max-width:970px){
+ .sky-dial:has(.river-trip) .sky-readout{min-width:0}
+ .sky-dial:has(.river-trip) .sky-readout>b,.sky-dial:has(.river-trip) .sky-feathers,.sky-dial:has(.river-trip) kbd{display:none}
+ .sky-dial:has(.river-trip) .sky-assist{padding-inline:10px;font-size:13px}
+}
+@media (max-width:793px) and (orientation:landscape){
+ .sky-dial:has(.river-trip){bottom:max(86px,calc(env(safe-area-inset-bottom) + 71px));left:50%}
+}
+@media (max-width:400px){
+ .sky-dial:has(.river-trip) .sky-direction{width:26px;height:26px;display:grid}
+ .sky-dial:has(.river-trip) .sky-assist>svg{display:none}
+ .sky-dial:has(.river-trip){left:50%;gap:5px}
+}
+@media(min-width:950px) and (min-height:535px){
+ .mode-playing .child-hud .game-message:not(.gift-line){top:max(18px,env(safe-area-inset-top));max-width:42vw}
+}

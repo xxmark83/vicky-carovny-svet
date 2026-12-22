@@ -47,13 +47,13 @@ export function Landscape({low,game,canopyLight,calm}:{low:boolean;calm:boolean;
    const strata=sin(positionWorld.y.mul(.8).add(sin(positionWorld.x.mul(.13)))).mul(.09).add(grain.mul(.16)).add(.83);
    const mottling=sin(positionWorld.x.mul(.82).add(sin(positionWorld.z.mul(1.63)))).mul(sin(positionWorld.z.mul(.69)));
    const moisture=uniforms.wet.mul(smoothstep(-.9,.65,mottling)).mul(cliff.oneMinus());
-   const grass=materialColor.rgb.mul(vec3(.69,.88,1.04)).mul(mottling.mul(.17).add(.93));
+   const grass=materialColor.rgb.mul(vec3(.80,.92,1.01)).mul(mottling.mul(.17).add(.93));
    m.roughnessNode=moisture.mul(.67).oneMinus();
    // Soft moving pools of shade; the ordinary PCF map still handles nearby occluders.
    const cloud=sin(positionWorld.x.mul(.124).add(uniforms.time.mul(.19)))
     .add(sin(positionWorld.z.mul(.22).add(positionWorld.x.mul(.083)).add(uniforms.time.mul(.16))));
    const cover=smoothstep(.03,1.65,cloud).mul(uniforms.wet.mul(.12).add(.135)).oneMinus();
-   m.colorNode=mix(grass.mul(moisture.mul(.36).oneMinus()),vec3(.32,.39,.39).mul(strata),cliff).mul(cover).mul(canopyLight.shade);
+   m.colorNode=mix(grass.mul(moisture.mul(.36).oneMinus()),mix(vec3(.16,.22,.266),vec3(.47,.415,.314),smoothstep(.74,1.17,strata)).mul(strata),cliff).mul(cover).mul(canopyLight.shade);
   }
   const sources=uniforms.blooms.map(source=>distance(positionWorld.xz,source.xz).div(12).oneMinus().max(0).mul(source.w)
    .mul(smoothstep(3,18,abs(positionWorld.y.sub(source.y))).oneMinus()));

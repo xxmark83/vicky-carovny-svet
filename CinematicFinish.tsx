@@ -105,12 +105,12 @@ export function CinematicFinish({game,engine,profile,strength,detailedCast,onRea
   const edge=screenUV.sub(.5);
   const vignette=smoothstep(.12,.95,dot(edge,edge).mul(2)).mul(.225).oneMinus();
   const shadows=smoothstep(.035,.46,luma).oneMinus();
-  const shaded=color.mul(vec3(1).sub(vec3(.066,.042,.006).mul(shadows)));
+  const shaded=color.mul(vec3(1).sub(vec3(.102,.063,.01).mul(shadows)));
   // Retain the cool canopy shadows while giving sunlit stone and foliage
   // a gentle warm shoulder. This uses the existing final colour pass.
   const light=smoothstep(.22,.96,luma);
-  const graded=mix(vec3(luma),shaded,1.095).mul(vec3(1.012,1.003,.994))
-   .mul(vec3(1).add(vec3(.045,.018,-.015).mul(light))).max(0).mul(vignette)
+  const graded=mix(vec3(luma),shaded,1.144).mul(vec3(1.012,1.003,.994))
+   .mul(vec3(1).add(vec3(.072,.028,-.021).mul(light))).max(0).mul(vignette)
    .add(vec3(.005,.007,.015).mul(shadows));
   const output=new PostProcessing(renderer,vec4(graded,sceneColor.a));
   return {scenePass,halo,pyramid,legacy,output,air,density,mist,layer};

@@ -115,7 +115,7 @@ export function riparianArt(index:number,low:boolean){
   const path=index===basins.length;
   // The entrance and duckling path each have a pair of tall boughs.
   for(const d of sides){
-   willow(m,fronds,lamp,path?21.4+d*5.25:7.24*d,path?-24.5+d*3.2:-1.6+d*2.3,-d,path?1.03:1.3,4553+index*10+d,low);
+   willow(m,fronds,lamp,path?21.4+d*5.25:9.55*d,path?-24.5+d*3.2:-1.6+d*2.3,-d,path?1.03:1.18,4553+index*10+d,low);
    if(!path)continue;
    for(let i=0;i<32;i++){
     const u=i*.74,p=featherAt(u),x=p.x+d*(3.32+r()*1.32),z=p.z;

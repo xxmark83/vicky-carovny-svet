@@ -21,7 +21,7 @@ export function renderedGroundHeight(p:{x:number;z:number}){
 // Paint one continuous trail over the existing terrain grid. Adjacent chunks
 // share the exact same colour, height and texture phase at every seam.
 const earth=new THREE.Color('#d7ab7b'),verge=new THREE.Color('#88954c');
-const glade=new THREE.Color('#77a55c'),bank=new THREE.Color('#416e4b');
+const glade=new THREE.Color('#94b850'),bank=new THREE.Color('#397650'),meadowGold=new THREE.Color('#c6bc53');
 export function groundMeshData(){
  const chunks=new Map<string,GroundChunk>(),step=TERRAIN_CELL,b=WORLD_BOUNDS;
  const shade=groundShade(OBSTACLES,step),smooth=THREE.MathUtils.smoothstep;
@@ -32,6 +32,8 @@ export function groundMeshData(){
   const wash=Math.sin(.54*x+.39*z)*Math.cos(.86*z-.23*x);
   const edge=trail+.54*wash+.29*Math.sin(.63*x-.22*z);
   const grass=new THREE.Color().copy(bank).lerp(glade,smooth(edge,4,12)*ao);
+  const sunPatch=Math.sin(x*.076+z*.051+wash*.27)+Math.cos(z*.092-x*.021);
+  grass.lerp(meadowGold,.56*ao*smooth(sunPatch,.61,1.93));
   const color=earth.clone().lerp(verge,smooth(edge,1.15,3.35))
    .lerp(grass,smooth(edge,2.1,4.5));
   color.multiplyScalar((.94+.08*wash+.07*Math.sin(x*.13+z*.17))*ao);

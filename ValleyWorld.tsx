@@ -26,6 +26,7 @@ import type {Block} from './world';
 import {BRIDGE,CASTLE,valleyElevation,forestPoint,CASCADES,VALLEY_FOOTBRIDGES} from './valleyLayout';
 import {Sign} from './Scenery';
 
+import {ValleyDetails} from './ValleyDetails';
 function RoyalCastle({game}:{game:Game}){
  const model=useParty('castle');
  const y=groundHeight(CASTLE),root=useRef<THREE.Group>(null);
@@ -57,9 +58,16 @@ function RoyalCastle({game}:{game:Game}){
  </group>;}
 function ValleyWaters({low,game,calm}:{low:boolean;game:Game;calm:boolean}){const rockGeometry=useMemo(()=>new THREE.DodecahedronGeometry(.7,1),[]);useEffect(()=>()=>rockGeometry.dispose(),[rockGeometry]);const patches=useMemo(()=>{const p:WaterPatch[]=[];for(const c of CASCADES){p.push({p:[c.x,(c.top+c.bottom)/2,c.z],w:c.width,h:c.top-c.bottom,fall:true},{p:[c.x,c.top+.05,c.z-8],w:c.width+2,h:16},{p:[c.x,c.bottom+.1,c.z+9],w:c.width+7,h:18,pool:true});}
  // A continuous visible watercourse between each cascade, descending with the valley.
- for(let i=0;i<CASCADES.length-1;i++){const a=CASCADES[i],b=CASCADES[i+1],n=26;for(let j=0;j<n;j++){const t=j/n;p.push({p:[a.x+(b.x-a.x)*t,a.bottom+(b.top-a.bottom)*t+.04,a.z+18+(b.z-a.z-27)*t],w:8,h:Math.abs(b.z-a.z)/n+2});}}
+ for(let i=1;i<CASCADES.length;i++){
+  const a=CASCADES[i-1],b=CASCADES[i];
+  // One slanted strip from the pool to the next lip. Neighbouring
+  // translucent quads must not overlap and double the highlights.
+  const from=a.z+18,to=b.z-16;
+  const dx=(b.x-a.x)*(to-from)/(b.z-a.z-27);
+  p.push({p:[a.x+dx*.5,a.bottom+.04,(from+to)*.5],w:8.25,h:to-from,driftX:dx,channel:true});
+ }
  p.push({p:[0,valleyElevation(BRIDGE.z)-12.8,BRIDGE.z],w:400,h:10});
- return p;},[]);const rocks=useMemo(()=>{const b:Block[]=[];for(const c of CASCADES)for(let i=0;i<18;i++){const side=i%2?1:-1,x=c.x+side*(c.width*.55+(i%3)*2.1),z=c.z-3-Math.floor(i/6)*3,h=c.top-c.bottom+5; b.push({p:[x,c.bottom+h*.45,z],s:[5.5,h,6],c:['#889b94','#a1aaa0','#788c8b'][i%3],r:side*.15});b.push({p:[x,c.top+1,z],s:[6,1.8,6],c:'#6b9c4b'});}return b;},[]);
+ return p;},[]);const rocks=useMemo(()=>{const b:Block[]=[];for(const c of CASCADES)for(let i=0;i<18;i++){const side=i%2?1:-1,x=c.x+side*(c.width*.55+(i%3)*2.1),z=c.z-3-Math.floor(i/6)*3,h=c.top-c.bottom+5; b.push({p:[x,c.bottom+h*.45,z],s:[5.35+.59*Math.sin(i),h*(.93+.1*Math.sin(i*2.4)),6],c:['#889b94','#a1aaa0','#788c8b'][i%3],r:side*.15});b.push({p:[x,c.top+1,z],s:[5.3,1.8,5.6],c:'#6b9c4b'});}return b;},[]);
  return <><RegionalCubes blocks={rocks} geometry={rockGeometry}/><Water patches={patches} storybook game={game} low={low}/><CascadeSpray low={low} game={game} calm={calm}/><CascadeGarden game={game} low={low}/></>;
 }
 function ValleyBridge({low,game}:{low:boolean;game:Game}){
@@ -195,4 +203,4 @@ export function ValleyWorld({game,low,calm}:{game:Game;low:boolean;calm:boolean}
  const canopy=useMemo(canopyLight,[]);
  useEffect(()=>()=>canopy.dispose(),[canopy]);
  useFrame(()=>canopy.update(game,calm));
- return <><Landscape game={game} low={low} calm={calm} canopyLight={canopy}/><ForestLook game={game} low={low} canopyLight={canopy}/><CloudSky/><RoyalCastle game={game}/><ValleyComposition/><MirrorSource><ValleyWaters low={low} game={game} calm={calm}/><ValleyBridge game={game} low={low}/><Footbridges/><Storybook game={game} low={low} calm={calm}/><CaveCascade game={game} low={low}/></MirrorSource>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}
+ return <><Landscape game={game} low={low} calm={calm} canopyLight={canopy}/><ForestLook game={game} low={low} canopyLight={canopy}/><CloudSky/><ValleyDetails game={game} low={low}/><RoyalCastle game={game}/><ValleyComposition/><MirrorSource><ValleyWaters low={low} game={game} calm={calm}/><ValleyBridge game={game} low={low}/><Footbridges/><Storybook game={game} low={low} calm={calm}/><CaveCascade game={game} low={low}/></MirrorSource>{SHRINES.map((p,i)=><Sign key={i} text={['Světlo údolí','Píseň vodopádů','Zámecká zahrada'][i]} position={[p.x+5,groundHeight(p),p.z-4]} color="#e7c88a"/>)}<Sign text="Cesta k Auriho zámku" position={[5,0,2]} color="#f4cf8c"/><Sign text="Zámecká zahrada" position={[CHEST.x+6,groundHeight(CHEST),CHEST.z+9]} color="#f4b5d7"/></>;}

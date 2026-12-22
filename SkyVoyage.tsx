@@ -147,19 +147,20 @@ function WingTrails({game:g}:Props){
   for(let i=0;i<normals.count;i++)normals.setZ(i,1);
   geometry.setAttribute('normal',normals);
   geometry.setIndex(indices);geometry.setAttribute('position',xyz);geometry.setAttribute('color',rgba);
-  return {geometry,xyz,rgba,start:0,next:0,time:new Float64Array(24).fill(-1),last:-1,
+  return {geometry,xyz,rgba,start:0,next:0,time:new Float64Array(24).fill(-1),last:-1,tour:false,
    tips:Array.from({length:48},()=>new T.Vector3()),tint:new T.Color(),local:new T.Vector3(),inverse:new T.Matrix4()};
  },[]);
  useEffect(()=>()=>data.geometry.dispose(),[data]);
  useFrame(()=>{
   const q=g.elapsed,m=mesh.current!;
-  if(!g.flying||q<data.last||q-data.last>.5){
+  if(!g.flying||q<data.last||q-data.last>.5||data.tour!==g.riverRide.active){
+   data.tour=g.riverRide.active;
    data.time.fill(-1);data.last=-1;m.visible=false;
    if(!g.flying)return;
   }
   const {xyz,rgba,tint,tips,local,time}=data;
   const event=pulse(q-g.sky.at,0,2.4,.6);
-  if(g.walking&&q-data.last>=.022){
+  if((g.walking||g.riverRide.active)&&q-data.last>=.022){
    data.start=data.next;data.next=(data.next+1)%24;
    data.last=time[data.start]=q;
    m.parent!.updateWorldMatrix(true,false);
@@ -171,7 +172,7 @@ function WingTrails({game:g}:Props){
   }
   m.visible=q-data.last<.64&&data.last>=0;
   if(!m.visible)return;
-  tint.set(g.flightRings.size===3?'#ffe066':g.desert?'#ff8b38':'#4dd1ff');
+  tint.set(g.riverRide.active||g.flightRings.size===3?'#ffe066':g.desert?'#ff8b38':'#4dd1ff');
   data.inverse.copy(m.parent!.matrixWorld).invert();
   for(let s=0;s<2;s++)for(let j=0;j<24;j++){
    const slot=(data.start-j+24)%24,k=s*48+j*2;
@@ -181,7 +182,7 @@ function WingTrails({game:g}:Props){
    local.applyMatrix4(data.inverse);
    xyz.setXYZ(k,local.x,local.y-width,local.z);
    xyz.setXYZ(k+1,local.x,local.y+width,local.z);
-   rgba.setXYZW(k,tint.r,tint.g,tint.b,f*.11);
+   rgba.setXYZW(k,tint.r,tint.g,tint.b,f*(g.riverRide.active?.46:.11));
    rgba.setXYZW(k+1,tint.r*1.6,tint.g*1.6,tint.b*1.6,f*.87);
   }
   xyz.needsUpdate=rgba.needsUpdate=true;
@@ -226,7 +227,7 @@ function FlightHerald({game:g,calm}:Props){
   const body=root.current!,s=last.current;
   const air=g.flying||g.landing;
   const t=g.elapsed,age=t-g.sky.at;
-  const present=!g.inCave&&(g.mode==='playing'||g.mode==='paused')&&
+  const present=!g.riverRide.active&&!g.inCave&&(g.mode==='playing'||g.mode==='paused')&&
    (air||g.flightRings.size===3&&!g.lantern.shot&&!g.dragon.shot&&!g.chimes.shot&&!g.fair.visit&&!g.trail.shot&&!g.lilies.shot&&!g.song.shot);
   if(!present){body.visible=false;s.active=false;return;}
   if(g.mode==='paused')return;

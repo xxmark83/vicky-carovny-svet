@@ -188,7 +188,7 @@ export class LivingWorld {
   }
  }
  trick(g:Game,side=1){
-  if(g.mode!=='playing'||!g.flying||g.landing||this.rollCooldown>0||g.flightY<g.floor(g.player)+4)return false;
+  if(g.riverRide.active||g.mode!=='playing'||!g.flying||g.landing||this.rollCooldown>0||g.flightY<g.floor(g.player)+4)return false;
   this.rollDirection=side<0?-1:1;this.rollTime=1.12;this.rollCooldown=2.6;
   g.emitSound('takeoff');return true;
  }

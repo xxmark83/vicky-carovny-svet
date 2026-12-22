@@ -500,7 +500,7 @@ test('knolls and hollows reshape the open forest floor without moving a tree, a 
  for(const p of [...RELIEF_GEMS,...RELIEF_SHRINES,RELIEF_CHEST,...RELIEF_MEADOWS,...RELIEF_COTTAGES,{x:17,z:-46},{x:17,z:-59},{x:-28,z:7}])for(const [dx,dz] of [[0,0],[3,0],[0,3],[-3,-3]])assert.ok(Math.abs(forestRelief({x:p.x+dx,z:p.z+dz}))<.05);
  for(const h of RELIEF_HOMES)for(const [dx,dz] of [[0,0],[5,0],[0,-5]])assert.ok(Math.abs(forestRelief({x:h.x+dx,z:h.z+dz}))<.05);
  // Obstacles are still placed by the old ground, so walking and old saves are untouched.
- const g=new Game();assert.equal(g.layout.obstacles,RELIEF_OBSTACLES);assert.equal(RELIEF_OBSTACLES.length,3697);
+ const g=new Game();assert.equal(g.layout.obstacles,RELIEF_OBSTACLES);assert.equal(RELIEF_OBSTACLES.length,3605);
  const saved=g.save(),again=new Game(JSON.parse(JSON.stringify(saved)));assert.deepEqual(again.save(),saved);assert.ok(again.canMove(again.player));
 });
 import {archLayout,gateLayout,boughPoint,GATE_HALF_WIDTH} from './archLayout.ts';
@@ -510,7 +510,7 @@ test('old trees arch over the trail only from trees that already block walking, 
   // The bough and its lanterns hang well above the heroine and the walking camera.
   for(let t=0;t<=1;t+=.1){const p=boughPoint(a,t);assert.ok(p.y-bloomGround(p)>5.5);}assert.equal(a.lanterns.length,2);for(const l of a.lanterns)assert.ok(l.y-bloomGround(l)>3.6);}
  const gates=gateLayout();assert.equal(gates.length,3);for(const q of gates){assert.ok(bloomPathDistance(q)<.01&&g.canMove(q));for(const side of [-1,1]){const col={x:q.x+Math.cos(q.yaw)*GATE_HALF_WIDTH*side,z:q.z-Math.sin(q.yaw)*GATE_HALF_WIDTH*side};assert.ok(bloomPathDistance(col)>2.6);}assert.ok(BLOOM_SHRINES.some(s=>Math.hypot(s.x-q.x,s.z-q.z)<16&&Math.hypot(s.x-q.x,s.z-q.z)>6));}
- assert.equal(g.layout.obstacles.length,3697);
+ assert.equal(g.layout.obstacles.length,3605);
 });
 import {sandAt,sandForWorld,desertSky} from './weather.ts';
 import {desertDune} from './desert.ts';

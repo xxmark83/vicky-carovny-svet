@@ -68,7 +68,7 @@ export function welcomeGrove(trees:TreeAnchor[],low:boolean){
   }
   weight(0);
   for(const dir of [-1,1]){
-   const len=Math.abs(x)-2.5-r()*1.7;
+   const len=Math.max(3,Math.abs(x)-5.35-r()*1.36);
    const joints=[point(.6,3.8,0),point(2.8,6+dir*.6,dir*1.8),point(len*.69,6.65,dir*2.7),point(len,7.88,dir*3.8)];
    for(let j=1;j<joints.length;j++)m.beam(joints[j-1],joints[j],.78-j*.14,bark);
    weight(0);

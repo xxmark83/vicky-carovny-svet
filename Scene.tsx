@@ -196,10 +196,11 @@ function Simulation({game,input}:{game:Game;input:React.RefObject<Input>}){
  return null;
 }
 const lightPalette={c253844:new THREE.Color('#253844'),c3a4580:new THREE.Color('#3a4580'),c608cb1:new THREE.Color('#608cb1'),c847097:new THREE.Color('#847097'),c9cabb8:new THREE.Color('#9cabb8'),cb9c8ff:new THREE.Color('#b9c8ff'),cbcdeff:new THREE.Color('#bcdeff'),cecc994:new THREE.Color('#ecc994'),cffbe73:new THREE.Color('#ffbe73'),cffbf8c:new THREE.Color('#ffbf8c'),cffcd98:new THREE.Color('#ffcd98')};
-const forestSky=new THREE.Color('#aedaff'),moonSky=new THREE.Color('#818dfb');
+const mistGold=new THREE.Color('#ffe3bc'),forestSky=new THREE.Color('#9bccff'),moonSky=new THREE.Color('#818dfb');
 const moonKey=new THREE.Color('#90baff'),moonBounce=new THREE.Color('#685d95');
 function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:boolean;low:boolean}){
  const alignShadow=useMemo(shadowRig,[]);
+ const cruise=useRef({active:false,roll:0});
  const lastAltitude=useRef<number|null>(null);
  const lastShadow=useRef({revision:-1,cut:-1,yaw:NaN,focus:null as unknown,light:null as THREE.DirectionalLight|null});
  const {camera,scene,gl}=useThree();const previous=useRef({game,mode:game.mode,cave:game.inCave});const sun=useRef<THREE.DirectionalLight>(null),ambient=useRef<THREE.AmbientLight>(null),hemi=useRef<THREE.HemisphereLight>(null),sky=useMemo(()=>new THREE.Color(),[]);const look=useMemo(()=>new THREE.Vector3(-1,1.8,7),[]),desiredLook=useMemo(()=>new THREE.Vector3(),[]),pos=useMemo(()=>new THREE.Vector3(),[]);
@@ -215,7 +216,9 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   desiredLook.set(CHEST.x,game.floor(CHEST)+(portrait?1.52:1.8)+u*.28,CHEST.z+.45);}
  else{const air=game.flying||game.landing;const h=(air?game.floor(game.player):surfacePlane(game,game.player,low).y)+game.player.y,a=game.cameraYaw;// Leave room below the player for the companion and the last few steps.
  const back=air?Math.cos(game.cameraPitch)*(portrait?17:11.85):(portrait?7.2:5.85);const up=air?Math.sin(game.cameraPitch)*(portrait?12:10.8):(portrait?3.95:mobile?3.45:3.1),shoulder=air?0:portrait?-.85:1.05;pos.set(game.player.x+Math.sin(a)*back+Math.cos(a)*shoulder,h+up,game.player.z+Math.cos(a)*back-Math.sin(a)*shoulder);pos.y=Math.max(pos.y,game.floor({x:pos.x,z:pos.z})+2);if(!air){const vx=Math.sin(a)*back+Math.cos(a)*shoulder,vz=Math.cos(a)*back-Math.sin(a)*shoulder;
- const fraction=cameraFraction(game,vx,vz,back,shoulder,h,up);
+ // Foliage fades near the hero. Solid rocks and construction still
+ // shorten the camera arm even inside these newly opened views.
+ const fraction=cameraFraction(game,vx,vz,back,shoulder,h,up,game.desert?.4:.74);
  pos.set(game.player.x+vx*fraction,h+up*fraction,game.player.z+vz*fraction);pos.y=Math.max(pos.y,game.floor({x:pos.x,z:pos.z})+1.5);
  // Lift the view above intervening slopes, retaining the player's chosen yaw.
  for(let i=1;i<=8;i++){const t=i/8,g=game.standing({x:game.player.x+(pos.x-game.player.x)*t,z:game.player.z+(pos.z-game.player.z)*t});pos.y=Math.max(pos.y,h+.25+(g+.3-h-.25)/t);}}
@@ -235,12 +238,13 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   };
   if(game.desert)vista=Math.max(view(0,-317,92),view(52,-117,74));
   else{
-   vista=Math.max(view(CASTLE.x,CASTLE.z,105),.34*view(0,-18,50));
+   vista=Math.max(view(CASTLE.x,CASTLE.z,123),view(0,-26,68));
    const mill=villageHomes[1];
    vista=Math.max(vista,view(mill.x,mill.z-19,51)*.93*(1-THREE.MathUtils.smoothstep(distance(game.player,mill),10,23)));
-   for(const c of CASCADES)vista=Math.max(vista,view(c.x,c.z,70)*.73);
+   for(const c of CASCADES)vista=Math.max(vista,view(c.x,c.z,120)*.76);
   }
-  desiredLook.y+=vista*(portrait?.98:mobile?1.31:1.75);
+  const ahead=game.floor({x:game.player.x-9*Math.sin(game.cameraYaw),z:game.player.z-9*Math.cos(game.cameraYaw)})-game.floor(game.player);
+  desiredLook.y+=vista*(portrait?.64:mobile?.85:1.14)+Math.min(.48,Math.max(-.36,ahead*.16));
  }
  const reveal=game.dragon.shot?.ending?game.elapsed-game.dragon.shot.at:Infinity;
  if(!calm&&(game.dragon.playingStones||reveal<1)&&game.dragon.available(game)){
@@ -305,9 +309,19 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   pos.set(p.x+Math.sin(a)*8.6*z,h+(nest||wonder?6.8:10.8)*z,p.z+Math.cos(a)*8.6*z);
   desiredLook.set(p.x-Math.sin(a)*(focus?0:1.25),h+.6,p.z-Math.cos(a)*(focus?0:1.25));
  }
+ const tour=game.riverRide.active;
+ const cut=tour!==cruise.current.active;
+ cruise.current.active=tour;
+ if(tour){
+  const a=game.cameraYaw,back=portrait?12.4:8.55,h=game.flightY;
+  const dx=Math.sin(a),dz=Math.cos(a);
+  pos.set(game.player.x+dx*back,h+(portrait?4.6:3.37)-game.riverRide.pitch*4,game.player.z+dz*back);
+  desiredLook.set(game.player.x-dx*5,h+1.12+game.riverRide.pitch*6,game.player.z-dz*5);
+ }
+ const speed=game.flying&&!calm?Math.min(1,Math.hypot(game.velocity.x,game.velocity.z)*.1):0;
  const scenic=game.desert||game.inCave?0:Math.max(Math.max(0,1-distance(game.player,CASTLE)/100),...CASCADES.map(p=>Math.max(0,1-distance(game.player,p)/85)));
- if(camera instanceof THREE.PerspectiveCamera){camera.fov=THREE.MathUtils.damp(camera.fov,game.mode==='intro'?58:game.flying?64:portrait?59+vista*4:52+scenic*10+vista*9+Math.min(2,game.heroSpeed*.55),3,dt);camera.far=1050;camera.updateProjectionMatrix();}
- if(scene.fog instanceof THREE.Fog){scene.fog.near=THREE.MathUtils.damp(scene.fog.near,game.mode==='craft'?20:game.inCave?8:game.desert?30-sandForWorld(game)*(game.flying||game.landing?8:25):game.mode==='intro'||game.flying?155:16,2,dt);scene.fog.far=THREE.MathUtils.damp(scene.fog.far,game.mode==='craft'?80:game.inCave?24:game.desert?305-sandForWorld(game)*(game.flying||game.landing?60:200):game.mode==='intro'||game.flying?700:245,2,dt);}
+ if(camera instanceof THREE.PerspectiveCamera){camera.fov=THREE.MathUtils.damp(camera.fov,game.mode==='intro'?58:tour?(portrait?72:62):game.flying?61+speed*6:portrait?59+vista*4:52+scenic*10+vista*12+Math.min(2,game.heroSpeed*.55),3,dt);camera.far=1050;camera.updateProjectionMatrix();}
+ if(scene.fog instanceof THREE.Fog){scene.fog.near=THREE.MathUtils.damp(scene.fog.near,game.mode==='craft'?20:game.inCave?8:game.desert?30-sandForWorld(game)*(game.flying||game.landing?8:25):tour?39:game.mode==='intro'||game.flying?117:24,2,dt);scene.fog.far=THREE.MathUtils.damp(scene.fog.far,game.mode==='craft'?80:game.inCave?24:game.desert?305-sandForWorld(game)*(game.flying||game.landing?60:200):tour?370:game.mode==='intro'||game.flying?700:253,2,dt);}
 
  // The ride climbs at 48 m/s. Smooth the view relative to the saddle,
  // so normal camera damping cannot leave the rider above the screen.
@@ -318,7 +332,11 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   }
   lastAltitude.current=game.flightY;
  }else lastAltitude.current=null;
- if(previous.current.game!==game||previous.current.cave!==game.inCave||(previous.current.mode!==game.mode&&(game.mode==='intro'||game.mode==='playing'||game.mode==='menu'||game.mode==='craft'||game.mode==='building'))){camera.position.copy(pos);look.copy(desiredLook);}previous.current={game,mode:game.mode,cave:game.inCave};const ease=1-Math.exp(-Math.min(dt,.1)*4);camera.position.lerp(pos,ease);look.lerp(desiredLook,ease);camera.lookAt(look);if(!calm&&game.hurtFlash>0&&game.mode==='playing'){camera.position.x+=Math.sin(game.elapsed*80)*game.hurtFlash*.12;}if(game.shake>0&&game.mode==='playing'&&!calm){const k=game.shake*game.shake*.22;camera.position.x+=Math.sin(game.elapsed*71)*k;camera.position.y+=Math.cos(game.elapsed*93)*k*.7;}
+ if(cut||previous.current.game!==game||previous.current.cave!==game.inCave||(previous.current.mode!==game.mode&&(game.mode==='intro'||game.mode==='playing'||game.mode==='menu'||game.mode==='craft'||game.mode==='building'))){camera.position.copy(pos);look.copy(desiredLook);}previous.current={game,mode:game.mode,cave:game.inCave};const ease=1-Math.exp(-Math.min(dt,.1)*(tour?10:4));camera.position.lerp(pos,ease);look.lerp(desiredLook,ease);camera.lookAt(look);if(!calm&&game.hurtFlash>0&&game.mode==='playing'){camera.position.x+=Math.sin(game.elapsed*80)*game.hurtFlash*.12;}if(game.shake>0&&game.mode==='playing'&&!calm){const k=game.shake*game.shake*.22;camera.position.x+=Math.sin(game.elapsed*71)*k;camera.position.y+=Math.cos(game.elapsed*93)*k*.7;}
+ // Couple the horizon very slightly to the mount, never to the full roll.
+ const bank=game.flying&&!calm?game.living.bankAngle*(tour?.32:.16):0;
+ cruise.current.roll=cut?bank:THREE.MathUtils.damp(cruise.current.roll,bank,5,dt);
+ camera.rotateZ(cruise.current.roll);
  // Publish the final view once for terrain, foliage and mirror selection.
  camera.updateMatrixWorld();
  // 3.18.0: the desert has its own sunset and night, and a gust of sand warms and thickens the haze.
@@ -349,6 +367,8 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
   if(game.desert){
    sun.current.shadow.radius*=1+night*.49+sand*.7;
    sun.current.shadow.intensity=1-night*.22-sand*.34;
+   sun.current.intensity*=1+.075*(1-night)*(1-sand);
+   if(hemi.current)hemi.current.color.lerp(forestSky,.4*(1-night));
    sun.current.color.lerp(lightPalette.cffbf8c,sand*.5);
   }
   if(!game.desert&&!game.inCave){
@@ -358,9 +378,12 @@ function CameraRig({game,shadowSize,calm,low}:{game:Game;shadowSize:number;calm:
    // Low sun picks up the amber foliage. Skylight keeps the shaded
    // faces legible, with a deeper indigo fill as the sky changes.
    const clear=skyLight.sunlight*(1-skyLight.rain);
-   sun.current.intensity*=(1-.28*skyLight.rain)*(1+.17*clear);
+   const amber=clear*(1-night)*(.14+.34*(1-weather.daylight));
+   if(scene.fog instanceof THREE.Fog)scene.fog.color.lerp(mistGold,Math.min(dt,.1)*amber);
+   sun.current.intensity*=(1-.28*skyLight.rain)*(1+.32*clear);
    sun.current.color.lerp(lightPalette.cffbe73,clear*.52);
    if(hemi.current){
+    hemi.current.intensity*=1-.09*clear;
     hemi.current.color.copy(forestSky).lerp(moonSky,night);
     hemi.current.groundColor.lerp(lightPalette.c847097,clear*.48);
    }

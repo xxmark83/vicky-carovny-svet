@@ -21,7 +21,7 @@ type Spec={name:KingdomRole;sites:Placement[];range:number;shade?:boolean};
 const rockBanks=CASCADES.flatMap(({x,z,top,bottom,width},i)=>[-1,1].flatMap((side):Placement[]=>{
  const base=x+side*(width*.5+4.25),h=top-bottom;
  return [
-  [base,bottom+h*.46,z-3.1,11.9,h*1.79,12.8,side*(.14+i*.36)],
+  [base,bottom+h*.41,z-3.1,11.9,h*1.24,12.8,side*(.14+i*.36)],
   [base+side*2.7,bottom+h*.17,z-.92,10.5,h*.65,7.3,side*1.83]
  ];
 }));
@@ -55,7 +55,7 @@ function forestSites(game:Game,low:boolean):Spec[]{
   {name:'cottage',range:137,shade:true,sites:[[home.x,cottageBase(home)+4.09,home.z,12.4,8.41,9.54]]},
   {name:'mill',range:129,shade:true,sites:[[mill.x,cottageBase(mill)+3.27,mill.z,9.24,10.28,11.2]]},
   {name:'tower',range:390,sites:roofs},
-  {name:'arch',range:101,sites:[[0,3.38,-18.4,12.7,8.6,6.6,0]]},
+  {name:'arch',range:101,sites:[[0,2.63,-18.4,12.7,6.85,6.6,0]]},
   {name:'rock',range:low?78:172,sites:rockBanks},
   {name:'tree',range:low?53:92,sites:[...byTrail,...treesByWater]},
   {name:'pink',range:low?44:86,sites:[[-5.7,3.54,-8.6,8.8,7.8,7.2,.25],[6.5,3.4,-12,8.8,7.65,7.6,-.74],
