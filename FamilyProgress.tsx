@@ -21,6 +21,13 @@ export function FamilyProgress({refresh}:{refresh:()=>void}){
    {showing&&<div>
     <header><strong>Pro rodiče</strong><button aria-label="Zavřít přehled" onClick={()=>modal.current?.close()}><X/></button></header>
     <p>Společné výsledky všech hráčů v tomto prohlížeči. Všechny úlohy jsou dobrovolné.</p>
+    <details>
+     <summary>Soukromí, uložená hra a klidné efekty</summary>
+     <p>Postup, stavby, výsledky a nastavení zůstávají v tomto prohlížeči. Účet ani jméno dítěte nejsou potřeba. Na sdíleném zařízení mohou ostatní na hru navázat.</p>
+     <p>Pro úplný výmaz zavřete hru a v nastavení prohlížeče odstraňte data tohoto webu. Přijdete také o uložené stavby a offline obsah. Stažené soubory smažte zvlášť.</p>
+     <p>Hrajte společně a dělejte přestávky. V Nastavení otevřete Podrobnosti a zapněte Klidné efekty. Při nepohodlí hru přerušte.</p>
+     <p>© 2026 Marek Baláž · Vikoušek a kouzelný svět</p>
+    </details>
     <section className="progress-table">
      <div><b>Úlohy</b><span>Bez pomoci</span><span>S pomocí</span></div>
      {(['count','pattern','nature'] as const).map((skill,i)=>{
